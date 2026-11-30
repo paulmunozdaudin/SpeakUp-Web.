@@ -5,6 +5,8 @@ import { EloqAd } from "./EloqAd";
 import { Lectura, lecturaSeconds, type LecturaProps } from "./Lectura";
 import { Promo, PromoCover } from "./promo/Promo";
 import { PROMO_FPS, PROMO_VARIANTS } from "./promo/timeline";
+import { Dato } from "./dato/Dato";
+import { DATO, DATO_FPS } from "./dato/scripts";
 import { FPS, totalSeconds } from "./timing";
 import type { AdProps } from "./types";
 import example from "../props/nadie-nace-sabiendo.json";
@@ -65,6 +67,18 @@ export const RemotionRoot: React.FC = () => (
           defaultProps={{ locale }}
         />
       </React.Fragment>
+    ))}
+    {(["ritmo", "muletillas", "niveles"] as const).map((kind) => (
+      <Composition
+        key={kind}
+        id={`Dato-${kind}`}
+        component={Dato}
+        width={1080}
+        height={1920}
+        fps={DATO_FPS}
+        durationInFrames={Math.round(DATO_FPS * DATO[kind].seconds)}
+        defaultProps={{ kind, music: true }}
+      />
     ))}
   </>
 );
