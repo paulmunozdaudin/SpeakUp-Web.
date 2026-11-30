@@ -4,7 +4,6 @@ import Link from "next/link";
 import {
   BookOpen,
   Briefcase,
-  ChevronRight,
   Eye,
   Flame,
   Gauge,
@@ -26,6 +25,7 @@ import { useDict, useLocale } from "@/lib/i18n";
 import { computeChallengeProgress, fill } from "@/lib/challenges";
 import { FOCUS_CHALLENGE, FOCUS_COLORS, focusInsight, weekActivity } from "@/lib/app-progress";
 import { DailyHero } from "@/components/app/daily-hero";
+import { XpCard } from "@/components/app/xp-card";
 import { Ring, scoreColor } from "@/components/app/ring";
 import { WeekStrip } from "@/components/app/week-strip";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -90,7 +90,6 @@ export default function HomePage() {
   }
 
   const FocusIcon = focus ? FOCUS_ICONS[focus.area] : null;
-  const nextLevelName = progress.level.next === null ? null : c.levels[progress.level.index + 1];
 
   return (
     <div className="relative space-y-[18px]">
@@ -146,87 +145,77 @@ export default function HomePage() {
         ))}
       </nav>
 
-      {/* What to work on, with the figure from the latest practice. */}
-      {focus && FocusIcon && (
-        <Link
-          href={`/challenges/play?type=${FOCUS_CHALLENGE[focus.area]}`}
-          className="flex items-center gap-3.5 rounded-3xl bg-surface px-4 py-[15px]"
-        >
-          <span
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px]"
-            style={{
-              backgroundColor: `color-mix(in srgb, ${FOCUS_COLORS[focus.area]} 16%, transparent)`,
-              color: FOCUS_COLORS[focus.area],
-            }}
-          >
-            <FocusIcon className="h-5.5 w-5.5" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span
-              className="block text-[11.5px] font-bold uppercase tracking-[0.05em]"
-              style={{ color: FOCUS_COLORS[focus.area] }}
-            >
-              {a.focusLabel} · {d.onboarding.focus[focus.area]}
-            </span>
-            <span className="mt-0.5 block text-[15px] font-semibold leading-snug">
-              {focus.value === null
-                ? a.focusNoData
-                : fill(a.focusLines[focus.area], {
-                    n: focus.value.toLocaleString(LOCALE_TAGS[locale], { maximumFractionDigits: 1 }),
-                  })}
-            </span>
-          </span>
-          <ChevronRight className="h-5 w-5 shrink-0 text-muted" />
-        </Link>
-      )}
+      {/* Level and XP: the scoreboard */}
+      {loading ? <Skeleton className="h-[104px] rounded-3xl" /> : <XpCard progress={progress} href="/challenges" />}
 
-      {/* Level and latest score */}
-      {loading ? (
-        <Skeleton className="h-[104px] rounded-3xl" />
-      ) : (
+      {/* What to work on, and the latest score */}
+      {!loading && (
         <div className="grid grid-cols-2 gap-2.5">
-          <Link href="/challenges" className="rounded-3xl bg-surface p-3.5">
-            <span className="block text-[11.5px] font-semibold uppercase text-muted">
-              {fill(a.levelShort, { n: progress.level.index + 1 })}
-            </span>
-            <span className="mt-0.5 block truncate font-bold">{c.levels[progress.level.index]}</span>
-            <span className="mt-2 block h-2 overflow-hidden rounded-full bg-surface-muted">
-              <span
-                className="block h-full rounded-full bg-[linear-gradient(90deg,#818cf8,#6366f1)]"
-                style={{ width: `${Math.max(4, Math.round(progress.level.progress * 100))}%` }}
-              />
-            </span>
-            <span className="mt-1.5 block truncate text-[11.5px] text-muted">
-              {progress.level.next !== null && nextLevelName
-                ? fill(c.xpToNext, { xp: progress.level.next - progress.xp, level: nextLevelName })
-                : `${progress.xp} XP`}
-            </span>
-          </Link>
+          {focus && FocusIcon ? (
+            <Link
+              href={`/challenges/play?type=${FOCUS_CHALLENGE[focus.area]}`}
+              className="flex flex-col rounded-3xl bg-surface p-3.5"
+            >
+              <span className="flex items-center gap-2">
+                <span
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px]"
+                  style={{
+                    backgroundColor: `color-mix(in srgb, ${FOCUS_COLORS[focus.area]} 16%, transparent)`,
+                    color: FOCUS_COLORS[focus.area],
+                  }}
+                >
+                  <FocusIcon className="h-4.5 w-4.5" />
+                </span>
+                <span
+                  className="text-[11.5px] font-bold uppercase tracking-[0.05em]"
+                  style={{ color: FOCUS_COLORS[focus.area] }}
+                >
+                  {a.focusLabel}
+                </span>
+              </span>
+              <span className="mt-2 block truncate font-bold">{d.onboarding.focus[focus.area]}</span>
+              <span className="mt-0.5 block text-[11.5px] leading-snug text-muted">
+                {focus.value === null
+                  ? a.focusNoData
+                  : fill(a.focusLines[focus.area], {
+                      n: focus.value.toLocaleString(LOCALE_TAGS[locale], { maximumFractionDigits: 1 }),
+                    })}
+              </span>
+            </Link>
+          ) : (
+            <Link href="/welcome?edit=1" className="flex flex-col rounded-3xl bg-surface p-3.5">
+              <span className="text-[11.5px] font-bold uppercase tracking-[0.05em] text-[#a5b4fc]">{a.focusLabel}</span>
+              <span className="mt-2 block font-bold">{a.definePlan}</span>
+              <span className="mt-0.5 block text-[11.5px] leading-snug text-muted">{a.definePlanHint}</span>
+            </Link>
+          )}
           <Link
             href={last ? `/results/${last.id}` : "/challenges"}
-            className="flex items-center gap-3 rounded-3xl bg-surface p-3.5"
+            className="flex flex-col rounded-3xl bg-surface p-3.5"
           >
-            {last ? (
-              <Ring value={last.analysis.overallScore} size={50} thickness={5} color={scoreColor(last.analysis.overallScore)}>
-                <span className="text-[15px] font-extrabold tabular-nums" style={{ color: scoreColor(last.analysis.overallScore) }}>
-                  {Math.round(last.analysis.overallScore)}
+            <span className="text-[11.5px] font-bold uppercase tracking-[0.05em] text-muted">{a.lastScore}</span>
+            <span className="mt-2 flex items-center gap-3">
+              {last ? (
+                <Ring value={last.analysis.overallScore} size={50} thickness={5} color={scoreColor(last.analysis.overallScore)}>
+                  <span className="text-[15px] font-extrabold tabular-nums" style={{ color: scoreColor(last.analysis.overallScore) }}>
+                    {Math.round(last.analysis.overallScore)}
+                  </span>
+                </Ring>
+              ) : (
+                <Ring value={0} size={50} thickness={5} color="#3f3f46">
+                  <span className="text-[15px] font-extrabold text-muted">–</span>
+                </Ring>
+              )}
+              <span className="min-w-0">
+                <span className="block truncate text-[13px] font-semibold leading-tight">
+                  {last
+                    ? last.analysis.challenge
+                      ? c.types[last.analysis.challenge.type].name
+                      : d.modes[last.mode]
+                    : a.noScoreYet}
                 </span>
-              </Ring>
-            ) : (
-              <Ring value={0} size={50} thickness={5} color="#3f3f46">
-                <span className="text-[15px] font-extrabold text-muted">–</span>
-              </Ring>
-            )}
-            <span className="min-w-0">
-              <span className="block text-[11.5px] font-semibold uppercase text-muted">{a.lastScore}</span>
-              <span className="mt-0.5 block truncate text-[13px] font-semibold leading-tight">
-                {last
-                  ? last.analysis.challenge
-                    ? c.types[last.analysis.challenge.type].name
-                    : d.modes[last.mode]
-                  : a.noScoreYet}
+                {last && <span className="block text-[11.5px] text-muted">{relativeDay(last.createdAt)}</span>}
               </span>
-              {last && <span className="block text-[11.5px] text-muted">{relativeDay(last.createdAt)}</span>}
             </span>
           </Link>
         </div>

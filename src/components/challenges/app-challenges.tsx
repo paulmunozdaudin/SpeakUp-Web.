@@ -14,6 +14,7 @@ import {
 } from "@/lib/challenges";
 import { CHALLENGE_ICONS } from "@/components/challenges/challenge-icons";
 import { DailyHero } from "@/components/app/daily-hero";
+import { XpCard } from "@/components/app/xp-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/utils/cn";
 
@@ -37,26 +38,23 @@ export function AppChallenges() {
   const c = d.challenges;
   const { sessions, loading } = useSessions();
   const progress = computeChallengeProgress(sessions);
-  const nextLevelName = progress.level.next === null ? null : c.levels[progress.level.index + 1];
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <h1 className="text-[34px] font-bold leading-none tracking-tight">{c.title}</h1>
-        {!loading && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-3 py-1.5 text-[13px] font-semibold text-[#a5b4fc]">
-            <Zap className="h-3.5 w-3.5" />
-            {progress.xp} XP
-          </span>
-        )}
-      </div>
+      <h1 className="text-[34px] font-bold leading-none tracking-tight">{c.title}</h1>
+
+      {loading ? <Skeleton className="h-[104px] rounded-3xl" /> : <XpCard progress={progress} />}
 
       <DailyHero done={progress.dailyDone} loading={loading} />
 
       <section>
-        <h2 className="mb-2.5 px-0.5 text-xs font-semibold uppercase tracking-[0.06em] text-muted">
-          {c.chooseTitle}
-        </h2>
+        <div className="mb-2.5 flex items-baseline justify-between gap-3 px-0.5">
+          <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-muted">{c.chooseTitle}</h2>
+          <span className="inline-flex items-center gap-1 text-xs font-bold text-[#facc15]">
+            <Zap className="h-3.5 w-3.5" fill="currentColor" />
+            {fill(a.xpPerChallenge, { n: 100 })}
+          </span>
+        </div>
         <div className="divide-y divide-white/[0.06] overflow-hidden rounded-3xl bg-surface">
           {CHALLENGE_TYPES.map((type) => {
             const Icon = CHALLENGE_ICONS[type];
@@ -82,35 +80,14 @@ export function AppChallenges() {
         </div>
       </section>
 
-      {/* Level and the path ahead */}
-      {loading ? (
-        <Skeleton className="h-64 rounded-3xl" />
-      ) : (
+      {/* The path ahead */}
+      {!loading && (
         <section>
           <h2 className="mb-2.5 px-0.5 text-xs font-semibold uppercase tracking-[0.06em] text-muted">
-            {a.yourLevel}
+            {c.pathTitle}
           </h2>
-          <div className="rounded-3xl bg-surface p-4">
-            <div className="flex items-baseline justify-between gap-3">
-              <p className="truncate text-xl font-bold tracking-tight">
-                {fill(d.appHome.levelLine, { n: progress.level.index + 1, name: c.levels[progress.level.index] })}
-              </p>
-              <span className="shrink-0 text-[13px] font-semibold tabular-nums text-[#a5b4fc]">{progress.xp} XP</span>
-            </div>
-            <span className="mt-3 block h-2.5 overflow-hidden rounded-full bg-surface-muted">
-              <span
-                className="block h-full rounded-full bg-[linear-gradient(90deg,#818cf8,#6366f1)]"
-                style={{ width: `${Math.max(4, Math.round(progress.level.progress * 100))}%` }}
-              />
-            </span>
-            <p className="mt-2 text-[12.5px] leading-snug text-muted">
-              {progress.level.next !== null && nextLevelName
-                ? `${fill(c.xpToNext, { xp: progress.level.next - progress.xp, level: nextLevelName })}. `
-                : ""}
-              {progress.level.isMax ? c.maxLevel : fill(c.xpRule, { bonus: DAILY_BONUS_XP })}
-            </p>
-
-            <ol className="mt-4 space-y-0.5 border-t border-white/[0.06] pt-3">
+          <div className="rounded-3xl bg-surface px-4 py-2.5">
+            <ol className="space-y-0.5">
               {c.levels.map((name, index) => {
                 const reached = progress.xp >= LEVEL_THRESHOLDS[index];
                 const current = index === progress.level.index;
@@ -119,7 +96,7 @@ export function AppChallenges() {
                     <span
                       className={cn(
                         "flex h-6 w-6 shrink-0 items-center justify-center rounded-full",
-                        reached ? "bg-[#6366f1] text-white" : "bg-surface-muted text-[#71717a]",
+                        reached ? "bg-[#facc15] text-[#422006]" : "bg-surface-muted text-[#71717a]",
                       )}
                     >
                       {reached ? (
@@ -135,7 +112,7 @@ export function AppChallenges() {
                     <span
                       className={cn(
                         "flex-1 text-sm",
-                        current ? "font-semibold text-[#a5b4fc]" : reached ? "font-medium" : "text-muted",
+                        current ? "font-semibold text-[#facc15]" : reached ? "font-medium" : "text-muted",
                       )}
                     >
                       {name}
@@ -145,6 +122,9 @@ export function AppChallenges() {
                 );
               })}
             </ol>
+            <p className="border-t border-white/[0.06] py-2.5 text-[12.5px] leading-snug text-muted">
+              {fill(c.xpRule, { bonus: DAILY_BONUS_XP })}
+            </p>
           </div>
         </section>
       )}

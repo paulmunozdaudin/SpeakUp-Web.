@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Flame, Lock, Medal, Mic, Settings, Target, Timer } from "lucide-react";
+import { ChevronRight, Flame, Lock, Medal, Mic, Settings, Target, Timer, Zap } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useMounted } from "@/hooks/use-mounted";
 import { useOnboarding } from "@/hooks/use-onboarding";
@@ -88,19 +88,20 @@ export function AppProfile() {
           <p className="mt-0.5 truncate text-[13px] font-semibold text-[#a5b4fc]">
             {fill(d.appHome.levelLine, { n: progress.level.index + 1, name: c.levels[progress.level.index] })}
           </p>
-          <div className="mt-2.5 flex items-center gap-2">
-            <span className="block h-2 flex-1 overflow-hidden rounded-full bg-white/10">
-              <span
-                className="block h-full rounded-full bg-[linear-gradient(90deg,#818cf8,#6366f1)]"
-                style={{ width: `${Math.max(4, Math.round(progress.level.progress * 100))}%` }}
-              />
-            </span>
-            <span className="shrink-0 text-[11.5px] tabular-nums text-muted">
-              {progress.level.next === null
-                ? `${progress.xp} XP`
-                : fill(d.appHome.xpLine, { xp: progress.xp, next: progress.level.next })}
-            </span>
-          </div>
+          <p className="mt-2 flex items-baseline gap-1 text-[22px] font-extrabold leading-none tabular-nums text-[#facc15]">
+            <Zap className="h-4.5 w-4.5 self-center" fill="currentColor" />
+            {progress.xp}
+            <span className="text-xs font-bold">XP</span>
+            {progress.level.next !== null && (
+              <span className="ml-1 text-xs font-medium text-muted">/ {progress.level.next}</span>
+            )}
+          </p>
+          <span className="mt-2 block h-2 overflow-hidden rounded-full bg-white/10">
+            <span
+              className="block h-full rounded-full bg-[linear-gradient(90deg,#f59e0b,#facc15)]"
+              style={{ width: `${Math.max(4, Math.round(progress.level.progress * 100))}%` }}
+            />
+          </span>
         </div>
       </section>
 

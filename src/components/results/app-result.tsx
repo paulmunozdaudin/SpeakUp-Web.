@@ -6,10 +6,13 @@ import { ChevronLeft, Lightbulb, Share2, Zap } from "lucide-react";
 import type { PracticeSession } from "@/types";
 import { METRIC_KEYS } from "@/types";
 import { useDict } from "@/lib/i18n";
-import { fill, sessionXp } from "@/lib/challenges";
+import { computeChallengeProgress, DAILY_BONUS_XP, fill, levelForXp, sessionXp } from "@/lib/challenges";
+import { useSessions } from "@/hooks/use-sessions";
 import { BAR_PALETTE, SKILL_COLORS, SKILL_KEYS } from "@/lib/app-progress";
 import { shareText } from "@/lib/native";
+import { motion } from "framer-motion";
 import { Ring, scoreColor } from "@/components/app/ring";
+import { XP_COLOR } from "@/components/app/xp-card";
 import { practiceAgainHref } from "@/components/results/score-header";
 import { formatDate, formatDuration } from "@/utils/format";
 import { scoreLabelKey } from "@/utils/score";
@@ -55,6 +58,16 @@ export function AppResult({
   const worst = ranked.reduce((low, item) => (item.score < low.score ? item : low));
   const tip = evaluation?.nextTip ?? analysis.recommendations[0];
 
+  // XP: what this challenge gave, and where it leaves the level. The bar
+  // starts from where it was before this challenge.
+  const { sessions, loading: sessionsLoading } = useSessions();
+  const progress = computeChallengeProgress(sessions);
+  const earned = isChallenge ? sessionXp(session) : 0;
+  const before = levelForXp(Math.max(0, progress.xp - earned));
+  const leveledUp = before.index < progress.level.index;
+  const nextLevelName =
+    progress.level.next === null ? null : d.challenges.levels[progress.level.index + 1];
+
   const back = isChallenge
     ? { href: "/challenges", label: d.nav.challenges }
     : { href: "/dashboard", label: d.nav.dashboard };
@@ -95,18 +108,64 @@ export function AppResult({
         <p className="mt-1 line-clamp-2 px-2 text-[13px] text-muted">
           {isChallenge ? session.topic : `${d.modes[session.mode]} · ${session.topic}`}
         </p>
-        <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-          {isChallenge && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-3 py-1.5 text-[13px] font-semibold text-[#a5b4fc]">
-              <Zap className="h-3.5 w-3.5" />
-              {fill(d.challenges.xpEarned, { xp: sessionXp(session) })}
-            </span>
-          )}
-          <span className="text-[11.5px] text-muted">
-            {formatDate(session.createdAt)} · {formatDuration(session.durationSeconds)}
-          </span>
-        </div>
+        <p className="mt-2 text-[11.5px] text-muted">
+          {formatDate(session.createdAt)} · {formatDuration(session.durationSeconds)}
+        </p>
       </div>
+
+      {isChallenge && !sessionsLoading && (
+        <section className="rounded-3xl border border-[#facc15]/25 bg-[linear-gradient(140deg,rgba(250,204,21,0.14),#131316_60%)] p-4">
+          <div className="flex items-center gap-3">
+            <motion.span
+              initial={{ scale: 0.4, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: "spring", stiffness: 260, damping: 14, delay: 0.5 }}
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#facc15] text-[#422006]"
+            >
+              <Zap className="h-6 w-6" fill="currentColor" />
+            </motion.span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[30px] font-extrabold leading-none tabular-nums" style={{ color: XP_COLOR }}>
+                {fill(d.challenges.xpEarned, { xp: earned })}
+              </p>
+              {analysis.challenge?.daily && (
+                <p className="mt-1 text-xs text-muted">{fill(a.xpDailyIncluded, { bonus: DAILY_BONUS_XP })}</p>
+              )}
+            </div>
+            <div className="shrink-0 text-right">
+              <p className="text-[11.5px] font-semibold uppercase text-muted">
+                {fill(a.levelShort, { n: progress.level.index + 1 })}
+              </p>
+              <p className="font-bold leading-tight">{d.challenges.levels[progress.level.index]}</p>
+            </div>
+          </div>
+          <span className="mt-3.5 block h-2.5 overflow-hidden rounded-full bg-white/10">
+            <motion.span
+              className="block h-full rounded-full bg-[linear-gradient(90deg,#f59e0b,#facc15)]"
+              initial={{ width: `${leveledUp ? 0 : Math.round(before.progress * 100)}%` }}
+              animate={{ width: `${Math.max(4, Math.round(progress.level.progress * 100))}%` }}
+              transition={{ duration: 1.1, ease: "easeOut", delay: 0.7 }}
+            />
+          </span>
+          <div className="mt-1.5 flex items-center justify-between gap-3 text-[12.5px] text-muted">
+            <span className="truncate">
+              {progress.level.next !== null && nextLevelName
+                ? fill(d.challenges.xpToNext, { xp: progress.level.next - progress.xp, level: nextLevelName })
+                : a.xpMaxLevel}
+            </span>
+            <span className="shrink-0 font-semibold tabular-nums text-foreground">
+              {progress.level.next === null
+                ? `${progress.xp} XP`
+                : fill(d.appHome.xpLine, { xp: progress.xp, next: progress.level.next })}
+            </span>
+          </div>
+          {leveledUp && (
+            <p className="mt-3 rounded-2xl bg-[#facc15] px-3.5 py-2.5 text-center text-sm font-bold text-[#422006]">
+              {fill(a.xpLevelUp, { n: progress.level.index + 1, name: d.challenges.levels[progress.level.index] })}
+            </p>
+          )}
+        </section>
+      )}
 
       <div className="grid grid-cols-2 gap-2.5">
         <div className="rounded-3xl bg-[rgba(34,197,94,0.1)] p-3.5">

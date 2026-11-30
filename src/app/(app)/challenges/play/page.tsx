@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, RefreshCw, Sparkles, Target, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, RefreshCw, Sparkles, Target, X, Zap } from "lucide-react";
 import type { ChallengeType, SpeechLanguage } from "@/types";
 import { CHALLENGE_TYPES } from "@/types";
 import { getLocale, useDict } from "@/lib/i18n";
@@ -179,6 +179,10 @@ export default function ChallengePlayPage() {
                   {typeCopy.name}
                 </h1>
                 <p className="mt-1.5 text-[15px] text-muted">{typeCopy.description}</p>
+                <p className="app-only mt-2.5 inline-flex items-center gap-1 rounded-full bg-[#facc15]/15 px-2.5 py-1 text-xs font-bold text-[#facc15]">
+                  <Zap className="h-3.5 w-3.5" fill="currentColor" />
+                  {fill(d.appUi.xpEarnUpTo, { n: isDaily ? 100 + DAILY_BONUS_XP : 100 })}
+                </p>
               </div>
             </div>
 

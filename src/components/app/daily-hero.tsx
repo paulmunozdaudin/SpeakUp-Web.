@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Check, Zap } from "lucide-react";
 import { useDict } from "@/lib/i18n";
 import { DAILY_BONUS_XP, dailyChallenge } from "@/lib/challenges";
 import { CHALLENGE_ICONS } from "@/components/challenges/challenge-icons";
@@ -31,8 +31,8 @@ export function DailyHero({ done, loading }: { done: boolean; loading?: boolean 
                 {c.dailyDone}
               </span>
             ) : (
-              <span className="rounded-full bg-white/20 px-2.5 py-1 text-xs font-semibold">
-                +{DAILY_BONUS_XP} XP
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#facc15] px-2.5 py-1 text-xs font-bold text-[#422006]">
+                <Zap className="h-3.5 w-3.5" fill="currentColor" />+{DAILY_BONUS_XP} XP
               </span>
             ))}
         </div>
