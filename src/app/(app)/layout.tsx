@@ -1,4 +1,5 @@
 import { Sidebar } from "@/components/app/sidebar";
+import { AiConsentSheet } from "@/components/native/ai-consent-sheet";
 
 /**
  * Shared shell for all authenticated pages.
@@ -17,6 +18,7 @@ export default function AppLayout({
           {children}
         </div>
       </main>
+      <AiConsentSheet />
     </div>
   );
 }

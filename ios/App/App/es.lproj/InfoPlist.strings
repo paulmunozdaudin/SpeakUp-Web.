@@ -1,0 +1,3 @@
+/* Permission prompts shown by iOS. */
+"NSCameraUsageDescription" = "Eloq usa la cámara solo en el modo «Voz + cámara», para darte feedback sobre tu contacto visual, postura y gestos.";
+"NSMicrophoneUsageDescription" = "Eloq necesita el micrófono para grabarte mientras hablas y analizar cómo comunicas.";

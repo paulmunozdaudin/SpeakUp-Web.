@@ -19,6 +19,7 @@ import { useProfile } from "@/hooks/use-profile";
 import { useSessions } from "@/hooks/use-sessions";
 import { ManualPaymentNotice } from "@/components/billing/manual-payment-notice";
 import { AccountActions } from "@/components/profile/account-actions";
+import { AiConsentCard } from "@/components/profile/ai-consent-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -307,6 +308,25 @@ export default function ProfilePage() {
             copyLabel={d.profile.supportEmailCopy}
             copiedLabel={d.profile.supportEmailCopied}
           />
+        </div>
+      </Card>
+
+      <AiConsentCard />
+
+      {/* Legal and help — Apple requires the privacy policy to be reachable
+          from inside the app. */}
+      <Card>
+        <CardTitle>{d.appLegal.title}</CardTitle>
+        <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium">
+          <Link href="/privacy" className="text-accent underline-offset-4 hover:underline">
+            {d.appLegal.privacy}
+          </Link>
+          <Link href="/terms" className="text-accent underline-offset-4 hover:underline">
+            {d.appLegal.terms}
+          </Link>
+          <Link href="/support" className="text-accent underline-offset-4 hover:underline">
+            {d.appLegal.support}
+          </Link>
         </div>
       </Card>
 

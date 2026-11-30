@@ -30,18 +30,66 @@ npx cap open ios
 In Xcode: select the **App** target → *Signing & Capabilities* → choose your
 team, plug in the iPhone, press ▶.
 
+## What is in place for App Review
+
+| Guideline | How the app meets it |
+|---|---|
+| 3.1.1 In-app purchase | No prices, upgrade buttons or links to buy inside the app (`.web-only`). |
+| 4.2 Minimum functionality | Daily reminder notifications, haptics, native share sheet, offline screen; works without an account. |
+| 4.8 Sign in with Apple | Not needed: the app only offers e-mail sign-in (Google is hidden). |
+| 5.1.1 Privacy policy | Linked from Profile → Legal and help, and from sign-up. |
+| 5.1.1(v) Account deletion | Profile → Delete account, with a confirmation step. |
+| 5.1.2(i) Third-party AI | Before the first recording the app names OpenAI, says what is sent and asks for permission (`AiConsentSheet`); it can be withdrawn in Profile. |
+| 5.1.1 Purpose strings | Microphone and camera prompts explain why, in English, Spanish and French (`*.lproj/InfoPlist.strings`). |
+| Privacy manifest | `ios/App/App/PrivacyInfo.xcprivacy`. |
+| Export compliance | `ITSAppUsesNonExemptEncryption = false` in Info.plist. |
+
 ## Before submitting to the App Store
 
 - [ ] Apple Developer Program membership (99 $/year).
-- [ ] The app-mode code is live on eloq-oral.com (it ships with the website).
 - [ ] Tested on a real iPhone: sign up, record with the microphone, results,
-      reminder notification, delete account.
-- [ ] App Store Connect record for bundle id `com.eloqoral.app`, with
-      screenshots, description, privacy answers and a demo account for review.
+      "voice + camera" mode, reminder notification, delete account.
+- [ ] App Store Connect record for bundle id `com.eloqoral.app` (iPhone only).
+- [ ] Screenshots (6.9" iPhone), description, keywords.
+- [ ] Privacy Policy URL `https://eloq-oral.com/privacy`, Support URL
+      `https://eloq-oral.com/support`.
+- [ ] App Privacy answers and review notes below; a demo account.
 - [ ] Archive in Xcode (*Product → Archive*) and upload.
 
-`ios/App/App/PrivacyInfo.xcprivacy` declares what the app collects; keep it
-and the App Store privacy answers in step with `src/content/legal/privacy.ts`.
+### App Privacy answers ("nutrition label")
+
+Tracking: **No**. Data collected:
+
+| Data type | Linked to the user | Purpose |
+|---|---|---|
+| Contact info → Email address | Yes | App functionality |
+| Identifiers → User ID | Yes | App functionality |
+| User content → Audio data | No | App functionality |
+| User content → Photos or videos (camera frames) | No | App functionality |
+| User content → Other user content (transcripts, feedback) | Yes | App functionality |
+| Usage data → Product interaction | No | Analytics |
+| Diagnostics → Other diagnostic data | No | App functionality |
+
+Keep these, `PrivacyInfo.xcprivacy` and `src/content/legal/privacy.ts` in step.
+
+### Notes for the reviewer (paste into App Review Information)
+
+> Eloq is a speaking coach: you record yourself and get feedback on clarity,
+> pace, filler words and structure.
+>
+> No account is needed to try it: open the app, choose "Communication
+> challenges" or "Practice a presentation", allow the microphone and speak
+> for 30 seconds. A demo account is provided above if you prefer.
+>
+> Before the first recording the app asks for permission to send the
+> recording to our AI provider (OpenAI) for transcription and analysis; this
+> can be withdrawn in Profile. Recordings are not stored.
+>
+> Native features: daily practice reminders (local notifications, set from
+> the Challenges tab), haptic feedback, the system share sheet and an
+> offline screen. Accounts can be deleted in Profile → Delete account.
+>
+> The app sells nothing: there are no purchases or links to purchase.
 
 ## Not done yet
 

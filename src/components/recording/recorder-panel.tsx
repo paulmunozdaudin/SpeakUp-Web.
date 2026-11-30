@@ -15,6 +15,7 @@ import { formatDuration } from "@/utils/format";
 import { cn } from "@/utils/cn";
 import { reportClientError } from "@/utils/report-error";
 import { transcribeRecording } from "@/services/transcription.service";
+import { ensureAiConsent } from "@/lib/ai-consent";
 import type { AnalysisMode, SpeechLanguage, TargetDuration } from "@/types";
 
 interface RecorderPanelProps {
@@ -159,6 +160,8 @@ export function RecorderPanel({
   }
 
   async function handleStart() {
+    // Ask before the camera or microphone turn on (native app only).
+    if (!ensureAiConsent()) return;
     setEmptyTake(false);
     if (isVideoMode) {
       // Use the resolved value, not videoRecorder.error read right after —
