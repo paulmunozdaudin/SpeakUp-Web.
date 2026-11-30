@@ -2,182 +2,235 @@
 
 import Link from "next/link";
 import {
-  ArrowRight,
+  BookOpen,
   Briefcase,
-  Check,
   ChevronRight,
-  Crown,
+  Eye,
   Flame,
+  Gauge,
   GraduationCap,
+  HeartPulse,
+  ListOrdered,
+  MessageSquareOff,
   Presentation,
-  Trophy,
+  Timer,
   Zap,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { useMounted } from "@/hooks/use-mounted";
 import { useOnboarding } from "@/hooks/use-onboarding";
 import { useSessions } from "@/hooks/use-sessions";
-import { GOAL_PRACTICE } from "@/lib/onboarding";
-import { useDict } from "@/lib/i18n";
-import { computeChallengeProgress, dailyChallenge, fill } from "@/lib/challenges";
-import { CHALLENGE_ICONS } from "@/components/challenges/challenge-icons";
-import { SessionListItem } from "@/components/dashboard/session-list-item";
+import { useUser } from "@/hooks/use-user";
+import { GOAL_PRACTICE, type FocusArea } from "@/lib/onboarding";
+import { useDict, useLocale } from "@/lib/i18n";
+import { computeChallengeProgress, fill } from "@/lib/challenges";
+import { FOCUS_CHALLENGE, FOCUS_COLORS, focusInsight, weekActivity } from "@/lib/app-progress";
+import { DailyHero } from "@/components/app/daily-hero";
+import { Ring, scoreColor } from "@/components/app/ring";
+import { WeekStrip } from "@/components/app/week-strip";
 import { Skeleton } from "@/components/ui/skeleton";
-import { toSummary } from "@/services/sessions.service";
+
+const LOCALE_TAGS = { es: "es-ES", fr: "fr-FR", en: "en-US" } as const;
+
+const FOCUS_ICONS: Record<FocusArea, LucideIcon> = {
+  fillers: MessageSquareOff,
+  pace: Gauge,
+  nerves: HeartPulse,
+  clarity: Eye,
+  structure: ListOrdered,
+  blanks: Timer,
+};
 
 /**
  * The app's home screen (the native shell opens here instead of the
- * marketing landing): today's challenge up front, one tap to every way of
- * practising, and the latest results.
+ * marketing landing). It answers two questions at a glance — how am I
+ * doing, and what do I do today: the week so far, today's challenge, one
+ * tap to every way of practising, what to focus on, level and last score.
  */
 export default function HomePage() {
   const d = useDict();
+  const a = d.appUi;
   const h = d.appHome;
   const c = d.challenges;
-  const { sessions, loading } = useSessions();
-  const progress = computeChallengeProgress(sessions);
-  const daily = dailyChallenge();
-  const DailyIcon = CHALLENGE_ICONS[daily.type];
-  const LevelIcon = progress.level.isMax ? Crown : Trophy;
-  const recent = sessions.slice(0, 3);
+  const { locale } = useLocale();
+  const mounted = useMounted();
+  const { user } = useUser();
+  const { sessions, stats, loading } = useSessions();
   const plan = useOnboarding();
-  const firstName = plan?.name?.split(" ")[0];
-  const recommended = plan?.goal ? GOAL_PRACTICE[plan.goal] : null;
+  const progress = computeChallengeProgress(sessions);
 
-  const allTiles: { id: string; href: string; icon: LucideIcon; title: string; hint: string; color: string }[] = [
-    { id: "presentation", href: "/practice?section=presentation", icon: Presentation, title: h.tilePresentation, hint: h.tilePresentationHint, color: "#8b7cf8" },
-    { id: "interview", href: "/interview", icon: Briefcase, title: h.tileInterview, hint: h.tileInterviewHint, color: "#38bdf8" },
-    { id: "challenges", href: "/challenges", icon: Zap, title: h.tileChallenges, hint: h.tileChallengesHint, color: "#fbbf24" },
-    { id: "exam", href: "/exam", icon: GraduationCap, title: h.tileExam, hint: h.tileExamHint, color: "#34d399" },
+  const fullName = plan?.name || (user?.user_metadata?.full_name as string | undefined);
+  const firstName = fullName?.trim().split(" ")[0];
+  const recommended = plan?.goal ? GOAL_PRACTICE[plan.goal] : null;
+  const focus = focusInsight(sessions, plan);
+  const last = sessions[0];
+
+  // Only the device knows today's date (and its time zone).
+  const today = mounted
+    ? new Date().toLocaleDateString(LOCALE_TAGS[locale], { weekday: "long", day: "numeric", month: "long" })
+    : "";
+
+  const shortcuts: { id: string; href: string; icon: LucideIcon; label: string; color: string }[] = [
+    { id: "presentation", href: "/practice?section=presentation", icon: Presentation, label: h.tilePresentation, color: "#8b7cf8" },
+    { id: "interview", href: "/interview", icon: Briefcase, label: h.tileInterview, color: "#38bdf8" },
+    { id: "challenges", href: "/challenges", icon: Zap, label: h.tileChallenges, color: "#fbbf24" },
+    { id: "reading", href: "/challenges/play?type=reading", icon: BookOpen, label: a.readAloud, color: "#34d399" },
+    { id: "exam", href: "/exam", icon: GraduationCap, label: a.exams, color: "#f472b6" },
   ];
   // What fits the user's goal comes first.
-  const tiles = [...allTiles].sort((a, b) => Number(b.id === recommended) - Number(a.id === recommended));
+  shortcuts.sort((x, y) => Number(y.id === recommended) - Number(x.id === recommended));
+
+  function relativeDay(iso: string): string {
+    const then = new Date(iso);
+    const now = new Date();
+    if (then.toDateString() === now.toDateString()) return a.today;
+    const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    if (then.toDateString() === yesterday.toDateString()) return a.yesterday;
+    return then.toLocaleDateString(LOCALE_TAGS[locale], { day: "numeric", month: "short" });
+  }
+
+  const FocusIcon = focus ? FOCUS_ICONS[focus.area] : null;
+  const nextLevelName = progress.level.next === null ? null : c.levels[progress.level.index + 1];
 
   return (
-    <div className="space-y-6">
-      <header className="flex items-end justify-between gap-3">
-        <div>
-          {firstName && (
-            <p className="mb-1.5 text-[15px] font-medium text-muted">
-              {fill(d.onboarding.hello, { name: firstName })}
-            </p>
-          )}
-          <h1 className="text-[34px] font-bold leading-none tracking-tight">{h.title}</h1>
-        </div>
-        {!loading && progress.streakDays > 0 && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f97316]/15 px-3 py-1.5 text-sm font-semibold text-[#fb923c]">
+    <div className="relative space-y-[18px]">
+      {/* A soft glow behind the top of the screen sets it apart from the rest. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -inset-x-4 -top-24 -z-10 h-[420px] bg-[radial-gradient(ellipse_120%_70%_at_50%_0%,#1e1b4b_0%,transparent_72%)]"
+      />
+
+      <header className="flex items-center justify-between gap-3">
+        <Link href="/profile" className="flex min-w-0 items-center gap-3">
+          <span className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full bg-[linear-gradient(140deg,#8b7cf8,#4f46e5)] text-[19px] font-bold text-white">
+            {(firstName ?? "E").charAt(0).toUpperCase()}
+          </span>
+          <span className="min-w-0">
+            <span className="block h-4 truncate text-[11.5px] font-medium text-muted first-letter:uppercase">
+              {today}
+            </span>
+            <span className="block truncate text-[21px] font-bold leading-tight tracking-tight">
+              {firstName ? fill(d.onboarding.hello, { name: firstName }) : a.hello}
+            </span>
+          </span>
+        </Link>
+        {!loading && stats.currentStreakDays > 0 && (
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#f97316]/15 px-3 py-1.5 text-[13px] font-semibold text-[#fb923c]">
             <Flame className="h-4 w-4" />
-            {progress.streakDays}
+            {stats.currentStreakDays} {stats.currentStreakDays === 1 ? d.dashboard.day : d.dashboard.days}
           </span>
         )}
       </header>
 
-      {/* Today's challenge */}
-      <section className="relative overflow-hidden rounded-[28px] bg-[linear-gradient(140deg,#7c6cf9_0%,#4f46e5_55%,#2563eb_100%)] p-6 text-white shadow-[0_24px_60px_-24px_#4f46e5]">
-        <div aria-hidden className="pointer-events-none absolute -right-10 -top-12 h-44 w-44 rounded-full bg-white/10" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-16 -right-2 h-36 w-36 rounded-full bg-white/5" />
-        <div className="relative">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-xs font-semibold uppercase tracking-wider text-white/75">{h.dailyLabel}</span>
-            {!loading && progress.dailyDone && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 text-xs font-semibold">
-                <Check className="h-3.5 w-3.5" />
-                {h.doneToday}
-              </span>
-            )}
-          </div>
-          <div className="mt-4 flex items-center gap-3.5">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15">
-              <DailyIcon className="h-6 w-6" />
-            </span>
-            <h2 className="text-2xl font-bold leading-tight tracking-tight">{c.types[daily.type].name}</h2>
-          </div>
-          <p className="mt-3 text-[15px] leading-snug text-white/80">{c.types[daily.type].description}</p>
-          <Link
-            href={`/challenges/play?type=${daily.type}${progress.dailyDone ? "" : "&daily=1"}`}
-            className="mt-5 flex h-13 items-center justify-center gap-2 rounded-2xl bg-white text-base font-semibold text-[#4338ca]"
-          >
-            {progress.dailyDone ? h.repeat : h.start}
-            <ArrowRight className="h-4.5 w-4.5" />
-          </Link>
-        </div>
-      </section>
+      <WeekStrip days={weekActivity(mounted ? sessions : [])} />
 
-      {/* Level */}
-      {loading ? (
-        <Skeleton className="h-[76px] rounded-3xl" />
-      ) : (
-        <Link href="/challenges" className="flex items-center gap-4 rounded-3xl bg-surface p-4">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent">
-            <LevelIcon className="h-5.5 w-5.5" />
+      <DailyHero done={progress.dailyDone} loading={loading} />
+
+      {/* Every way of practising, one tap away. */}
+      <nav className="-mx-4 flex gap-2.5 overflow-x-auto px-4 pt-0.5">
+        {shortcuts.map((item) => (
+          <Link key={item.id} href={item.href} className="flex w-[74px] shrink-0 flex-col items-center gap-1.5 text-center">
+            <span
+              className="flex h-[58px] w-[58px] items-center justify-center rounded-[20px]"
+              style={{
+                backgroundColor: `color-mix(in srgb, ${item.color} 18%, transparent)`,
+                color: item.color,
+                // The one that fits the user's goal is outlined.
+                boxShadow: item.id === recommended ? `inset 0 0 0 2px ${item.color}` : undefined,
+              }}
+            >
+              <item.icon className="h-6 w-6" />
+            </span>
+            <span className="text-[11.5px] font-semibold leading-tight">{item.label}</span>
+          </Link>
+        ))}
+      </nav>
+
+      {/* What to work on, with the figure from the latest practice. */}
+      {focus && FocusIcon && (
+        <Link
+          href={`/challenges/play?type=${FOCUS_CHALLENGE[focus.area]}`}
+          className="flex items-center gap-3.5 rounded-3xl bg-surface px-4 py-[15px]"
+        >
+          <span
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px]"
+            style={{
+              backgroundColor: `color-mix(in srgb, ${FOCUS_COLORS[focus.area]} 16%, transparent)`,
+              color: FOCUS_COLORS[focus.area],
+            }}
+          >
+            <FocusIcon className="h-5.5 w-5.5" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="flex items-baseline justify-between gap-3">
-              <span className="truncate text-[15px] font-semibold">
-                {fill(h.levelLine, { n: progress.level.index + 1, name: c.levels[progress.level.index] })}
-              </span>
-              <span className="shrink-0 text-xs tabular-nums text-muted">
-                {progress.level.next === null
-                  ? `${progress.xp} XP`
-                  : fill(h.xpLine, { xp: progress.xp, next: progress.level.next })}
-              </span>
+            <span
+              className="block text-[11.5px] font-bold uppercase tracking-[0.05em]"
+              style={{ color: FOCUS_COLORS[focus.area] }}
+            >
+              {a.focusLabel} · {d.onboarding.focus[focus.area]}
             </span>
-            <span className="mt-2 block h-2 overflow-hidden rounded-full bg-surface-muted">
-              <span
-                className="block h-full rounded-full bg-[linear-gradient(90deg,var(--accent-hover),var(--accent))]"
-                style={{ width: `${Math.max(3, Math.round(progress.level.progress * 100))}%` }}
-              />
+            <span className="mt-0.5 block text-[15px] font-semibold leading-snug">
+              {focus.value === null
+                ? a.focusNoData
+                : fill(a.focusLines[focus.area], {
+                    n: focus.value.toLocaleString(LOCALE_TAGS[locale], { maximumFractionDigits: 1 }),
+                  })}
             </span>
           </span>
+          <ChevronRight className="h-5 w-5 shrink-0 text-muted" />
         </Link>
       )}
 
-      {/* Ways to practise */}
-      <section>
-        <h2 className="mb-3 text-xl font-bold tracking-tight">{h.trainTitle}</h2>
-        <div className="grid grid-cols-2 gap-3">
-          {tiles.map((tile) => (
-            <Link key={tile.href} href={tile.href} className="relative flex flex-col rounded-3xl bg-surface p-4">
-              {tile.id === recommended && (
-                <span className="absolute right-3 top-3 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-white">
-                  {d.onboarding.forYou}
-                </span>
-              )}
+      {/* Level and latest score */}
+      {loading ? (
+        <Skeleton className="h-[104px] rounded-3xl" />
+      ) : (
+        <div className="grid grid-cols-2 gap-2.5">
+          <Link href="/challenges" className="rounded-3xl bg-surface p-3.5">
+            <span className="block text-[11.5px] font-semibold uppercase text-muted">
+              {fill(a.levelShort, { n: progress.level.index + 1 })}
+            </span>
+            <span className="mt-0.5 block truncate font-bold">{c.levels[progress.level.index]}</span>
+            <span className="mt-2 block h-2 overflow-hidden rounded-full bg-surface-muted">
               <span
-                className="flex h-11 w-11 items-center justify-center rounded-2xl"
-                style={{ backgroundColor: `color-mix(in srgb, ${tile.color} 18%, transparent)`, color: tile.color }}
-              >
-                <tile.icon className="h-5.5 w-5.5" />
+                className="block h-full rounded-full bg-[linear-gradient(90deg,#818cf8,#6366f1)]"
+                style={{ width: `${Math.max(4, Math.round(progress.level.progress * 100))}%` }}
+              />
+            </span>
+            <span className="mt-1.5 block truncate text-[11.5px] text-muted">
+              {progress.level.next !== null && nextLevelName
+                ? fill(c.xpToNext, { xp: progress.level.next - progress.xp, level: nextLevelName })
+                : `${progress.xp} XP`}
+            </span>
+          </Link>
+          <Link
+            href={last ? `/results/${last.id}` : "/challenges"}
+            className="flex items-center gap-3 rounded-3xl bg-surface p-3.5"
+          >
+            {last ? (
+              <Ring value={last.analysis.overallScore} size={50} thickness={5} color={scoreColor(last.analysis.overallScore)}>
+                <span className="text-[15px] font-extrabold tabular-nums" style={{ color: scoreColor(last.analysis.overallScore) }}>
+                  {Math.round(last.analysis.overallScore)}
+                </span>
+              </Ring>
+            ) : (
+              <Ring value={0} size={50} thickness={5} color="#3f3f46">
+                <span className="text-[15px] font-extrabold text-muted">–</span>
+              </Ring>
+            )}
+            <span className="min-w-0">
+              <span className="block text-[11.5px] font-semibold uppercase text-muted">{a.lastScore}</span>
+              <span className="mt-0.5 block truncate text-[13px] font-semibold leading-tight">
+                {last
+                  ? last.analysis.challenge
+                    ? c.types[last.analysis.challenge.type].name
+                    : d.modes[last.mode]
+                  : a.noScoreYet}
               </span>
-              <span className="mt-3.5 text-[15px] font-semibold leading-tight">{tile.title}</span>
-              <span className="mt-1 text-xs text-muted">{tile.hint}</span>
-            </Link>
-          ))}
+              {last && <span className="block text-[11.5px] text-muted">{relativeDay(last.createdAt)}</span>}
+            </span>
+          </Link>
         </div>
-      </section>
-
-      {/* Latest sessions */}
-      <section>
-        <div className="mb-3 flex items-baseline justify-between">
-          <h2 className="text-xl font-bold tracking-tight">{h.recentTitle}</h2>
-          {recent.length > 0 && (
-            <Link href="/history" className="inline-flex items-center text-sm font-medium text-accent">
-              {h.seeAll}
-              <ChevronRight className="h-4 w-4" />
-            </Link>
-          )}
-        </div>
-        {loading ? (
-          <Skeleton className="h-20 rounded-3xl" />
-        ) : recent.length === 0 ? (
-          <p className="rounded-3xl bg-surface px-5 py-7 text-center text-sm text-muted">{h.recentEmpty}</p>
-        ) : (
-          <div className="space-y-2.5">
-            {recent.map((session) => (
-              <SessionListItem key={session.id} session={toSummary(session)} />
-            ))}
-          </div>
-        )}
-      </section>
+      )}
     </div>
   );
 }

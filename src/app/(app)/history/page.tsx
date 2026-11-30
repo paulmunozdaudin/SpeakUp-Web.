@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Mic, Search, SearchX, Trash2 } from "lucide-react";
+import { ChevronLeft, Mic, Search, SearchX, Trash2 } from "lucide-react";
 import type { PracticeMode } from "@/types";
 import { useSessions } from "@/hooks/use-sessions";
 import { toSummary } from "@/services/sessions.service";
@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SessionListItem } from "@/components/dashboard/session-list-item";
+import { SessionRow } from "@/components/app/session-row";
+import { useNativeApp } from "@/hooks/use-native-app";
 import { useDict } from "@/lib/i18n";
 import { cn } from "@/utils/cn";
 
@@ -17,6 +19,9 @@ type ModeFilter = PracticeMode | "all";
 
 export default function HistoryPage() {
   const d = useDict();
+  const native = useNativeApp();
+  // The app's rows have their own look; the list logic is shared.
+  const Row = native ? SessionRow : SessionListItem;
   const { sessions, loading, error, remove } = useSessions();
   const [query, setQuery] = useState("");
   const [modeFilter, setModeFilter] = useState<ModeFilter>("all");
@@ -39,10 +44,14 @@ export default function HistoryPage() {
   return (
     <div className="space-y-6">
       <div>
+        <Link href="/dashboard" className="app-only -ml-1 mb-2 inline-flex items-center text-[13px] font-semibold text-muted">
+          <ChevronLeft className="h-4.5 w-4.5" />
+          {d.nav.dashboard}
+        </Link>
         <h1 className="page-title text-2xl font-semibold tracking-tight sm:text-3xl">
           {d.history.title}
         </h1>
-        <p className="mt-1 text-sm text-muted">{d.history.subtitle}</p>
+        <p className="page-subtitle mt-1 text-sm text-muted">{d.history.subtitle}</p>
       </div>
 
       {/* Search + mode filters */}
@@ -54,7 +63,7 @@ export default function HistoryPage() {
             placeholder={d.history.searchPlaceholder}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            className="h-10 w-full rounded-xl border border-border bg-surface pl-10 pr-3.5 text-sm placeholder:text-muted/60 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+            className="h-11 w-full rounded-2xl border border-border bg-surface pl-10 pr-3.5 text-sm placeholder:text-muted/60 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
           />
         </div>
         {modesInUse.length > 1 && (
@@ -110,7 +119,7 @@ export default function HistoryPage() {
       ) : (
         <div className="space-y-3">
           {filtered.map((session) => (
-            <SessionListItem key={session.id} session={toSummary(session)}>
+            <Row key={session.id} session={toSummary(session)}>
               {confirmingId === session.id ? (
                 <span className="flex items-center gap-1.5">
                   <Button
@@ -141,7 +150,7 @@ export default function HistoryPage() {
                   <Trash2 className="h-4 w-4" />
                 </button>
               )}
-            </SessionListItem>
+            </Row>
           ))}
         </div>
       )}

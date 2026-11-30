@@ -61,7 +61,7 @@ export function StatsCards({
   ];
 
   return (
-    <div className="stats-grid grid gap-4 sm:grid-cols-3">
+    <div className="grid gap-4 sm:grid-cols-3">
       {cards.map((card, index) => (
         <motion.div
           key={card.title}
@@ -69,7 +69,7 @@ export function StatsCards({
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35, delay: index * 0.06, ease: "easeOut" }}
         >
-          <Card className="stats-card flex h-full items-start gap-4">
+          <Card className="flex h-full items-start gap-4">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent">
               <card.icon className="h-5 w-5" />
             </div>
@@ -78,7 +78,7 @@ export function StatsCards({
               <p className="mt-1 text-2xl font-semibold tabular-nums tracking-tight">
                 {card.value}
               </p>
-              <p className="stats-hint mt-0.5 truncate text-xs text-muted">{card.hint}</p>
+              <p className="mt-0.5 truncate text-xs text-muted">{card.hint}</p>
             </div>
           </Card>
         </motion.div>

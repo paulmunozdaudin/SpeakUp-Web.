@@ -12,8 +12,15 @@ import { ProgressChart } from "@/components/dashboard/progress-chart";
 import { SessionListItem } from "@/components/dashboard/session-list-item";
 import { toSummary } from "@/services/sessions.service";
 import { useDict } from "@/lib/i18n";
+import { AppProgress } from "@/components/dashboard/app-progress";
+import { useNativeApp } from "@/hooks/use-native-app";
 
+/** The app has its own Progress tab; this is the website's dashboard. */
 export default function DashboardPage() {
+  return useNativeApp() ? <AppProgress /> : <WebDashboard />;
+}
+
+function WebDashboard() {
   const d = useDict();
   const { user } = useUser();
   const { sessions, stats, loading } = useSessions();
@@ -37,15 +44,13 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <div className="web-only">
+      <div>
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
           {firstName ? `${d.dashboard.welcome}, ${firstName}` : d.dashboard.welcome}
         </h1>
         <p className="mt-1 text-sm text-muted">{d.dashboard.todayQuestion}</p>
       </div>
-      <h1 className="app-only page-title">{d.nav.dashboard}</h1>
-
-      <div className="web-only grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-3">
         <Link href="/practice?section=presentation">
           <Button size="lg" className="w-full">
             <Mic className="h-4.5 w-4.5" />
@@ -79,7 +84,7 @@ export default function DashboardPage() {
       )}
 
       <div>
-        <h2 className="web-only mb-3 text-sm font-medium text-muted">
+        <h2 className="mb-3 text-sm font-medium text-muted">
           {d.dashboard.progress}
         </h2>
         <StatsCards stats={stats} loading={loading} />

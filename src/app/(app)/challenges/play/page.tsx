@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, RefreshCw, Sparkles, Target } from "lucide-react";
+import { ArrowLeft, ArrowRight, RefreshCw, Sparkles, Target, X } from "lucide-react";
 import type { ChallengeType, SpeechLanguage } from "@/types";
 import { CHALLENGE_TYPES } from "@/types";
 import { getLocale, useDict } from "@/lib/i18n";
@@ -29,6 +29,8 @@ import { AnalyzingOverlay } from "@/components/recording/analyzing-overlay";
 import { analyzeAndSave } from "@/services/analysis.service";
 import type { PauseEvent } from "@/hooks/use-speech-recorder";
 import { reportClientError } from "@/utils/report-error";
+import { useNativeApp } from "@/hooks/use-native-app";
+import { useImmersive } from "@/hooks/use-immersive";
 
 /** Same floor as /practice and /api/analyze. */
 const MIN_SPEECH_SECONDS = 30;
@@ -38,6 +40,9 @@ export default function ChallengePlayPage() {
   const c = d.challenges;
   const router = useRouter();
   const { sessions } = useSessions();
+  // In the app a challenge takes the whole screen, from the first step.
+  const native = useNativeApp();
+  useImmersive(native);
 
   const [type, setType] = useState<ChallengeType>("improvise");
   const [isDaily, setIsDaily] = useState(false);
@@ -131,6 +136,14 @@ export default function ChallengePlayPage() {
   }
 
   const text = pick ? challengeText(pick, language) : null;
+  // A reading follows its text; everything else is built in three parts.
+  const st = d.appUi.stages;
+  const stages =
+    type === "reading"
+      ? undefined
+      : type === "story"
+        ? [st.beginning, st.middle, st.end]
+        : [st.idea, st.example, st.closing];
 
   return (
     <div className="relative mx-auto max-w-2xl">
@@ -198,6 +211,70 @@ export default function ChallengePlayPage() {
               {c.startCta}
               <ArrowRight className="h-4.5 w-4.5" />
             </Button>
+          </motion.div>
+        ) : native ? (
+          <motion.div
+            key="record"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25, ease: "easeOut" }}
+            className={text ? "relative pb-16 text-center" : "relative text-center"}
+          >
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -inset-x-4 -top-24 -z-10 h-[640px] bg-[radial-gradient(circle_at_50%_55%,#1e1b4b_0%,transparent_68%)]"
+            />
+            <div className="flex items-center justify-between text-[13px] font-semibold text-muted">
+              <Link href="/challenges" className="inline-flex items-center gap-1">
+                <X className="h-4 w-4" />
+                {d.appUi.exit}
+              </Link>
+              <button
+                type="button"
+                onClick={anotherOne}
+                disabled={analyzing}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#1c1c21] px-3 py-1.5 text-foreground disabled:opacity-50"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                {c.anotherTopic}
+              </button>
+            </div>
+
+            {pick && (
+              <motion.div
+                key={`${pick.type}-${pick.index}-${language}`}
+                initial={{ opacity: 0, scale: 0.97 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.3, ease: "easeOut" }}
+                className={text ? "mt-5" : "mb-8 mt-7"}
+              >
+                <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#a5b4fc]">
+                  {typeCopy.name}
+                </p>
+                <h1 className="mt-2 text-[25px] font-bold leading-[1.2] tracking-tight">
+                  {challengePrompt(pick, language)}
+                </h1>
+                {text && (
+                  <p className="mt-4 rounded-3xl bg-surface p-4 text-left text-[17px] leading-relaxed">{text}</p>
+                )}
+              </motion.div>
+            )}
+
+            <RecorderPanel
+              key={recorderKey}
+              language={language}
+              targetDurationMinutes={1}
+              analysisMode="voice"
+              onFinish={handleFinish}
+              disabled={analyzing}
+              stages={stages}
+              compact={!!text}
+            />
+
+            {error && (
+              <p className="mt-4 rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger">{error}</p>
+            )}
           </motion.div>
         ) : (
           <motion.div

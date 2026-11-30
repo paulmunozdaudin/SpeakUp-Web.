@@ -16,6 +16,10 @@ import { cn } from "@/utils/cn";
 import { reportClientError } from "@/utils/report-error";
 import { transcribeRecording } from "@/services/transcription.service";
 import { ensureAiConsent } from "@/lib/ai-consent";
+import { fill } from "@/lib/challenges";
+import { useNativeApp } from "@/hooks/use-native-app";
+import { useImmersive } from "@/hooks/use-immersive";
+import { Ring } from "@/components/app/ring";
 import type { AnalysisMode, SpeechLanguage, TargetDuration } from "@/types";
 
 interface RecorderPanelProps {
@@ -31,6 +35,11 @@ interface RecorderPanelProps {
     pauses?: PauseEvent[],
   ) => void;
   disabled?: boolean;
+  /** App only: the parts of the answer, lit one after another as the time
+   *  goes by (e.g. idea → example → closing). */
+  stages?: string[];
+  /** App only: a smaller timer, for screens that also show a text to read. */
+  compact?: boolean;
 }
 
 /** Grace period after Stop, so the recognizer's last async result lands
@@ -89,8 +98,11 @@ export function RecorderPanel({
   analysisMode = "voice",
   onFinish,
   disabled,
+  stages,
+  compact,
 }: RecorderPanelProps) {
   const d = useDict();
+  const native = useNativeApp();
   const recorder = useSpeechRecorder(language);
   const videoRecorder = useVideoRecorder();
   const isVideoMode = analysisMode === "video";
@@ -136,6 +148,9 @@ export function RecorderPanel({
   const fullTranscript = [recorder.transcript, recorder.interimTranscript]
     .filter(Boolean)
     .join(" ");
+  // In the app, recording takes the whole screen (no tab bar) until the
+  // result is ready.
+  useImmersive(native && (isActive || recorder.status === "requesting" || recorder.status === "stopped"));
 
   useEffect(() => {
     if (transcriptBoxRef.current) {
@@ -230,6 +245,225 @@ export function RecorderPanel({
         <p className="mt-1.5 max-w-sm text-sm text-muted">
           {recorder.isSupported ? d.practice.cameraNotSupported : d.practice.notSupportedBody}
         </p>
+      </div>
+    );
+  }
+
+  const controlDisabled =
+    disabled ||
+    recorder.status === "requesting" ||
+    recorder.status === "stopped" ||
+    (isVideoMode && videoRecorder.status === "requesting");
+  const toggleRecording = () => {
+    if (recorder.status === "idle" || recorder.status === "error") handleStart();
+    else if (isActive) handleStop();
+  };
+
+  // The app's recorder: one big timer ring, one button, nothing else to
+  // read while speaking.
+  if (native && compact) {
+    // With a text to read on screen, the recorder is a bar that stays at
+    // the bottom, so the text never has to be scrolled away.
+    return (
+      <>
+        {errorMessage && (
+          <p className="mt-4 rounded-2xl bg-danger/10 px-4 py-2.5 text-sm text-danger">{errorMessage}</p>
+        )}
+        <div className="fixed inset-x-0 bottom-0 z-30 bg-[linear-gradient(to_top,var(--background)_70%,transparent)] px-4 pb-[calc(env(safe-area-inset-bottom)+14px)] pt-8">
+          <div className="mx-auto flex max-w-md items-center gap-3 rounded-[28px] bg-[#17171c] p-3 pl-5 text-left shadow-[0_-8px_40px_-12px_rgba(0,0,0,0.8)]">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline gap-2">
+                <span className="text-[30px] font-bold leading-none tracking-tight tabular-nums" aria-live="polite">
+                  {formatDuration(recorder.elapsedSeconds)}
+                </span>
+                <span className="text-[13px] text-muted">
+                  {fill(d.appUi.ofTarget, { t: formatDuration(targetSeconds) })}
+                </span>
+              </div>
+              <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-[#27272a]">
+                <span
+                  className="block h-full rounded-full transition-[width] duration-300"
+                  style={{
+                    width: `${Math.min(100, (recorder.elapsedSeconds / targetSeconds) * 100)}%`,
+                    backgroundColor: targetReached ? "#22c55e" : "#8b7cf8",
+                  }}
+                />
+              </span>
+              <p className="mt-1.5 truncate text-xs font-semibold text-muted">
+                {isRecording ? (
+                  <span className="text-[#f87171]">● {d.practice.recording}</span>
+                ) : isPaused ? (
+                  <span className="text-warning">{d.practice.paused}</span>
+                ) : recorder.status === "requesting" ? (
+                  d.practice.requestingMic
+                ) : recorder.status === "stopped" ? (
+                  transcribing ? d.practice.transcribingAudio : d.practice.analyzing
+                ) : (
+                  d.appUi.tapToStart
+                )}
+              </p>
+            </div>
+            {(isRecording || isPaused) && (
+              <button
+                type="button"
+                onClick={isRecording ? recorder.pause : recorder.resume}
+                aria-label={isRecording ? d.practice.pause : d.practice.resume}
+                className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#27272a]"
+              >
+                {isRecording ? <Pause className="h-4.5 w-4.5" /> : <Play className="h-4.5 w-4.5" />}
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={controlDisabled}
+              onClick={toggleRecording}
+              aria-label={isActive ? d.practice.stop : d.practice.start}
+              className={cn(
+                "flex h-[68px] w-[68px] shrink-0 cursor-pointer items-center justify-center rounded-full text-white disabled:opacity-50",
+                isActive
+                  ? "bg-[#ef4444] shadow-[0_0_36px_-6px_rgba(239,68,68,0.7)]"
+                  : "bg-[linear-gradient(140deg,#8b7cf8,#4f46e5)] shadow-[0_0_36px_-8px_#4f46e5]",
+              )}
+            >
+              {isActive ? <span className="h-6 w-6 rounded-md bg-white" /> : <Mic className="h-7 w-7" />}
+            </button>
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  if (native) {
+    const small = isVideoMode;
+    const stageIndex = isActive
+      ? Math.min((stages?.length ?? 1) - 1, Math.floor((recorder.elapsedSeconds / targetSeconds) * (stages?.length ?? 1)))
+      : -1;
+    return (
+      <div className="flex flex-col items-center text-center">
+        {isVideoMode && (
+          <div className="relative mb-5 w-full overflow-hidden rounded-3xl bg-black">
+            <video ref={previewRef} autoPlay muted playsInline className="aspect-[4/3] w-full -scale-x-100 object-cover" />
+            {!videoRecorder.stream && (
+              <div className="absolute inset-0 flex items-center justify-center bg-surface">
+                <Video className="h-8 w-8 text-muted" />
+              </div>
+            )}
+          </div>
+        )}
+
+        <Ring
+          value={Math.min(100, (recorder.elapsedSeconds / targetSeconds) * 100)}
+          size={small ? 148 : 232}
+          thickness={small ? 8 : 11}
+          color={targetReached ? "#22c55e" : "#8b7cf8"}
+          animate={false}
+        >
+          <span
+            className={cn(
+              "font-bold leading-none tracking-tighter tabular-nums",
+              small ? "text-[40px]" : "text-[64px]",
+              !isActive && "text-[#d4d4d8]",
+            )}
+            aria-live="polite"
+          >
+            {formatDuration(recorder.elapsedSeconds)}
+          </span>
+          <span className={cn("text-muted", small ? "text-[11.5px]" : "mt-1 text-[13px]")}>
+            {fill(d.appUi.ofTarget, { t: formatDuration(targetSeconds) })}
+          </span>
+          <span
+            aria-hidden
+            className={cn("voice-bars flex items-center gap-1", small ? "mt-1.5 h-4" : "mt-3 h-[30px]", isRecording && "is-live")}
+          >
+            {Array.from({ length: 9 }, (_, index) => (
+              <i key={index} />
+            ))}
+          </span>
+        </Ring>
+
+        <div className="mt-4 flex h-7 items-center justify-center gap-2 text-[13px] font-semibold">
+          {isRecording && !targetReached && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(239,68,68,0.15)] px-3 py-1 text-[#f87171]">
+              <span className="h-2 w-2 rounded-full bg-current" />
+              {d.practice.recording}
+            </span>
+          )}
+          {isPaused && <span className="text-warning">{d.practice.paused}</span>}
+          {recorder.status === "requesting" && <span className="text-muted">{d.practice.requestingMic}</span>}
+          {recorder.status === "stopped" && (
+            <span className="text-muted">{transcribing ? d.practice.transcribingAudio : d.practice.analyzing}</span>
+          )}
+          {targetReached && isActive && <span className="text-success">{d.practice.targetReached}</span>}
+        </div>
+
+        {stages && stages.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+            {stages.map((stage, index) => (
+              <span
+                key={stage}
+                className={cn(
+                  "rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors",
+                  index === stageIndex ? "bg-[#6366f1] text-white" : "bg-[#1c1c21] text-muted",
+                )}
+              >
+                {index + 1} · {stage}
+              </span>
+            ))}
+          </div>
+        )}
+
+        <button
+          type="button"
+          disabled={controlDisabled}
+          onClick={toggleRecording}
+          aria-label={isActive ? d.practice.stop : d.practice.start}
+          className={cn(
+            "flex h-[84px] w-[84px] cursor-pointer items-center justify-center rounded-full text-white disabled:opacity-50",
+            small ? "mt-5" : "mt-8",
+            isActive
+              ? "bg-[#ef4444] shadow-[0_0_50px_-6px_rgba(239,68,68,0.7)]"
+              : "bg-[linear-gradient(140deg,#8b7cf8,#4f46e5)] shadow-[0_0_50px_-8px_#4f46e5]",
+          )}
+        >
+          {isActive ? <span className="h-7 w-7 rounded-[7px] bg-white" /> : <Mic className="h-9 w-9" />}
+        </button>
+        <p className="mt-3 text-[13px] font-semibold text-muted">
+          {isActive ? d.appUi.tapToFinish : recorder.status === "stopped" ? "" : d.appUi.tapToStart}
+        </p>
+
+        {!isVideoMode && (isRecording || isPaused) && (
+          <button
+            type="button"
+            onClick={isRecording ? recorder.pause : recorder.resume}
+            className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#1c1c21] px-3.5 py-2 text-[13px] font-semibold"
+          >
+            {isRecording ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+            {isRecording ? d.practice.pause : d.practice.resume}
+          </button>
+        )}
+
+        {errorMessage && (
+          <p className="mt-4 rounded-2xl bg-danger/10 px-4 py-2.5 text-sm text-danger">{errorMessage}</p>
+        )}
+        {cameraErrorMessage && (
+          <p className="mt-4 rounded-2xl bg-danger/10 px-4 py-2.5 text-sm text-danger">{cameraErrorMessage}</p>
+        )}
+        {!errorMessage && isRecording && recorder.isSilentTooLong && !fullTranscript && (
+          <p className="mt-4 flex items-center gap-2 rounded-2xl bg-warning/10 px-4 py-2.5 text-sm text-warning">
+            <Ear className="h-4 w-4 shrink-0" />
+            {d.practice.stillListening}
+          </p>
+        )}
+
+        {/* What is being heard, when the device can transcribe live. */}
+        {fullTranscript && (
+          <div
+            ref={transcriptBoxRef}
+            className="mt-5 max-h-[4.6rem] w-full overflow-y-auto rounded-2xl bg-surface px-4 py-3 text-left text-sm leading-relaxed"
+          >
+            <span>{recorder.transcript}</span> <span className="text-muted">{recorder.interimTranscript}</span>
+          </div>
+        )}
       </div>
     );
   }
@@ -375,19 +609,8 @@ export function RecorderPanel({
           </AnimatePresence>
           <button
             type="button"
-            disabled={
-              disabled ||
-              recorder.status === "requesting" ||
-              recorder.status === "stopped" ||
-              (isVideoMode && videoRecorder.status === "requesting")
-            }
-            onClick={() => {
-              if (recorder.status === "idle" || recorder.status === "error") {
-                handleStart();
-              } else if (isActive) {
-                handleStop();
-              }
-            }}
+            disabled={controlDisabled}
+            onClick={toggleRecording}
             aria-label={isActive ? d.practice.stop : d.practice.start}
             className={cn(
               "relative flex h-24 w-24 cursor-pointer items-center justify-center rounded-full text-white transition-all duration-300 active:scale-95 disabled:opacity-50",

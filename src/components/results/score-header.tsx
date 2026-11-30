@@ -8,7 +8,7 @@ import { shareText } from "@/lib/native";
 import type { AnalysisResult, PracticeMode } from "@/types";
 import { FRENCH_EXAM_MODES } from "@/types";
 
-function practiceAgainHref(mode: PracticeMode, analysis: AnalysisResult): string {
+export function practiceAgainHref(mode: PracticeMode, analysis: AnalysisResult): string {
   const { language } = analysis;
   if (FRENCH_EXAM_MODES.includes(mode)) return `/exam?mode=${mode}&lang=${language}`;
   if (mode === "interview") return "/interview";

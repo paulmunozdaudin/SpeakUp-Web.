@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, FileQuestion, RotateCcw, Zap } from "lucide-react";
@@ -27,6 +27,9 @@ import { useDict } from "@/lib/i18n";
 import { fr } from "@/lib/i18n/translations";
 import { fill, sessionXp } from "@/lib/challenges";
 import { hapticSuccess } from "@/lib/native";
+import { AppResult } from "@/components/results/app-result";
+import { useNativeApp } from "@/hooks/use-native-app";
+import { useImmersive } from "@/hooks/use-immersive";
 
 type TabKey = "overview" | "metrics" | "transcript" | "improved" | "questions";
 
@@ -40,6 +43,15 @@ export default function ResultsPage({
   const [session, setSession] = useState<PracticeSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<TabKey>("overview");
+  // In the app the result opens as a summary; the full report is on demand.
+  const native = useNativeApp();
+  const [detailOpen, setDetailOpen] = useState(false);
+  const detailRef = useRef<HTMLDivElement>(null);
+  useImmersive(native && !loading && session !== null);
+
+  useEffect(() => {
+    if (detailOpen) detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [detailOpen]);
 
   useEffect(() => {
     getSession(id)
@@ -107,54 +119,25 @@ export default function ResultsPage({
         { key: "questions", label: d.results.tabQuestions },
       ];
 
-  return (
-    <div className="space-y-6">
-      <ScoreHeader
-        title={session.topic}
-        mode={session.mode}
-        createdAt={session.createdAt}
+  const examExtras = isExamMode && (
+    <>
+      <ExamGradeCard
+        overallScore={analysis.overallScore}
         durationSeconds={session.durationSeconds}
-        analysis={analysis}
+        grade20={analysis.bacFrancais?.grade20}
       />
+      <Link
+        href={`/exam?mode=${session.mode}&repeat=${session.id}`}
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline"
+      >
+        <RotateCcw className="h-3.5 w-3.5" />
+        {fr.examMode.redoExam}
+      </Link>
+    </>
+  );
 
-      {session.mode === "challenge" && (
-        <Link
-          href="/challenges"
-          className="group flex items-center gap-3 rounded-2xl border border-accent/40 bg-accent-soft px-5 py-4 transition-colors hover:border-accent"
-        >
-          <Zap className="h-5 w-5 shrink-0 text-accent" />
-          <span className="flex-1 text-sm">
-            <span className="font-semibold text-accent">
-              {fill(d.challenges.xpEarned, { xp: sessionXp(session) })}
-            </span>
-            {session.analysis.challenge?.daily && (
-              <span className="text-muted"> · {d.challenges.dailyTitle}</span>
-            )}
-          </span>
-          <span className="inline-flex items-center gap-1 text-sm font-medium text-accent">
-            {d.challenges.seeProgress}
-            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-          </span>
-        </Link>
-      )}
-
-      {isExamMode && (
-        <>
-          <ExamGradeCard
-            overallScore={analysis.overallScore}
-            durationSeconds={session.durationSeconds}
-            grade20={analysis.bacFrancais?.grade20}
-          />
-          <Link
-            href={`/exam?mode=${session.mode}&repeat=${session.id}`}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            {fr.examMode.redoExam}
-          </Link>
-        </>
-      )}
-
+  const detail = (
+    <>
       <ResultsTabs
         tabs={tabs}
         active={tab}
@@ -214,6 +197,65 @@ export default function ResultsPage({
           )}
         </motion.div>
       </AnimatePresence>
+    </>
+  );
+
+  if (native) {
+    return (
+      <div className="space-y-4">
+        <AppResult
+          session={session}
+          onSeeDetail={() => {
+            if (detailOpen) detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+            else setDetailOpen(true);
+          }}
+        />
+        {examExtras}
+        {detailOpen && (
+          <div ref={detailRef} className="scroll-mt-[calc(env(safe-area-inset-top)+12px)] space-y-4 pt-3">
+            <h2 className="text-xl font-bold tracking-tight">{d.appUi.detail}</h2>
+            <p className="selectable text-sm leading-relaxed text-muted">{analysis.summary}</p>
+            {detail}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <ScoreHeader
+        title={session.topic}
+        mode={session.mode}
+        createdAt={session.createdAt}
+        durationSeconds={session.durationSeconds}
+        analysis={analysis}
+      />
+
+      {session.mode === "challenge" && (
+        <Link
+          href="/challenges"
+          className="group flex items-center gap-3 rounded-2xl border border-accent/40 bg-accent-soft px-5 py-4 transition-colors hover:border-accent"
+        >
+          <Zap className="h-5 w-5 shrink-0 text-accent" />
+          <span className="flex-1 text-sm">
+            <span className="font-semibold text-accent">
+              {fill(d.challenges.xpEarned, { xp: sessionXp(session) })}
+            </span>
+            {session.analysis.challenge?.daily && (
+              <span className="text-muted"> · {d.challenges.dailyTitle}</span>
+            )}
+          </span>
+          <span className="inline-flex items-center gap-1 text-sm font-medium text-accent">
+            {d.challenges.seeProgress}
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          </span>
+        </Link>
+      )}
+
+      {examExtras}
+
+      {detail}
     </div>
   );
 }

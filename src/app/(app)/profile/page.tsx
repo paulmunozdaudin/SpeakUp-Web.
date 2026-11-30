@@ -19,8 +19,9 @@ import { useProfile } from "@/hooks/use-profile";
 import { useSessions } from "@/hooks/use-sessions";
 import { ManualPaymentNotice } from "@/components/billing/manual-payment-notice";
 import { AccountActions } from "@/components/profile/account-actions";
-import { AiConsentCard } from "@/components/profile/ai-consent-card";
 import { PlanCard } from "@/components/profile/plan-card";
+import { AppProfile } from "@/components/profile/app-profile";
+import { useNativeApp } from "@/hooks/use-native-app";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -37,7 +38,13 @@ import { cn } from "@/utils/cn";
  *  configured (common on Android/Windows browsers using webmail). */
 const SUPPORT_EMAIL = "paulmunozdaudin@gmail.com";
 
+/** The app has its own profile (and a Settings screen); the website keeps
+ *  everything on one page. */
 export default function ProfilePage() {
+  return useNativeApp() ? <AppProfile /> : <WebProfile />;
+}
+
+function WebProfile() {
   const d = useDict();
   const { user, loading: userLoading } = useUser();
   const { subscriptionStatus, loading: profileLoading } = useProfile();
@@ -313,8 +320,6 @@ export default function ProfilePage() {
       </Card>
 
       <PlanCard />
-
-      <AiConsentCard />
 
       {/* Legal and help — Apple requires the privacy policy to be reachable
           from inside the app. */}

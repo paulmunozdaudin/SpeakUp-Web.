@@ -61,7 +61,7 @@ export function Sidebar() {
     { href: "/challenges", label: d.nav.challenges, icon: Zap, active: isAt("/challenges") },
     { href: "/practice?section=presentation", label: d.appHome.newPractice, icon: Mic, record: true },
     { href: "/dashboard", label: d.nav.dashboard, icon: BarChart3, active: isAt("/dashboard") || isAt("/history") },
-    { href: "/profile", label: d.nav.profile, icon: User, active: isAt("/profile") },
+    { href: "/profile", label: d.nav.profile, icon: User, active: isAt("/profile") || isAt("/settings") },
   ];
 
   return (
@@ -119,7 +119,7 @@ export function Sidebar() {
       </aside>
 
       {/* Native app tab bar: four destinations around a record button. */}
-      <nav className="app-only fixed inset-x-0 bottom-0 z-40 border-t border-white/5 bg-[#0c0c10]/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-2xl">
+      <nav className="app-only app-tabbar fixed inset-x-0 bottom-0 z-40 border-t border-white/5 bg-[#0c0c10]/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-2xl">
         <div className="mx-auto flex h-[58px] max-w-md items-center px-2">
           {appTabs.map((tab) =>
             tab.record ? (

@@ -11,8 +11,14 @@ The site detects the shell before first paint (`nativeInitScript` in
 
 - The marketing landing is skipped; the app opens on its own home screen
   (`/home`), has its own tab bar with a record button, and is always dark.
-  Screens branch on `useNativeApp()` where the app layout differs.
-- A loading screen (`AppIntro`: the logo vibrating over the tagline) plays
+- The main tabs have their own app components, chosen with `useNativeApp()`:
+  home, Challenges (`AppChallenges`), Progress (`AppProgress`), Profile
+  (`AppProfile`) plus a Settings screen (`/settings`: language, daily
+  reminder, vibration, AI permission, legal, help, sign out, delete
+  account). Results open as a summary (`AppResult`) with the full report on
+  demand, and recording takes the whole screen (the tab bar hides, see
+  `useImmersive`). Shared pieces live in `src/components/app/`.
+- A loading screen (`AppIntro`: the logo breathing over the tagline) plays
   once per launch. The first launch ever goes to `/welcome`: three questions,
   optional account creation and a plan summary. The answers live on the
   device (`src/lib/onboarding.ts`), travel with the sign-up, personalise the
@@ -23,7 +29,7 @@ The site detects the shell before first paint (`nativeInitScript` in
   zoom when a field is focused. Add the `selectable` class to text users
   should be able to copy.
 - Native features: daily reminder (local notification), haptics, share sheet,
-  account deletion from the profile.
+  account deletion from Profile → Settings.
 
 ## Run it on an iPhone (on a Mac with Xcode)
 
@@ -44,9 +50,9 @@ team, plug in the iPhone, press ▶.
 | 3.1.1 In-app purchase | No prices, upgrade buttons or links to buy inside the app (`.web-only`). |
 | 4.2 Minimum functionality | Daily reminder notifications, haptics, native share sheet, offline screen; works without an account. |
 | 4.8 Sign in with Apple | Not needed: the app only offers e-mail sign-in (Google is hidden). |
-| 5.1.1 Privacy policy | Linked from Profile → Legal and help, and from sign-up. |
-| 5.1.1(v) Account deletion | Profile → Delete account, with a confirmation step. |
-| 5.1.2(i) Third-party AI | Before the first recording the app names OpenAI, says what is sent and asks for permission (`AiConsentSheet`); it can be withdrawn in Profile. |
+| 5.1.1 Privacy policy | Linked from Profile → Settings, and from sign-up. |
+| 5.1.1(v) Account deletion | Profile → Settings → Delete account, with a confirmation step. |
+| 5.1.2(i) Third-party AI | Before the first recording the app names OpenAI, says what is sent and asks for permission (`AiConsentSheet`); it can be withdrawn in Profile → Settings. |
 | 5.1.1 Purpose strings | Microphone and camera prompts explain why, in English, Spanish and French (`*.lproj/InfoPlist.strings`). |
 | Privacy manifest | `ios/App/App/PrivacyInfo.xcprivacy`. |
 | Export compliance | `ITSAppUsesNonExemptEncryption = false` in Info.plist. |
@@ -90,11 +96,12 @@ Keep these, `PrivacyInfo.xcprivacy` and `src/content/legal/privacy.ts` in step.
 >
 > Before the first recording the app asks for permission to send the
 > recording to our AI provider (OpenAI) for transcription and analysis; this
-> can be withdrawn in Profile. Recordings are not stored.
+> can be withdrawn in Profile → Settings. Recordings are not stored.
 >
-> Native features: daily practice reminders (local notifications, set from
-> the Challenges tab), haptic feedback, the system share sheet and an
-> offline screen. Accounts can be deleted in Profile → Delete account.
+> Native features: daily practice reminders (local notifications, set in
+> Profile → Settings), haptic feedback, the system share sheet and an
+> offline screen. Accounts can be deleted in Profile → Settings → Delete
+> account.
 >
 > The app sells nothing: there are no purchases or links to purchase.
 

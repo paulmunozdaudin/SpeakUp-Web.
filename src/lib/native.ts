@@ -59,9 +59,29 @@ export function isNativeApp(): boolean {
   return typeof window !== "undefined" && Capacitor.isNativePlatform();
 }
 
+/** Vibration can be turned off in the app's settings (on by default). */
+const HAPTICS_KEY = "eloq-haptics";
+
+export function hapticsEnabled(): boolean {
+  try {
+    return window.localStorage.getItem(HAPTICS_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+export function setHapticsEnabled(enabled: boolean): void {
+  try {
+    if (enabled) window.localStorage.removeItem(HAPTICS_KEY);
+    else window.localStorage.setItem(HAPTICS_KEY, "off");
+  } catch {
+    // Storage unavailable: vibration simply stays on.
+  }
+}
+
 /** Light tap feedback — silently skipped on the web. */
 export async function hapticSuccess(): Promise<void> {
-  if (!isNativeApp()) return;
+  if (!isNativeApp() || !hapticsEnabled()) return;
   try {
     const { Haptics, NotificationType } = await import("@capacitor/haptics");
     await Haptics.notification({ type: NotificationType.Success });
@@ -71,7 +91,7 @@ export async function hapticSuccess(): Promise<void> {
 }
 
 export async function hapticTap(): Promise<void> {
-  if (!isNativeApp()) return;
+  if (!isNativeApp() || !hapticsEnabled()) return;
   try {
     const { Haptics, ImpactStyle } = await import("@capacitor/haptics");
     await Haptics.impact({ style: ImpactStyle.Light });
