@@ -13,6 +13,9 @@ const config: CapacitorConfig = {
   server: {
     url: "https://eloq-oral.com",
     errorPath: "index.html",
+    // The site may redirect between the bare and the www address. Without
+    // this, iOS treats the redirect as an external link and opens Safari.
+    allowNavigation: ["eloq-oral.com", "www.eloq-oral.com"],
   },
   ios: {
     contentInset: "never",
