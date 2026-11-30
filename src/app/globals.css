@@ -107,3 +107,33 @@ html:not(.native-app) .app-only {
 .native-app .native-main {
   padding-top: calc(env(safe-area-inset-top) + 0.5rem) !important;
 }
+
+/* Make the web view feel like an app rather than a page in a browser. */
+html.native-app,
+.native-app body {
+  /* No rubber-band bounce revealing blank space past the content. */
+  overscroll-behavior: none;
+}
+.native-app body {
+  /* No text-selection handles or "Copy / Look Up" bubble on the interface… */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.native-app input,
+.native-app textarea,
+.native-app [contenteditable="true"],
+.native-app .selectable {
+  /* …but anything the user types or reads at length stays selectable. */
+  -webkit-user-select: text;
+  user-select: text;
+}
+.native-app input,
+.native-app textarea,
+.native-app select {
+  /* iOS zooms the whole page when a focused field is under 16px. */
+  font-size: max(16px, 1em);
+}
+.native-app ::-webkit-scrollbar {
+  display: none;
+}

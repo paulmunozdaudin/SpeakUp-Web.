@@ -17,7 +17,7 @@ export function TranscriptCard({ transcript }: { transcript: string }) {
           copiedLabel={d.results.transcriptCopied}
         />
       </div>
-      <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-foreground">
+      <p className="selectable mt-4 whitespace-pre-wrap text-sm leading-relaxed text-foreground">
         {transcript}
       </p>
     </Card>

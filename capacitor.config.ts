@@ -17,6 +17,8 @@ const config: CapacitorConfig = {
   ios: {
     contentInset: "never",
     backgroundColor: "#09090b",
+    // No Safari-style page previews on long-press: it's an app, not a browser.
+    allowsLinkPreview: false,
   },
   plugins: {
     LocalNotifications: {

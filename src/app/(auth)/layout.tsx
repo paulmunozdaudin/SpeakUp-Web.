@@ -22,12 +22,12 @@ export default function AuthLayout({
       />
       <Link
         href="/"
-        className="absolute left-4 top-4 inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-foreground sm:left-6 sm:top-6"
+        className="absolute left-4 top-[calc(env(safe-area-inset-top)+1rem)] inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-foreground sm:left-6 sm:top-[calc(env(safe-area-inset-top)+1.5rem)]"
       >
         <ArrowLeft className="h-4 w-4" />
         {d.common.home}
       </Link>
-      <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
+      <div className="absolute right-4 top-[calc(env(safe-area-inset-top)+1rem)] sm:right-6 sm:top-[calc(env(safe-area-inset-top)+1.5rem)]">
         <LanguageToggle />
       </div>
       <div className="relative w-full max-w-md">

@@ -25,7 +25,7 @@ export function ImprovedVersionCard({ improvedVersion }: { improvedVersion: stri
           className="shrink-0 border-accent/30 bg-surface"
         />
       </div>
-      <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-foreground">
+      <p className="selectable mt-4 whitespace-pre-wrap text-sm leading-relaxed text-foreground">
         {improvedVersion}
       </p>
     </Card>
