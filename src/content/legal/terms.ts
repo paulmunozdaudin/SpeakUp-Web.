@@ -7,7 +7,7 @@ import type { LegalContent } from "./types";
 export const termsContent: LegalContent = {
   es: {
     title: "Términos de Uso",
-    updated: "Última actualización: 23 de julio de 2026",
+    updated: "Última actualización: 30 de noviembre de 2026",
     intro:
       "Al usar Eloq AI aceptas estos términos. Léelos con calma — hemos intentado que sean claros y reflejen lo que el producto realmente hace hoy.",
     sections: [
@@ -48,17 +48,20 @@ export const termsContent: LegalContent = {
       {
         heading: "6. Planes y pagos",
         paragraphs: [
-          "Eloq AI ofrece un plan gratuito y un plan de pago ('Pro', 7,99€/mes). El plan gratuito incluye hasta 3 prácticas por semana; el plan Pro incluye prácticas ilimitadas y funciones adicionales indicadas en la página de precios en el momento de la contratación.",
-          "Los pagos se procesan a través de Lemon Squeezy; nosotros no almacenamos los datos completos de tu tarjeta. La suscripción Pro se renueva automáticamente cada mes hasta que la canceles. Puedes cancelarla en cualquier momento desde tu perfil (portal de facturación) — seguirás teniendo acceso Pro hasta el final del periodo ya pagado, sin reembolso de la parte ya transcurrida salvo que la ley aplicable exija lo contrario.",
-          "Podemos cambiar el precio del plan Pro en el futuro; si te afecta como suscriptor activo, te avisaremos con antelación razonable antes de que se aplique en tu siguiente renovación.",
+          "Eloq AI ofrece un plan gratuito y un plan de pago, Eloq Premium, con tres periodos de facturación: semanal (5,99 €), mensual (7,99 €) y anual (59,99 €). El plan gratuito incluye los retos diarios y hasta 3 prácticas completas por semana; Premium incluye prácticas ilimitadas. El precio que se aplica es el que se muestra en el momento de la contratación.",
+          "La suscripción se renueva automáticamente al final de cada periodo (semana, mes o año) por el mismo importe hasta que la canceles. Si cancelas, conservas el acceso Premium hasta el final del periodo ya pagado.",
+          "En la web, los pagos se procesan a través de Lemon Squeezy; nosotros no almacenamos los datos completos de tu tarjeta, y puedes cancelar en cualquier momento desde tu perfil (portal de facturación).",
+          "En la app de iOS, la compra se hace con tu cuenta de Apple: el cobro se carga a tu Apple ID al confirmar la compra y la suscripción se renueva salvo que la canceles al menos 24 horas antes del final del periodo. Se gestiona y se cancela desde los ajustes de tu cuenta de Apple (Ajustes → tu nombre → Suscripciones). Una suscripción comprada en la app queda asociada a tu Apple ID y se puede recuperar con «Restaurar compras».",
+          "Podemos cambiar los precios en el futuro; si te afecta como suscriptor activo, te avisaremos con antelación razonable antes de que se aplique en tu siguiente renovación.",
         ],
       },
       {
         heading: "7. Reembolsos y derecho de desistimiento",
         paragraphs: [
-          "Como norma general, no ofrecemos reembolsos por la parte ya transcurrida de un periodo de suscripción ya pagado — puedes cancelar en cualquier momento, pero seguirás teniendo acceso Pro hasta el final de ese periodo.",
-          "Si resides en la Unión Europea, la ley te reconoce un derecho de desistimiento de 14 días en contrataciones a distancia. Para servicios digitales como este, ese derecho se pierde si accedes al contenido Pro inmediatamente tras contratarlo con tu consentimiento expreso — algo que ocurre automáticamente al suscribirte, ya que el acceso se activa al instante. Dicho esto, si nos escribes dentro de los 14 días siguientes a tu primera suscripción y apenas has usado el plan Pro, valoraremos el reembolso de buena fe caso por caso.",
+          "Como norma general, no ofrecemos reembolsos por la parte ya transcurrida de un periodo de suscripción ya pagado — puedes cancelar en cualquier momento, pero seguirás teniendo acceso Premium hasta el final de ese periodo.",
+          "Si resides en la Unión Europea, la ley te reconoce un derecho de desistimiento de 14 días en contrataciones a distancia. Para servicios digitales como este, ese derecho se pierde si accedes al contenido Premium inmediatamente tras contratarlo con tu consentimiento expreso — algo que ocurre automáticamente al suscribirte, ya que el acceso se activa al instante. Dicho esto, si nos escribes dentro de los 14 días siguientes a tu primera suscripción y apenas has usado el plan Premium, valoraremos el reembolso de buena fe caso por caso.",
           "Para solicitar un reembolso o resolver cualquier duda sobre un cargo, escribe a paulmunozdaudin@gmail.com.",
+          "Las compras hechas en la app de iOS las cobra Apple, y su reembolso se solicita a Apple (reportaproblem.apple.com); nosotros no podemos devolver esos importes.",
         ],
       },
       {
@@ -101,7 +104,7 @@ export const termsContent: LegalContent = {
   },
   fr: {
     title: "Conditions d'Utilisation",
-    updated: "Dernière mise à jour : 23 juillet 2026",
+    updated: "Dernière mise à jour : 30 novembre 2026",
     intro:
       "En utilisant Eloq AI, tu acceptes ces conditions. Prends un moment pour les lire — nous avons essayé de les garder claires et fidèles à ce que le produit fait réellement aujourd'hui.",
     sections: [
@@ -142,17 +145,20 @@ export const termsContent: LegalContent = {
       {
         heading: "6. Formules et paiement",
         paragraphs: [
-          "Eloq AI propose une formule gratuite et une formule payante (« Pro », 7,99€/mois). La formule gratuite inclut jusqu'à 3 entraînements par semaine ; la formule Pro inclut des entraînements illimités et les fonctionnalités supplémentaires indiquées sur la page des tarifs au moment de la souscription.",
-          "Les paiements sont traités via Lemon Squeezy ; nous ne stockons jamais les données complètes de ta carte. L'abonnement Pro se renouvelle automatiquement chaque mois jusqu'à ce que tu l'annules. Tu peux l'annuler à tout moment depuis ton profil (portail de facturation) — tu conserveras l'accès Pro jusqu'à la fin de la période déjà payée, sans remboursement de la partie déjà écoulée, sauf si la loi applicable l'exige.",
-          "Nous pouvons modifier le prix de la formule Pro à l'avenir ; si tu es abonné actif, nous te préviendrons avec un délai raisonnable avant que cela s'applique à ton prochain renouvellement.",
+          "Eloq AI propose une formule gratuite et une formule payante, Eloq Premium, avec trois périodes de facturation : hebdomadaire (5,99 €), mensuelle (7,99 €) et annuelle (59,99 €). La formule gratuite inclut les défis quotidiens et jusqu'à 3 entraînements complets par semaine ; Premium inclut des entraînements illimités. Le prix appliqué est celui affiché au moment de la souscription.",
+          "L'abonnement se renouvelle automatiquement à la fin de chaque période (semaine, mois ou année) pour le même montant jusqu'à ce que tu l'annules. Si tu annules, tu conserves l'accès Premium jusqu'à la fin de la période déjà payée.",
+          "Sur le site, les paiements sont traités via Lemon Squeezy ; nous ne stockons jamais les données complètes de ta carte, et tu peux annuler à tout moment depuis ton profil (portail de facturation).",
+          "Dans l'app iOS, l'achat se fait avec ton compte Apple : le paiement est débité de ton identifiant Apple à la confirmation de l'achat et l'abonnement se renouvelle sauf annulation au moins 24 heures avant la fin de la période. Il se gère et s'annule dans les réglages de ton compte Apple (Réglages → ton nom → Abonnements). Un abonnement acheté dans l'app est lié à ton identifiant Apple et peut être récupéré avec « Restaurer les achats ».",
+          "Nous pouvons modifier les prix à l'avenir ; si tu es abonné actif, nous te préviendrons avec un délai raisonnable avant que cela s'applique à ton prochain renouvellement.",
         ],
       },
       {
         heading: "7. Remboursements et droit de rétractation",
         paragraphs: [
-          "En règle générale, nous ne remboursons pas la partie déjà écoulée d'une période d'abonnement déjà payée — tu peux annuler à tout moment, mais tu conserveras l'accès Pro jusqu'à la fin de cette période.",
-          "Si tu résides dans l'Union européenne, la loi te reconnaît un droit de rétractation de 14 jours pour les contrats conclus à distance. Pour les services numériques comme celui-ci, ce droit est perdu dès lors que tu accèdes au contenu Pro immédiatement après la souscription avec ton consentement exprès — ce qui se produit automatiquement lors de l'abonnement, puisque l'accès est activé instantanément. Cela dit, si tu nous écris dans les 14 jours suivant ta première souscription et que tu as à peine utilisé le plan Pro, nous étudierons un remboursement de bonne foi, au cas par cas.",
+          "En règle générale, nous ne remboursons pas la partie déjà écoulée d'une période d'abonnement déjà payée — tu peux annuler à tout moment, mais tu conserveras l'accès Premium jusqu'à la fin de cette période.",
+          "Si tu résides dans l'Union européenne, la loi te reconnaît un droit de rétractation de 14 jours pour les contrats conclus à distance. Pour les services numériques comme celui-ci, ce droit est perdu dès lors que tu accèdes au contenu Premium immédiatement après la souscription avec ton consentement exprès — ce qui se produit automatiquement lors de l'abonnement, puisque l'accès est activé instantanément. Cela dit, si tu nous écris dans les 14 jours suivant ta première souscription et que tu as à peine utilisé le plan Premium, nous étudierons un remboursement de bonne foi, au cas par cas.",
           "Pour demander un remboursement ou pour toute question sur un prélèvement, écris à paulmunozdaudin@gmail.com.",
+          "Les achats effectués dans l'app iOS sont facturés par Apple, et leur remboursement se demande à Apple (reportaproblem.apple.com) ; nous ne pouvons pas rembourser ces montants nous-mêmes.",
         ],
       },
       {
@@ -195,7 +201,7 @@ export const termsContent: LegalContent = {
   },
   en: {
     title: "Terms of Use",
-    updated: "Last updated: July 23, 2026",
+    updated: "Last updated: November 30, 2026",
     intro:
       "By using Eloq AI you agree to these terms. Take a moment to read them — we've tried to keep them clear and accurate to what the product actually does today.",
     sections: [
@@ -236,17 +242,20 @@ export const termsContent: LegalContent = {
       {
         heading: "6. Plans and payment",
         paragraphs: [
-          "Eloq AI offers a free plan and a paid plan ('Pro', €7.99/month). The free plan includes up to 3 practices per week; the Pro plan includes unlimited practices and any additional features listed on the pricing page at the time you subscribe.",
-          "Payments are processed through Lemon Squeezy; we never store your full card details. The Pro subscription renews automatically each month until you cancel. You can cancel at any time from your profile (billing portal) — you'll keep Pro access until the end of the period already paid for, with no refund for the elapsed portion unless applicable law requires otherwise.",
-          "We may change the Pro plan's price in the future; if you're an active subscriber, we'll give you reasonable advance notice before it applies to your next renewal.",
+          "Eloq AI offers a free plan and a paid plan, Eloq Premium, with three billing periods: weekly (€5.99), monthly (€7.99) and yearly (€59.99). The free plan includes the daily challenges and up to 3 full practices per week; Premium includes unlimited practices. The price that applies is the one shown when you subscribe.",
+          "The subscription renews automatically at the end of each period (week, month or year) for the same amount until you cancel. If you cancel, you keep Premium access until the end of the period already paid for.",
+          "On the website, payments are processed through Lemon Squeezy; we never store your full card details, and you can cancel at any time from your profile (billing portal).",
+          "In the iOS app, the purchase is made with your Apple account: payment is charged to your Apple ID when you confirm the purchase, and the subscription renews unless it is cancelled at least 24 hours before the end of the period. You manage and cancel it in your Apple account settings (Settings → your name → Subscriptions). A subscription bought in the app is tied to your Apple ID and can be recovered with “Restore purchases”.",
+          "We may change prices in the future; if you're an active subscriber, we'll give you reasonable advance notice before it applies to your next renewal.",
         ],
       },
       {
         heading: "7. Refunds and right of withdrawal",
         paragraphs: [
-          "As a general rule, we don't refund the elapsed portion of an already-paid subscription period — you can cancel anytime, but you'll keep Pro access until the end of that period.",
-          "If you're in the European Union, the law gives you a 14-day right of withdrawal for distance contracts. For digital services like this one, that right is lost once you access the Pro content immediately after subscribing with your express consent — which happens automatically when you subscribe, since access is activated instantly. That said, if you email us within 14 days of your first subscription and have barely used the Pro plan, we'll consider a good-faith refund on a case-by-case basis.",
+          "As a general rule, we don't refund the elapsed portion of an already-paid subscription period — you can cancel anytime, but you'll keep Premium access until the end of that period.",
+          "If you're in the European Union, the law gives you a 14-day right of withdrawal for distance contracts. For digital services like this one, that right is lost once you access the Premium content immediately after subscribing with your express consent — which happens automatically when you subscribe, since access is activated instantly. That said, if you email us within 14 days of your first subscription and have barely used the Premium plan, we'll consider a good-faith refund on a case-by-case basis.",
           "To request a refund or ask about a charge, write to paulmunozdaudin@gmail.com.",
+          "Purchases made in the iOS app are billed by Apple, and refunds for them are requested from Apple (reportaproblem.apple.com); we cannot refund those ourselves.",
         ],
       },
       {

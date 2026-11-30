@@ -73,5 +73,15 @@ export function NativeBridge() {
     return () => remove?.();
   }, []);
 
+  // Ask the App Store whether a Premium subscription is active (renewed,
+  // expired or bought on another device since the last launch).
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    void import("@/lib/purchases").then(({ loadStoreProducts, syncDevicePremium }) => {
+      void loadStoreProducts();
+      void syncDevicePremium();
+    });
+  }, []);
+
   return null;
 }

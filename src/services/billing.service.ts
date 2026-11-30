@@ -6,6 +6,8 @@
  * request/response shape stays a one-file change.
  */
 
+import { isPlanId, PLAN_IDS, type PlanId } from "@/lib/plans";
+
 export interface BillingResult {
   ok: boolean;
   error?: string;
@@ -22,8 +24,13 @@ export interface BillingResult {
  */
 export const PRO_CHECKOUT_ENABLED = true;
 
-async function startFlow(path: string): Promise<BillingResult> {
-  const response = await fetch(path, { method: "POST" });
+async function startFlow(path: string, payload?: unknown): Promise<BillingResult> {
+  const response = await fetch(path, {
+    method: "POST",
+    ...(payload === undefined
+      ? {}
+      : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }),
+  });
   const body = await response.json().catch(() => null);
 
   if (!response.ok) {
@@ -42,12 +49,25 @@ async function startFlow(path: string): Promise<BillingResult> {
   return { ok: false, error: "Something went wrong." };
 }
 
-/** Redirects the browser to Lemon Squeezy Checkout for the Pro plan. */
-export function startProCheckout(): Promise<BillingResult> {
-  return startFlow("/api/lemonsqueezy/checkout");
+/** Redirects the browser to Lemon Squeezy Checkout for a Premium plan. */
+export function startProCheckout(plan: PlanId = "monthly"): Promise<BillingResult> {
+  return startFlow("/api/lemonsqueezy/checkout", { plan });
 }
 
 /** Redirects the browser to the Lemon Squeezy Customer Portal. */
 export function openBillingPortal(): Promise<BillingResult> {
   return startFlow("/api/lemonsqueezy/portal");
+}
+
+/** The plans the website can sell right now (see GET on the checkout
+ *  route). Falls back to all of them if the question can't be asked. */
+export async function fetchWebPlans(): Promise<PlanId[]> {
+  try {
+    const response = await fetch("/api/lemonsqueezy/checkout");
+    const body = (await response.json()) as { plans?: unknown };
+    const plans = Array.isArray(body.plans) ? body.plans.filter(isPlanId) : [];
+    return plans.length > 0 ? plans : [...PLAN_IDS];
+  } catch {
+    return [...PLAN_IDS];
+  }
 }

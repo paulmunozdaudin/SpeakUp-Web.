@@ -8,6 +8,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Crown,
   FileText,
   Globe,
   LifeBuoy,
@@ -19,6 +20,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { useUser } from "@/hooks/use-user";
 import { useOnboarding } from "@/hooks/use-onboarding";
+import { usePremium } from "@/hooks/use-premium";
 import { useDict, useLocale, type Locale } from "@/lib/i18n";
 import { fill } from "@/lib/challenges";
 import {
@@ -106,6 +108,7 @@ export default function SettingsPage() {
   const { locale, setLocale } = useLocale();
   const { user, loading: userLoading } = useUser();
   const plan = useOnboarding();
+  const premium = usePremium();
 
   const [languageOpen, setLanguageOpen] = useState(false);
   const [reminder, setReminder] = useState<ReminderSettings>(DEFAULT_REMINDER);
@@ -208,6 +211,14 @@ export default function SettingsPage() {
             <ChevronRight className="h-4.5 w-4.5 shrink-0 text-[#71717a]" />
           </Link>
         )}
+        <Link href="/premium" className={ROW}>
+          <RowIcon icon={Crown} color="#eab308" />
+          <span className="flex-1">{d.premium.name}</span>
+          <span className="text-[14.5px] text-muted">
+            {premium.loading ? "" : premium.isPremium ? d.premium.profileActiveHint : d.profile.freePlan}
+          </span>
+          <ChevronRight className="h-4.5 w-4.5 shrink-0 text-[#71717a]" />
+        </Link>
       </Section>
 
       <Section title={a.preferences}>

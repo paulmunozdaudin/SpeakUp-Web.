@@ -24,6 +24,9 @@ import type {
 } from "@/types";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { getLocale, DICTIONARIES } from "@/lib/i18n";
+import { isNativeApp } from "@/lib/native";
+import { FREE_WEEKLY_PRACTICES } from "@/lib/plans";
+import { getDevicePremium, isStoreReady } from "@/lib/purchases";
 
 const LOCAL_KEY = "eloq-sessions";
 const GUEST_USER_ID = "guest";
@@ -37,7 +40,7 @@ export class QuotaExceededError extends Error {}
  *  pricing page copy. Guests (no account) are never capped; the limit only
  *  applies once practices start syncing to a real account, to give Pro a
  *  reason to exist. */
-const FREE_WEEKLY_SESSION_LIMIT = 3;
+const FREE_WEEKLY_SESSION_LIMIT = FREE_WEEKLY_PRACTICES;
 
 /** 1-minute challenges are meant to be done daily, so they never count
  *  toward (or are blocked by) the weekly free limit. */
@@ -150,14 +153,29 @@ export async function getSession(id: string): Promise<PracticeSession | null> {
   return data ? rowToSession(data as SessionRow) : null;
 }
 
-/** Throws if a signed-in free-plan user has hit their weekly session cap.
- *  A no-op for guests (never capped) and Pro users. Callers should run this
- *  BEFORE spending an OpenAI call on analysis, not just before the DB
- *  insert — otherwise a capped user still pays for (and immediately loses)
- *  a full AI analysis before being told they're over quota. */
+/** Throws if a free-plan user has hit their weekly session cap. A no-op
+ *  for Premium (bought in the app or tied to the account). On the website
+ *  guests are never capped; in the app they are (once the App Store can
+ *  sell Premium), counted from the practices saved on the device —
+ *  otherwise Premium would only ever matter to people with an account. Callers should run this BEFORE
+ *  spending an OpenAI call on analysis, not just before the DB insert —
+ *  otherwise a capped user still pays for (and immediately loses) a full
+ *  AI analysis before being told they're over quota. */
 export async function checkFreeQuota(): Promise<void> {
+  if (getDevicePremium()) return;
+
   const { supabase, userId } = await getCurrentUserId();
-  if (!supabase || !userId) return;
+  if (!supabase || !userId) {
+    if (!isNativeApp() || !isStoreReady()) return;
+    const weekStart = startOfWeek().getTime();
+    const used = readLocal().filter(
+      (s) => s.mode !== "challenge" && new Date(s.createdAt).getTime() >= weekStart,
+    ).length;
+    if (used >= FREE_WEEKLY_SESSION_LIMIT) {
+      throw new QuotaExceededError(DICTIONARIES[getLocale()].billing.quotaExceeded);
+    }
+    return;
+  }
 
   const { data: profile } = await supabase
     .from("profiles")

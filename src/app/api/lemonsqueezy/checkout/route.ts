@@ -3,16 +3,33 @@ import { createCheckout } from "@lemonsqueezy/lemonsqueezy.js";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { ensureLemonSqueezyConfigured } from "@/lib/lemonsqueezy/client";
 import {
+  isLemonSqueezyConfigured,
   LEMONSQUEEZY_STORE_ID,
-  LEMONSQUEEZY_VARIANT_ID_PRO,
+  LEMONSQUEEZY_VARIANT_IDS,
 } from "@/lib/lemonsqueezy/config";
+import { isPlanId, PLAN_IDS, type PlanId } from "@/lib/plans";
 
 export const runtime = "nodejs";
 
 /**
+ * GET /api/lemonsqueezy/checkout
+ * Which Premium plans can be bought online right now: the ones with a
+ * Lemon Squeezy variant. The website only offers those. While billing
+ * isn't set up at all, every plan is listed and choosing one shows the
+ * manual-payment note (as it always has).
+ */
+export function GET() {
+  const plans = isLemonSqueezyConfigured
+    ? PLAN_IDS.filter((plan) => LEMONSQUEEZY_VARIANT_IDS[plan])
+    : [...PLAN_IDS];
+  return NextResponse.json({ plans });
+}
+
+/**
  * POST /api/lemonsqueezy/checkout
+ * Body: { plan?: "weekly" | "monthly" | "yearly" } (monthly by default).
  * Creates a Lemon Squeezy Checkout for the signed-in user to subscribe to
- * Pro, and returns its URL for the browser to redirect to. Requires auth —
+ * Premium on that plan, and returns its URL for the browser to redirect to. Requires auth —
  * practicing never requires an account, but paying for Pro does, since the
  * subscription has to be tied to a profile.
  */
@@ -24,6 +41,17 @@ export async function POST(request: Request) {
     );
   }
 
+  const body = (await request.json().catch(() => null)) as { plan?: unknown } | null;
+  const plan: PlanId = isPlanId(body?.plan) ? body.plan : "monthly";
+  const variantId = LEMONSQUEEZY_VARIANT_IDS[plan];
+  // A plan whose variant hasn't been created yet reads as "not configured".
+  if (!variantId) {
+    return NextResponse.json(
+      { error: "This plan is not available yet." },
+      { status: 503 },
+    );
+  }
+
   const supabase = await getSupabaseServerClient();
   const {
     data: { user },
@@ -31,7 +59,7 @@ export async function POST(request: Request) {
 
   if (!supabase || !user) {
     return NextResponse.json(
-      { error: "You need an account to upgrade to Pro." },
+      { error: "You need an account to upgrade to Premium." },
       { status: 401 },
     );
   }
@@ -41,7 +69,7 @@ export async function POST(request: Request) {
 
     const { data, error } = await createCheckout(
       LEMONSQUEEZY_STORE_ID,
-      LEMONSQUEEZY_VARIANT_ID_PRO,
+      variantId,
       {
         checkoutData: {
           email: user.email ?? undefined,

@@ -27,7 +27,7 @@ export function QuotaExceededNotice({ dict }: { dict?: Dictionary }) {
         <p className="web-only">{d.billing.quotaExceeded}</p>
         <p className="app-only">{d.billing.quotaExceededApp}</p>
       </div>
-      <Link href="/profile" className="web-only w-full shrink-0 sm:w-auto">
+      <Link href="/premium" className="w-full shrink-0 sm:w-auto">
         <Button size="sm" className="w-full sm:w-auto">
           {d.profile.upgradeToPro}
         </Button>

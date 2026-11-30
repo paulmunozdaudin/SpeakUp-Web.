@@ -8,16 +8,24 @@ import { Badge } from "@/components/ui/badge";
 import { Section } from "./section";
 import { ProWaitlistForm } from "./pro-waitlist-form";
 import { ManualPaymentNotice } from "@/components/billing/manual-payment-notice";
-import { useDict } from "@/lib/i18n";
+import { useDict, useLocale } from "@/lib/i18n";
+import { PlanPicker, type PlanPrice } from "@/components/billing/plan-picker";
+import { formatEuros, PLANS, type PlanId } from "@/lib/plans";
+import { useWebPlans } from "@/hooks/use-web-plans";
 import { useUser } from "@/hooks/use-user";
 import { startProCheckout, PRO_CHECKOUT_ENABLED } from "@/services/billing.service";
 import { cn } from "@/utils/cn";
 
-const HIGHLIGHTED_INDEX = 1; // "Pro"
+const HIGHLIGHTED_INDEX = 1; // "Premium"
 
 export function Pricing() {
   const d = useDict();
+  const { locale } = useLocale();
   const { user } = useUser();
+  const { plans, selected: plan, setSelected: setPlan } = useWebPlans();
+  const prices = Object.fromEntries(
+    plans.map((id) => [id, { price: PLANS[id].price, priceString: formatEuros(PLANS[id].price, locale) }]),
+  ) as Partial<Record<PlanId, PlanPrice>>;
   const [checkoutPending, setCheckoutPending] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [notConfigured, setNotConfigured] = useState(false);
@@ -26,7 +34,7 @@ export function Pricing() {
     setCheckoutError(null);
     setNotConfigured(false);
     setCheckoutPending(true);
-    const result = await startProCheckout();
+    const result = await startProCheckout(plan);
     if (!result.ok) {
       if (result.notConfigured) {
         setNotConfigured(true);
@@ -49,12 +57,12 @@ export function Pricing() {
       description={d.landing.pricingDescription}
     >
       <div className="grid gap-4 md:grid-cols-3">
-        {d.landing.plans.map((plan, index) => {
+        {d.landing.plans.map((tier, index) => {
           const highlighted = index === HIGHLIGHTED_INDEX;
           const isFreePlan = index === 0;
           return (
             <div
-              key={plan.name}
+              key={tier.name}
               className={cn(
                 "relative flex flex-col rounded-2xl border bg-surface p-8",
                 highlighted
@@ -70,16 +78,23 @@ export function Pricing() {
                   {d.landing.mostPopular}
                 </Badge>
               )}
-              <h3 className="font-semibold">{plan.name}</h3>
-              <div className="mt-4 flex items-baseline gap-1.5">
-                <span className="text-4xl font-semibold tracking-tight">
-                  {plan.price}
-                </span>
-                <span className="text-sm text-muted">{plan.period}</span>
-              </div>
-              <p className="mt-2 text-sm text-muted">{plan.description}</p>
+              <h3 className="font-semibold">{tier.name}</h3>
+              {highlighted ? (
+                // Premium comes in three billing periods: pick one here.
+                <div className="mt-5">
+                  <PlanPicker prices={prices} selected={plan} onSelect={setPlan} disabled={checkoutPending} />
+                </div>
+              ) : (
+                <div className="mt-4 flex items-baseline gap-1.5">
+                  <span className="text-4xl font-semibold tracking-tight">
+                    {tier.price}
+                  </span>
+                  <span className="text-sm text-muted">{tier.period}</span>
+                </div>
+              )}
+              <p className="mt-2 text-sm text-muted">{tier.description}</p>
               <ul className="mt-6 flex-1 space-y-3">
-                {plan.features.map((feature) => (
+                {tier.features.map((feature) => (
                   <li
                     key={feature}
                     className="flex items-start gap-2.5 text-sm"
@@ -100,7 +115,7 @@ export function Pricing() {
                     loading={checkoutPending}
                     onClick={handleProClick}
                   >
-                    {checkoutPending ? d.profile.redirecting : plan.cta}
+                    {checkoutPending ? d.profile.redirecting : tier.cta}
                   </Button>
                   {checkoutError && (
                     <p className="mt-2 text-xs text-red-500">
@@ -115,7 +130,7 @@ export function Pricing() {
                     variant={highlighted ? "primary" : "secondary"}
                     className="w-full"
                   >
-                    {plan.cta}
+                    {tier.cta}
                   </Button>
                 </Link>
               )}

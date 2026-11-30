@@ -29,7 +29,7 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDict } from "@/lib/i18n";
 import { scoreLabelKey } from "@/utils/score";
-import { startProCheckout, openBillingPortal, PRO_CHECKOUT_ENABLED } from "@/services/billing.service";
+import { openBillingPortal, PRO_CHECKOUT_ENABLED } from "@/services/billing.service";
 import { joinProWaitlist } from "@/services/waitlist.service";
 import { cn } from "@/utils/cn";
 
@@ -62,7 +62,7 @@ function WebProfile() {
     setBillingError(null);
     setBillingNotConfigured(false);
     setBillingPending(true);
-    const result = isPro ? await openBillingPortal() : await startProCheckout();
+    const result = await openBillingPortal();
     if (!result.ok) {
       if (result.notConfigured) {
         setBillingNotConfigured(true);
@@ -204,18 +204,18 @@ function WebProfile() {
                 </Button>
               )
             ) : (
-              <Button
-                variant={isPro ? "secondary" : "primary"}
-                loading={billingPending}
-                onClick={handleBillingClick}
-              >
-                {!billingPending && !isPro && <Sparkles className="h-4 w-4" />}
-                {billingPending
-                  ? d.profile.redirecting
-                  : isPro
-                    ? d.profile.manageSubscription
-                    : d.profile.upgradeToPro}
-              </Button>
+              isPro ? (
+                <Button variant="secondary" loading={billingPending} onClick={handleBillingClick}>
+                  {billingPending ? d.profile.redirecting : d.profile.manageSubscription}
+                </Button>
+              ) : (
+                <Link href="/premium">
+                  <Button variant="primary">
+                    <Sparkles className="h-4 w-4" />
+                    {d.profile.upgradeToPro}
+                  </Button>
+                </Link>
+              )
             )}
             {billingError && (
               <p className="mt-2 max-w-56 text-xs text-red-500">

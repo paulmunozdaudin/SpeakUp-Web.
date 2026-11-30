@@ -23,8 +23,8 @@ The site detects the shell before first paint (`nativeInitScript` in
   optional account creation and a plan summary. The answers live on the
   device (`src/lib/onboarding.ts`), travel with the sign-up, personalise the
   home screen and can be edited from the profile.
-- `.web-only` elements are hidden: web header, Google sign-in, upgrade and
-  billing links (Apple requires in-app purchase for those, so they stay out).
+- `.web-only` elements are hidden: web header, Google sign-in and the web
+  billing links. Premium is bought through Apple instead (see below).
 - No rubber-band scrolling, no text-selection bubbles on the interface, no
   zoom when a field is focused. Add the `selectable` class to text users
   should be able to copy.
@@ -47,7 +47,8 @@ team, plug in the iPhone, press ▶.
 
 | Guideline | How the app meets it |
 |---|---|
-| 3.1.1 In-app purchase | No prices, upgrade buttons or links to buy inside the app (`.web-only`). |
+| 3.1.1 In-app purchase | Eloq Premium is sold in the app only through Apple in-app purchase (StoreKit, `src/lib/purchases.ts`). The website's Lemon Squeezy checkout is never opened from the app. |
+| 3.1.2 Subscriptions | The Premium screen (`/premium`) shows each plan's name, length and price, the auto-renewal note, "Restore purchases" and links to the Terms and the Privacy Policy. |
 | 4.2 Minimum functionality | Daily reminder notifications, haptics, native share sheet, offline screen; works without an account. |
 | 4.8 Sign in with Apple | Not needed: the app only offers e-mail sign-in (Google is hidden). |
 | 5.1.1 Privacy policy | Linked from Profile → Settings, and from sign-up. |
@@ -56,6 +57,45 @@ team, plug in the iPhone, press ▶.
 | 5.1.1 Purpose strings | Microphone and camera prompts explain why, in English, Spanish and French (`*.lproj/InfoPlist.strings`). |
 | Privacy manifest | `ios/App/App/PrivacyInfo.xcprivacy`. |
 | Export compliance | `ITSAppUsesNonExemptEncryption = false` in Info.plist. |
+
+## Eloq Premium (in-app purchase)
+
+Three auto-renewable subscriptions, defined in `src/lib/plans.ts`:
+
+| Plan | Product ID | Price |
+|---|---|---|
+| Weekly | `com.eloqoral.app.premium.weekly` | 5,99 € |
+| Monthly | `com.eloqoral.app.premium.monthly` | 7,99 € |
+| Yearly | `com.eloqoral.app.premium.yearly` | 59,99 € |
+
+The app asks StoreKit for those three ids (`@capgo/native-purchases`), shows
+the prices the App Store returns and keeps the active subscription on the
+device (`eloq-premium` in localStorage, refreshed at every launch). It
+follows the Apple ID, not the Eloq account, so guests can subscribe and
+"Restore purchases" brings it back. A subscription bought on the website
+(Lemon Squeezy) is tied to the account and also counts in the app; one
+bought in the app does not carry over to the website yet.
+
+Free plan in the app: unlimited 1-minute challenges and 3 full practices
+per week (`FREE_WEEKLY_PRACTICES`), guests included.
+
+**To sell it for real** (needs the paid Apple Developer Program):
+
+1. App Store Connect → *Agreements, Tax, and Banking* → accept the Paid
+   Apps agreement and fill in tax and bank details.
+2. Your app → *Subscriptions* → create one group, "Eloq Premium", with the
+   three products above (exact product ids), each with its price, a display
+   name and a description in every language of the app.
+3. `npm install && npx cap sync ios`, then build and upload. Submit the
+   subscriptions for review together with the app version.
+
+**To try the purchase flow today, without that** (Xcode's local StoreKit
+testing, nothing is charged): in Xcode, *File → Add Files to "App"…* →
+`ios/App/Eloq.storekit` (no target), then *Product → Scheme → Edit Scheme →
+Run → Options → StoreKit Configuration* → `Eloq.storekit`, and run the app
+from Xcode. That file was written by hand and has not been opened in Xcode
+yet; if Xcode rejects it, create one with *File → New → File → StoreKit
+Configuration File* and add the three products above.
 
 ## Before submitting to the App Store
 
@@ -103,12 +143,17 @@ Keep these, `PrivacyInfo.xcprivacy` and `src/content/legal/privacy.ts` in step.
 > offline screen. Accounts can be deleted in Profile → Settings → Delete
 > account.
 >
-> The app sells nothing: there are no purchases or links to purchase.
+> Eloq Premium (weekly, monthly or yearly auto-renewable subscription) removes
+> the free plan's limit of 3 full practices per week. It is offered from
+> Profile → Go Premium and bought through in-app purchase; no account is
+> needed to subscribe. Daily challenges are free and unlimited.
 
 ## Not done yet
 
 - Android: no shell yet (`npm i @capacitor/android && npx cap add android`).
-- In-app purchases: Pro can't be bought inside the app.
+- Premium bought in the app is not synced to the Eloq account (it does not
+  unlock the website); that needs server-side validation of Apple's signed
+  transactions.
 - Sign in with Apple: required by Apple if Google sign-in is ever shown in
   the app.
 - Push notifications from the server (reminders today are local only).

@@ -2,14 +2,16 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Flame, Lock, Medal, Mic, Settings, Target, Timer, Zap } from "lucide-react";
+import { ChevronRight, Crown, Flame, Lock, Medal, Mic, Settings, Target, Timer, Zap } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useMounted } from "@/hooks/use-mounted";
 import { useOnboarding } from "@/hooks/use-onboarding";
+import { usePremium } from "@/hooks/use-premium";
 import { useSessions } from "@/hooks/use-sessions";
 import { useUser } from "@/hooks/use-user";
-import { useDict } from "@/lib/i18n";
+import { useDict, useLocale } from "@/lib/i18n";
 import { computeChallengeProgress, fill } from "@/lib/challenges";
+import { formatEuros, PLANS, pricePerWeek } from "@/lib/plans";
 import { FOCUS_COLORS, weekActivity } from "@/lib/app-progress";
 import { scoreColor } from "@/components/app/ring";
 import { WeekStrip } from "@/components/app/week-strip";
@@ -38,6 +40,8 @@ export function AppProfile() {
   const { user, loading: userLoading } = useUser();
   const { sessions, stats, loading } = useSessions();
   const plan = useOnboarding();
+  const premium = usePremium();
+  const { locale } = useLocale();
   const progress = computeChallengeProgress(sessions);
   const [selected, setSelected] = useState<number | null>(null);
 
@@ -104,6 +108,41 @@ export function AppProfile() {
           </span>
         </div>
       </section>
+
+      {/* Premium: the offer, or the status once subscribed */}
+      {!premium.loading && (
+        <Link
+          href="/premium"
+          className={cn(
+            "flex items-center gap-3.5 rounded-3xl px-4 py-3.5",
+            premium.isPremium
+              ? "border border-[#facc15]/25 bg-[linear-gradient(140deg,rgba(250,204,21,0.12),#131316_60%)]"
+              : "bg-[linear-gradient(120deg,#fde047,#f59e0b)] text-[#422006]",
+          )}
+        >
+          <span
+            className={cn(
+              "flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl",
+              premium.isPremium ? "bg-[#facc15] text-[#422006]" : "bg-[#422006]/15",
+            )}
+          >
+            <Crown className="h-5.5 w-5.5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[16px] font-bold leading-tight">
+              {premium.isPremium ? d.premium.profileActive : d.premium.profileCta}
+            </span>
+            <span className={cn("mt-0.5 block text-[12.5px] leading-snug", premium.isPremium ? "text-muted" : "opacity-80")}>
+              {premium.isPremium
+                ? d.premium.profileActiveHint
+                : fill(d.premium.profileHint, {
+                    price: formatEuros(pricePerWeek(PLANS.yearly.price, "yearly"), locale),
+                  })}
+            </span>
+          </span>
+          <ChevronRight className="h-5 w-5 shrink-0 opacity-70" />
+        </Link>
+      )}
 
       {/* Guests: what an account adds */}
       {!userLoading && !user && (
