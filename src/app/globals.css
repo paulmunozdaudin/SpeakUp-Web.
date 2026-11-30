@@ -174,3 +174,71 @@ html.native-app,
 .native-app .stats-hint {
   display: none;
 }
+
+/* ── Loading screen of the native app (components/native/app-intro) ──── */
+#app-intro {
+  display: none;
+}
+.native-app:not(.intro-done) #app-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #09090b;
+  transition: opacity 0.3s ease;
+  /* Safety net: never stays up if the script that removes it fails. */
+  animation: intro-out 0.3s ease 4s forwards;
+}
+.native-app.intro-leaving #app-intro {
+  opacity: 0;
+  pointer-events: none;
+}
+/* The logo vibrates in short bursts, like a speaker: the whole mark
+   shakes while the rings flex a little out of step with each other. */
+#app-intro svg {
+  overflow: visible;
+  animation: intro-vibrate 0.95s linear infinite;
+}
+#app-intro .intro-ring,
+#app-intro .intro-core {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: intro-flex 0.95s linear infinite;
+}
+#app-intro .intro-ring-2 {
+  animation-delay: 0.045s;
+}
+#app-intro .intro-ring-3 {
+  animation-delay: 0.09s;
+}
+@keyframes intro-vibrate {
+  0%, 62%, 100% { transform: translate(0, 0) rotate(0deg); }
+  6% { transform: translate(-3px, 1px) rotate(-2deg); }
+  12% { transform: translate(3px, -1px) rotate(2deg); }
+  18% { transform: translate(-3px, -1px) rotate(-1.6deg); }
+  24% { transform: translate(3px, 1px) rotate(1.6deg); }
+  30% { transform: translate(-2px, 1px) rotate(-1.2deg); }
+  36% { transform: translate(2px, -1px) rotate(1.2deg); }
+  42% { transform: translate(-1.5px, 0) rotate(-0.8deg); }
+  48% { transform: translate(1.5px, 0) rotate(0.8deg); }
+  55% { transform: translate(-0.5px, 0) rotate(-0.3deg); }
+}
+@keyframes intro-flex {
+  0%, 62%, 100% { transform: scale(1); }
+  8% { transform: scale(1.06); }
+  18% { transform: scale(0.96); }
+  28% { transform: scale(1.05); }
+  38% { transform: scale(0.97); }
+  48% { transform: scale(1.03); }
+  56% { transform: scale(0.99); }
+}
+@keyframes intro-out {
+  to { opacity: 0; visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #app-intro * {
+    animation: none !important;
+  }
+}

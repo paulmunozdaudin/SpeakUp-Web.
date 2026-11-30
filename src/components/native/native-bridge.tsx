@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { isNativeApp, NATIVE_AUTH_CALLBACK } from "@/lib/native";
+import { hapticTap, isNativeApp, NATIVE_AUTH_CALLBACK } from "@/lib/native";
 
 /**
  * Native-app glue, mounted once in the root layout (renders nothing):
@@ -21,6 +21,27 @@ export function NativeBridge() {
   useEffect(() => {
     if (pathname === "/" && isNativeApp()) router.replace("/home");
   }, [pathname, router]);
+
+  // The app is interactive: fade the loading screen out. It stays at least
+  // long enough for one burst of the logo's vibration, so it never just
+  // flickers, and the phone gives three light taps to go with it.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!isNativeApp() || root.classList.contains("intro-done")) return;
+    const MIN_VISIBLE_MS = 1200;
+    const wait = Math.max(0, MIN_VISIBLE_MS - performance.now());
+    let done: number | undefined;
+    const taps = [0, 90, 180].map((delay) => window.setTimeout(() => void hapticTap(), delay));
+    const leave = window.setTimeout(() => {
+      root.classList.add("intro-leaving");
+      done = window.setTimeout(() => root.classList.add("intro-done"), 320);
+    }, wait);
+    return () => {
+      taps.forEach((tap) => window.clearTimeout(tap));
+      window.clearTimeout(leave);
+      window.clearTimeout(done);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isNativeApp()) return;

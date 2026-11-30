@@ -6,6 +6,7 @@ import { LocaleHtmlLang } from "@/components/theme/locale-html-lang";
 import { RegisterServiceWorker } from "@/components/pwa/register-service-worker";
 import { CookieNotice } from "@/components/legal/cookie-notice";
 import { ErrorReporter } from "@/components/monitoring/error-reporter";
+import { AppIntro } from "@/components/native/app-intro";
 import { NativeBridge } from "@/components/native/native-bridge";
 import { nativeInitScript } from "@/lib/native";
 import { ReferralCapture } from "@/components/referral/referral-capture";
@@ -81,6 +82,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: nativeInitScript }} />
       </head>
       <body className="flex min-h-full flex-col">
+        <AppIntro />
         <LocaleHtmlLang />
         <ThemeProvider>{children}</ThemeProvider>
         <Analytics />
