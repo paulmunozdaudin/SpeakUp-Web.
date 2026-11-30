@@ -31,10 +31,22 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ProgressChart } from "@/components/dashboard/progress-chart";
 import { SessionListItem } from "@/components/dashboard/session-list-item";
 import { toSummary } from "@/services/sessions.service";
+import { useNativeApp } from "@/hooks/use-native-app";
+import type { ChallengeType } from "@/types";
 import { cn } from "@/utils/cn";
+
+/** One colour per challenge in the app, so the grid reads at a glance. */
+const CHALLENGE_COLORS: Record<ChallengeType, string> = {
+  improvise: "#8b7cf8",
+  reading: "#38bdf8",
+  explain: "#fbbf24",
+  noFillers: "#f472b6",
+  story: "#34d399",
+};
 
 export default function ChallengesPage() {
   const d = useDict();
+  const native = useNativeApp();
   const c = d.challenges;
   const { sessions, loading } = useSessions();
   const progress = computeChallengeProgress(sessions);
@@ -67,16 +79,18 @@ export default function ChallengesPage() {
   ];
 
   return (
-    <div className="space-y-8">
-      <div>
-        <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs font-medium text-muted">
+    // In the app the order changes: what to do now (today's challenge, the
+    // list) comes before the level, stats and history.
+    <div className={native ? "flex flex-col gap-5 [&>*]:order-5" : "space-y-8"}>
+      <div className="!order-0">
+        <span className="page-eyebrow mb-4 inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs font-medium text-muted">
           <Zap className="h-3.5 w-3.5 text-accent" />
           {c.eyebrow}
         </span>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+        <h1 className="page-title text-3xl font-semibold tracking-tight sm:text-4xl">
           {c.title}
         </h1>
-        <p className="mt-2 max-w-2xl text-[15px] text-muted">{c.subtitle}</p>
+        <p className="page-subtitle mt-2 max-w-2xl text-[15px] text-muted">{c.subtitle}</p>
       </div>
 
       {/* Level */}
@@ -87,7 +101,7 @@ export default function ChallengesPage() {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35, ease: "easeOut" }}
-          className="relative overflow-hidden rounded-3xl border border-border bg-surface p-6 sm:p-8"
+          className="!order-3 relative overflow-hidden rounded-3xl border border-border bg-surface p-6 sm:p-8"
         >
           <div
             aria-hidden
@@ -136,7 +150,7 @@ export default function ChallengesPage() {
       )}
 
       {/* Stats */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="!order-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {stats.map((stat) =>
           loading ? (
             <Skeleton key={stat.label} className="h-24" />
@@ -156,7 +170,7 @@ export default function ChallengesPage() {
       </div>
 
       {/* Daily challenge */}
-      <section className="relative overflow-hidden rounded-3xl border border-accent/50 bg-[linear-gradient(165deg,color-mix(in_srgb,var(--accent)_14%,transparent),transparent_65%)] p-6 sm:p-7">
+      <section className="!order-1 relative overflow-hidden rounded-3xl border border-accent/50 bg-[linear-gradient(165deg,color-mix(in_srgb,var(--accent)_14%,transparent),transparent_65%)] p-6 sm:p-7">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold uppercase tracking-wide text-accent">
             {c.dailyTitle}
@@ -202,35 +216,64 @@ export default function ChallengesPage() {
       <ReminderCard />
 
       {/* All challenge types */}
-      <section>
-        <h2 className="mb-3 text-sm font-medium text-muted">{c.chooseTitle}</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {CHALLENGE_TYPES.map((type) => {
-            const Icon = CHALLENGE_ICONS[type];
-            return (
-              <Link
-                key={type}
-                href={`/challenges/play?type=${type}`}
-                className="group flex flex-col rounded-2xl border border-border bg-surface p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-sm"
-              >
-                <span className="mb-3.5 flex h-11 w-11 items-center justify-center rounded-2xl bg-surface-muted text-muted transition-colors group-hover:bg-accent-soft group-hover:text-accent">
-                  <Icon className="h-5.5 w-5.5" />
-                </span>
-                <span className="text-[15px] font-semibold leading-tight">
-                  {c.types[type].name}
-                </span>
-                <span className="mt-1 flex-1 text-xs leading-relaxed text-muted">
-                  {c.types[type].description}
-                </span>
-                <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-accent">
-                  <Sparkles className="h-3 w-3" />
-                  {c.surprise}
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
+      {native ? (
+        <section className="!order-2">
+          <h2 className="mb-3 text-xl font-bold tracking-tight">{c.chooseTitle}</h2>
+          <div className="grid grid-cols-2 gap-3">
+            {CHALLENGE_TYPES.map((type, index) => {
+              const Icon = CHALLENGE_ICONS[type];
+              const color = CHALLENGE_COLORS[type];
+              const alone = CHALLENGE_TYPES.length % 2 === 1 && index === CHALLENGE_TYPES.length - 1;
+              return (
+                <Link
+                  key={type}
+                  href={`/challenges/play?type=${type}`}
+                  className={cn("flex flex-col rounded-3xl bg-surface p-4", alone && "col-span-2")}
+                >
+                  <span
+                    className="flex h-11 w-11 items-center justify-center rounded-2xl"
+                    style={{ backgroundColor: `color-mix(in srgb, ${color} 18%, transparent)`, color }}
+                  >
+                    <Icon className="h-5.5 w-5.5" />
+                  </span>
+                  <span className="mt-3.5 text-[15px] font-semibold leading-tight">{c.types[type].name}</span>
+                  <span className="mt-1 text-xs text-muted">{d.appHome.tileChallengesHint}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      ) : (
+        <section>
+          <h2 className="mb-3 text-sm font-medium text-muted">{c.chooseTitle}</h2>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {CHALLENGE_TYPES.map((type) => {
+              const Icon = CHALLENGE_ICONS[type];
+              return (
+                <Link
+                  key={type}
+                  href={`/challenges/play?type=${type}`}
+                  className="group flex flex-col rounded-2xl border border-border bg-surface p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-sm"
+                >
+                  <span className="mb-3.5 flex h-11 w-11 items-center justify-center rounded-2xl bg-surface-muted text-muted transition-colors group-hover:bg-accent-soft group-hover:text-accent">
+                    <Icon className="h-5.5 w-5.5" />
+                  </span>
+                  <span className="text-[15px] font-semibold leading-tight">
+                    {c.types[type].name}
+                  </span>
+                  <span className="mt-1 flex-1 text-xs leading-relaxed text-muted">
+                    {c.types[type].description}
+                  </span>
+                  <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-accent">
+                    <Sparkles className="h-3 w-3" />
+                    {c.surprise}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         {/* Path to mastery */}

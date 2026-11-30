@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { isNativeApp, NATIVE_AUTH_CALLBACK } from "@/lib/native";
 
 /**
@@ -9,9 +10,18 @@ import { isNativeApp, NATIVE_AUTH_CALLBACK } from "@/lib/native";
  * com.eloqoral.app://auth/callback?code=… — this catches that, closes the
  * browser sheet and finishes the login through the normal /auth/callback
  * route inside the app's web view (which holds the PKCE verifier cookie).
- * It also routes taps on the daily-reminder notification.
+ * It also routes taps on the daily-reminder notification, and keeps the
+ * marketing landing out of the app: any in-app navigation to "/" (sign
+ * out, a "home" link) lands on the app's home screen instead.
  */
 export function NativeBridge() {
+  const pathname = usePathname();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (pathname === "/" && isNativeApp()) router.replace("/home");
+  }, [pathname, router]);
+
   useEffect(() => {
     if (!isNativeApp()) return;
     let remove: (() => void) | undefined;

@@ -137,3 +137,40 @@ html.native-app,
 .native-app ::-webkit-scrollbar {
   display: none;
 }
+
+/* App look: tighter screens, big bold titles, touch feedback. */
+.native-app .native-main > div {
+  padding-top: 0.75rem;
+}
+.native-app .page-eyebrow,
+.native-app .page-subtitle {
+  /* Marketing-style labels and explanations read as "web page". */
+  display: none;
+}
+.native-app h1.page-title {
+  font-size: 34px;
+  line-height: 1;
+  font-weight: 700;
+}
+.native-app a,
+.native-app button {
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+.native-app a:active,
+.native-app button:active {
+  transform: scale(0.97);
+  opacity: 0.85;
+}
+/* Stats as three compact columns instead of a stack of wide cards. */
+.native-app .stats-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+.native-app .stats-card {
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+}
+.native-app .stats-hint {
+  display: none;
+}

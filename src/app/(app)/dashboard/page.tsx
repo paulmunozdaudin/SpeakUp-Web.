@@ -37,14 +37,15 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <div>
+      <div className="web-only">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
           {firstName ? `${d.dashboard.welcome}, ${firstName}` : d.dashboard.welcome}
         </h1>
         <p className="mt-1 text-sm text-muted">{d.dashboard.todayQuestion}</p>
       </div>
+      <h1 className="app-only page-title">{d.nav.dashboard}</h1>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="web-only grid gap-3 sm:grid-cols-3">
         <Link href="/practice?section=presentation">
           <Button size="lg" className="w-full">
             <Mic className="h-4.5 w-4.5" />
@@ -78,7 +79,7 @@ export default function DashboardPage() {
       )}
 
       <div>
-        <h2 className="mb-3 text-sm font-medium text-muted">
+        <h2 className="web-only mb-3 text-sm font-medium text-muted">
           {d.dashboard.progress}
         </h2>
         <StatsCards stats={stats} loading={loading} />

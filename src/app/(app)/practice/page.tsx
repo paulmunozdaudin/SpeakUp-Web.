@@ -10,17 +10,23 @@ import {
   FileText,
   GraduationCap,
   MessageSquare,
+  Mic,
   Presentation,
+  Rocket,
+  ScrollText,
   Sparkles,
+  Video,
   Zap,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import type {
   AnalysisMode,
   PracticeMode,
   SpeechLanguage,
   TargetDuration,
 } from "@/types";
-import { GENERIC_PRACTICE_MODES } from "@/types";
+import { GENERIC_PRACTICE_MODES, PRACTICE_PICKER_MODES } from "@/types";
+import { cn } from "@/utils/cn";
 import { getLocale } from "@/lib/i18n";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -34,6 +40,7 @@ import { analyzeAndSave } from "@/services/analysis.service";
 import { checkFreeQuota, QuotaExceededError } from "@/services/sessions.service";
 import { QuotaExceededNotice } from "@/components/billing/quota-exceeded-notice";
 import { useDict } from "@/lib/i18n";
+import { useNativeApp } from "@/hooks/use-native-app";
 import type { CapturedFrame } from "@/utils/video-frames";
 import type { PauseEvent } from "@/hooks/use-speech-recorder";
 import { reportClientError } from "@/utils/report-error";
@@ -51,8 +58,24 @@ interface SessionConfig {
   analysisMode: AnalysisMode;
 }
 
+const fieldLabel = "block text-[13px] font-semibold uppercase tracking-wide text-muted";
+
+/** One option of the app's segmented pickers. */
+const segment = (active: boolean) =>
+  cn(
+    "flex cursor-pointer flex-col items-center gap-2 rounded-2xl px-2 py-3.5 text-center",
+    active ? "bg-accent text-white shadow-[0_10px_26px_-12px_var(--accent)]" : "bg-surface text-muted",
+  );
+
+const PICKER_ICONS: Partial<Record<PracticeMode, LucideIcon>> = {
+  presentation: Presentation,
+  "startup-pitch": Rocket,
+  "project-defense": ScrollText,
+};
+
 export default function PracticePage() {
   const d = useDict();
+  const native = useNativeApp();
   const router = useRouter();
   // "choose" = the section picker (presentation vs. challenges vs. exams)
   // every "Start practicing" CTA lands on; deep links skip straight to setup.
@@ -96,7 +119,9 @@ export default function PracticePage() {
       ...(mode ? { mode } : {}),
       language,
     }));
-    if (mode || params.get("section") === "presentation") setStep("setup");
+    // The app has its own home screen, so it never shows the section picker.
+    const inApp = document.documentElement.classList.contains("native-app");
+    if (mode || params.get("section") === "presentation" || inApp) setStep("setup");
   }, []);
   const [titleError, setTitleError] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
@@ -255,8 +280,127 @@ export default function PracticePage() {
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -16 }}
             transition={{ duration: 0.25, ease: "easeOut" }}
-            className="space-y-10"
+            className={native ? "space-y-6" : "space-y-10"}
           >
+            {native ? (
+              <>
+                <div>
+                  <Link
+                    href="/home"
+                    aria-label={d.appLegal.back}
+                    className="-ml-2 mb-2 flex h-10 w-10 items-center justify-center rounded-full text-muted"
+                  >
+                    <ArrowLeft className="h-5.5 w-5.5" />
+                  </Link>
+                  <h1 className="text-[34px] font-bold leading-none tracking-tight">
+                    {d.appHome.newPractice}
+                  </h1>
+                </div>
+
+                <div className="space-y-2.5">
+                  <span className={fieldLabel}>{d.appHome.topicLabel}</span>
+                  <div className="space-y-2.5 rounded-3xl bg-surface p-3">
+                    <Input
+                      name="title"
+                      icon={<FileText className="h-4 w-4" />}
+                      placeholder={d.practice.titlePlaceholder}
+                      value={config.title}
+                      onChange={(event) => {
+                        setConfig((c) => ({ ...c, title: event.target.value }));
+                        if (event.target.value.trim()) setTitleError(false);
+                      }}
+                      error={titleError ? d.practice.titleRequired : undefined}
+                      maxLength={120}
+                    />
+                    <Input
+                      name="topic"
+                      icon={<MessageSquare className="h-4 w-4" />}
+                      placeholder={d.practice.topicPlaceholder}
+                      value={config.topic}
+                      onChange={(event) => setConfig((c) => ({ ...c, topic: event.target.value }))}
+                      maxLength={160}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  <span className={fieldLabel}>{d.appHome.typeLabel}</span>
+                  <div className="grid grid-cols-3 gap-2">
+                    {PRACTICE_PICKER_MODES.map((mode) => {
+                      const Icon = PICKER_ICONS[mode] ?? Presentation;
+                      const active = config.mode === mode;
+                      return (
+                        <button
+                          key={mode}
+                          type="button"
+                          onClick={() => setConfig((c) => ({ ...c, mode }))}
+                          className={segment(active)}
+                        >
+                          <Icon className="h-5.5 w-5.5" />
+                          <span className="text-[13px] font-semibold leading-tight">{d.modes[mode]}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  <span className={fieldLabel}>{d.appHome.captureLabel}</span>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(
+                      [
+                        { mode: "voice", icon: Mic, label: d.practice.analysisModeVoiceTitle },
+                        { mode: "video", icon: Video, label: d.practice.analysisModeVideoTitle },
+                      ] as const
+                    ).map((option) => (
+                      <button
+                        key={option.mode}
+                        type="button"
+                        onClick={() => setConfig((c) => ({ ...c, analysisMode: option.mode }))}
+                        className={segment(config.analysisMode === option.mode)}
+                      >
+                        <option.icon className="h-5.5 w-5.5" />
+                        <span className="text-[13px] font-semibold leading-tight">{option.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  <span className={fieldLabel}>{d.practice.durationLabel}</span>
+                  <DurationSelector
+                    variant="premium"
+                    value={config.targetDurationMinutes}
+                    onChange={(targetDurationMinutes) =>
+                      setConfig((c) => ({ ...c, targetDurationMinutes }))
+                    }
+                  />
+                </div>
+
+                <div className="space-y-2.5">
+                  <span className={fieldLabel}>{d.practice.languageLabel}</span>
+                  <LanguageSelector
+                    variant="premium"
+                    value={config.language}
+                    onChange={(language) => setConfig((c) => ({ ...c, language }))}
+                  />
+                </div>
+
+                <Button
+                  size="lg"
+                  className="h-14 w-full rounded-2xl bg-[linear-gradient(135deg,var(--accent-hover),var(--accent))] text-base shadow-[0_20px_45px_-16px_var(--accent)]"
+                  onClick={handleContinue}
+                >
+                  {d.practice.startPracticeCta}
+                  <ArrowRight className="h-4.5 w-4.5" />
+                </Button>
+                {quotaExceeded && <QuotaExceededNotice />}
+                {error && (
+                  <p className="rounded-xl bg-danger/10 px-4 py-3 text-sm text-danger">{error}</p>
+                )}
+              </>
+            ) : (
+              <>
             <div>
               <button
                 type="button"
@@ -383,6 +527,8 @@ export default function PracticePage() {
               <p className="rounded-xl bg-danger/10 px-4 py-3 text-sm text-danger">
                 {error}
               </p>
+            )}
+              </>
             )}
           </motion.div>
         ) : (

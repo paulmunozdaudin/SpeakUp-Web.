@@ -15,14 +15,16 @@ export const NATIVE_AUTH_CALLBACK = `${APP_URL_SCHEME}://auth/callback`;
 
 /** Inline <head> script: runs before first paint, so the app never
  *  flashes web-only UI. Capacitor injects window.Capacitor at document
- *  start. In the app, the marketing landing is skipped entirely. */
+ *  start. In the app, the marketing landing is skipped entirely (the app
+ *  opens on its own home screen) and the theme is always dark. */
 export const nativeInitScript = `
 (function () {
   try {
     var c = window.Capacitor;
     if (c && c.isNativePlatform && c.isNativePlatform()) {
-      document.documentElement.classList.add("native-app");
-      if (location.pathname === "/") location.replace("/practice");
+      document.documentElement.classList.add("native-app", "dark");
+      try { localStorage.setItem("eloq-theme", "dark"); } catch (e) {}
+      if (location.pathname === "/") location.replace("/home");
     }
   } catch (e) {}
 })();

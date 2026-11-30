@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  BarChart3,
   GraduationCap,
   History,
+  Home,
   LayoutDashboard,
   LogIn,
   LogOut,
@@ -18,10 +20,12 @@ import { LanguageToggle } from "@/components/theme/language-toggle";
 import { useUser } from "@/hooks/use-user";
 import { signOut } from "@/services/auth.service";
 import { useDict } from "@/lib/i18n";
+import { hapticTap } from "@/lib/native";
 import { cn } from "@/utils/cn";
 
-/** Desktop sidebar + mobile bottom navigation. Every link here works for
- *  guests — logging in only adds cross-device sync, never gates a page. */
+/** Desktop sidebar + mobile bottom navigation (a different tab bar inside
+ *  the native app). Every link here works for guests — logging in only
+ *  adds cross-device sync, never gates a page. */
 export function Sidebar() {
   const d = useDict();
   const pathname = usePathname();
@@ -50,6 +54,15 @@ export function Sidebar() {
       pathname === item.href || pathname.startsWith(`${item.href}/`);
     return { ...item, active };
   });
+
+  const isAt = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const appTabs = [
+    { href: "/home", label: d.common.home, icon: Home, active: isAt("/home") },
+    { href: "/challenges", label: d.nav.challenges, icon: Zap, active: isAt("/challenges") },
+    { href: "/practice?section=presentation", label: d.appHome.newPractice, icon: Mic, record: true },
+    { href: "/dashboard", label: d.nav.dashboard, icon: BarChart3, active: isAt("/dashboard") || isAt("/history") },
+    { href: "/profile", label: d.nav.profile, icon: User, active: isAt("/profile") },
+  ];
 
   return (
     <>
@@ -105,9 +118,43 @@ export function Sidebar() {
         </div>
       </aside>
 
+      {/* Native app tab bar: four destinations around a record button. */}
+      <nav className="app-only fixed inset-x-0 bottom-0 z-40 border-t border-white/5 bg-[#0c0c10]/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-2xl">
+        <div className="mx-auto flex h-[58px] max-w-md items-center px-2">
+          {appTabs.map((tab) =>
+            tab.record ? (
+              <Link
+                key={tab.href}
+                href={tab.href}
+                aria-label={tab.label}
+                onClick={() => void hapticTap()}
+                className="flex flex-1 justify-center"
+              >
+                <span className="-mt-7 flex h-[62px] w-[62px] items-center justify-center rounded-full bg-[linear-gradient(140deg,#8b7cf8,#4f46e5)] text-white shadow-[0_10px_30px_-6px_#4f46e5] ring-[5px] ring-[#09090b]">
+                  <tab.icon className="h-7 w-7" />
+                </span>
+              </Link>
+            ) : (
+              <Link
+                key={tab.href}
+                href={tab.href}
+                onClick={() => void hapticTap()}
+                className={cn(
+                  "flex flex-1 flex-col items-center gap-1 text-[10.5px] font-medium",
+                  tab.active ? "text-white" : "text-[#71717a]",
+                )}
+              >
+                <tab.icon className="h-[23px] w-[23px]" strokeWidth={tab.active ? 2.4 : 1.9} />
+                {tab.label}
+              </Link>
+            ),
+          )}
+        </div>
+      </nav>
+
       {/* Mobile bottom nav — padded for the home indicator (matters as an
           installed PWA). */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
+      <nav className="web-only fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
         {items.filter((item) => item.mobile !== false).map((item) => (
           <Link
             key={item.href}
