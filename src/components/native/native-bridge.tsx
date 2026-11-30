@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { getOnboarding } from "@/lib/onboarding";
 import { hapticTap, isNativeApp, NATIVE_AUTH_CALLBACK } from "@/lib/native";
 
 /**
@@ -19,7 +20,7 @@ export function NativeBridge() {
   const router = useRouter();
 
   useEffect(() => {
-    if (pathname === "/" && isNativeApp()) router.replace("/home");
+    if (pathname === "/" && isNativeApp()) router.replace(getOnboarding() ? "/home" : "/welcome");
   }, [pathname, router]);
 
   // The app is interactive: fade the loading screen out. It stays at least

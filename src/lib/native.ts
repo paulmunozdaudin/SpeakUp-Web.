@@ -26,12 +26,30 @@ export const nativeInitScript = `
       document.documentElement.classList.add("native-app", "dark");
       try { localStorage.setItem("eloq-theme", "dark"); } catch (e) {}
       // Loading screen: once per app launch (sessionStorage lives as long
-      // as the app's web view does).
+      // as the app's web view does). The launch URL "/" only redirects
+      // (below), so it must not count as the one showing — the loading
+      // screen just covers it and plays on the page it lands on.
+      var redirecting = location.pathname === "/";
       try {
-        if (sessionStorage.getItem("eloq-intro")) document.documentElement.classList.add("intro-done");
-        else sessionStorage.setItem("eloq-intro", "1");
+        if (!redirecting) {
+          if (sessionStorage.getItem("eloq-intro")) document.documentElement.classList.add("intro-done");
+          else sessionStorage.setItem("eloq-intro", "1");
+        }
       } catch (e) {}
-      if (location.pathname === "/") location.replace("/home");
+      // The loading screen shows the tagline in the user's language.
+      var lang = "en";
+      try {
+        var stored = localStorage.getItem("eloq-locale");
+        var l = (stored || navigator.language || "en").toLowerCase();
+        lang = l.indexOf("es") === 0 ? "es" : l.indexOf("fr") === 0 ? "fr" : "en";
+      } catch (e) {}
+      document.documentElement.setAttribute("data-intro-lang", lang);
+      // First launch ever: the welcome questions; afterwards, the home screen.
+      if (redirecting) {
+        var first = false;
+        try { first = !localStorage.getItem("eloq-onboarding"); } catch (e) {}
+        location.replace(first ? "/welcome" : "/home");
+      }
     }
   } catch (e) {}
 })();

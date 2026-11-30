@@ -9,6 +9,7 @@
 import { track } from "@vercel/analytics";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { getStoredReferralCode } from "@/lib/referral";
+import { getOnboarding } from "@/lib/onboarding";
 import { isNativeApp, NATIVE_AUTH_CALLBACK } from "@/lib/native";
 
 export interface AuthResult {
@@ -30,6 +31,7 @@ export async function signUp(
   if (!supabase) return { ok: false, error: NOT_CONFIGURED_ERROR };
 
   const referredBy = getStoredReferralCode();
+  const onboarding = getOnboarding();
 
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -38,6 +40,8 @@ export async function signUp(
       data: {
         full_name: fullName,
         ...(referredBy ? { referred_by: referredBy } : {}),
+        // First-run answers, so they follow the account to other devices.
+        ...(onboarding ? { onboarding } : {}),
       },
       emailRedirectTo: `${window.location.origin}/auth/callback`,
     },

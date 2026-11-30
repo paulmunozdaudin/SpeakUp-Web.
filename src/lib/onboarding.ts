@@ -1,0 +1,59 @@
+"use client";
+
+/**
+ * Answers from the app's first-run questions (/welcome). They live on the
+ * device, so guests keep them too; when an account is created they are also
+ * sent as sign-up metadata, and a signed-in user without local answers gets
+ * them back from there.
+ */
+
+export const GOALS = ["work", "interview", "pitch", "studies", "confidence"] as const;
+export type Goal = (typeof GOALS)[number];
+
+export const FEELINGS = ["blocked", "nervous", "ok", "good"] as const;
+export type Feeling = (typeof FEELINGS)[number];
+
+export const FOCUS_AREAS = ["fillers", "pace", "nerves", "clarity", "structure", "blanks"] as const;
+export type FocusArea = (typeof FOCUS_AREAS)[number];
+
+export interface OnboardingAnswers {
+  name?: string;
+  goal?: Goal;
+  feeling?: Feeling;
+  focus?: FocusArea[];
+  /** True when the questions were skipped rather than answered. */
+  skipped?: boolean;
+  completedAt: string;
+}
+
+const STORAGE_KEY = "eloq-onboarding";
+export const ONBOARDING_CHANGE_EVENT = "eloq-onboarding-change";
+
+export function getOnboarding(): OnboardingAnswers | null {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as OnboardingAnswers) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveOnboarding(answers: Omit<OnboardingAnswers, "completedAt">): OnboardingAnswers {
+  const stored: OnboardingAnswers = { ...answers, completedAt: new Date().toISOString() };
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
+  } catch {
+    // Storage unavailable: the questions simply come up again next launch.
+  }
+  window.dispatchEvent(new Event(ONBOARDING_CHANGE_EVENT));
+  return stored;
+}
+
+/** Which way of practising fits each goal best — highlighted on the home screen. */
+export const GOAL_PRACTICE: Record<Goal, "presentation" | "interview" | "challenges"> = {
+  work: "presentation",
+  pitch: "presentation",
+  studies: "presentation",
+  interview: "interview",
+  confidence: "challenges",
+};

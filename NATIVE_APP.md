@@ -12,6 +12,11 @@ The site detects the shell before first paint (`nativeInitScript` in
 - The marketing landing is skipped; the app opens on its own home screen
   (`/home`), has its own tab bar with a record button, and is always dark.
   Screens branch on `useNativeApp()` where the app layout differs.
+- A loading screen (`AppIntro`: the logo vibrating over the tagline) plays
+  once per launch. The first launch ever goes to `/welcome`: three questions,
+  optional account creation and a plan summary. The answers live on the
+  device (`src/lib/onboarding.ts`), travel with the sign-up, personalise the
+  home screen and can be edited from the profile.
 - `.web-only` elements are hidden: web header, Google sign-in, upgrade and
   billing links (Apple requires in-app purchase for those, so they stay out).
 - No rubber-band scrolling, no text-selection bubbles on the interface, no

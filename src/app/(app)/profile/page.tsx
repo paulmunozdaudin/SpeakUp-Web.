@@ -20,6 +20,7 @@ import { useSessions } from "@/hooks/use-sessions";
 import { ManualPaymentNotice } from "@/components/billing/manual-payment-notice";
 import { AccountActions } from "@/components/profile/account-actions";
 import { AiConsentCard } from "@/components/profile/ai-consent-card";
+import { PlanCard } from "@/components/profile/plan-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -310,6 +311,8 @@ export default function ProfilePage() {
           />
         </div>
       </Card>
+
+      <PlanCard />
 
       <AiConsentCard />
 
