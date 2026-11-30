@@ -23,6 +23,8 @@ import { useOnboarding } from "@/hooks/use-onboarding";
 import { usePremium } from "@/hooks/use-premium";
 import { useDict, useLocale, type Locale } from "@/lib/i18n";
 import { fill } from "@/lib/challenges";
+import { isAdminEmail } from "@/lib/admin";
+import { ADMIN_PREVIEW_EVENT, adminUsesPremium, setAdminUsesPremium } from "@/lib/admin-preview";
 import {
   AI_CONSENT_CHANGE_EVENT,
   AI_CONSENT_REQUEST_EVENT,
@@ -116,6 +118,7 @@ export default function SettingsPage() {
   const [busy, setBusy] = useState(false);
   const [haptics, setHaptics] = useState(true);
   const [aiGranted, setAiGranted] = useState(false);
+  const [adminPremium, setAdminPremium] = useState(false);
   const [version, setVersion] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [accountBusy, setAccountBusy] = useState(false);
@@ -124,19 +127,25 @@ export default function SettingsPage() {
   // Stored preferences and the app's version are browser-only facts.
   useEffect(() => {
     const syncConsent = () => setAiGranted(hasAiConsent());
+    const syncAdmin = () => setAdminPremium(adminUsesPremium());
     /* eslint-disable react-hooks/set-state-in-effect */
     setReminder(readReminder());
     setHaptics(hapticsEnabled());
     syncConsent();
+    syncAdmin();
     /* eslint-enable react-hooks/set-state-in-effect */
     window.addEventListener(AI_CONSENT_CHANGE_EVENT, syncConsent);
+    window.addEventListener(ADMIN_PREVIEW_EVENT, syncAdmin);
     if (isNativeApp()) {
       import("@capacitor/app")
         .then(({ App }) => App.getInfo())
         .then((info) => setVersion(info.version))
         .catch(() => {});
     }
-    return () => window.removeEventListener(AI_CONSENT_CHANGE_EVENT, syncConsent);
+    return () => {
+      window.removeEventListener(AI_CONSENT_CHANGE_EVENT, syncConsent);
+      window.removeEventListener(ADMIN_PREVIEW_EVENT, syncAdmin);
+    };
   }, []);
 
   const name =
@@ -219,6 +228,18 @@ export default function SettingsPage() {
           </span>
           <ChevronRight className="h-4.5 w-4.5 shrink-0 text-[#71717a]" />
         </Link>
+        {/* Founders only: their hand-set Premium is off here by default,
+            so they see what a free user sees. */}
+        {isAdminEmail(user?.email) && (
+          <div className={ROW}>
+            <RowIcon icon={Crown} color="#3f3f46" />
+            <span className="min-w-0 flex-1">
+              <span className="block">{a.adminPremium}</span>
+              <span className="block text-[12.5px] leading-snug text-muted">{a.adminPremiumHint}</span>
+            </span>
+            <Toggle on={adminPremium} label={a.adminPremium} onChange={setAdminUsesPremium} />
+          </div>
+        )}
       </Section>
 
       <Section title={a.preferences}>

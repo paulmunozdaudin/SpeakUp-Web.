@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useUser } from "@/hooks/use-user";
 import { useProfile } from "@/hooks/use-profile";
+import { usePremium } from "@/hooks/use-premium";
 import { useSessions } from "@/hooks/use-sessions";
 import { ManualPaymentNotice } from "@/components/billing/manual-payment-notice";
 import { AccountActions } from "@/components/profile/account-actions";
@@ -47,7 +48,7 @@ export default function ProfilePage() {
 function WebProfile() {
   const d = useDict();
   const { user, loading: userLoading } = useUser();
-  const { subscriptionStatus, loading: profileLoading } = useProfile();
+  const { loading: profileLoading } = useProfile();
   const { sessions, stats, loading: sessionsLoading } = useSessions();
   const [billingPending, setBillingPending] = useState(false);
   const [billingError, setBillingError] = useState<string | null>(null);
@@ -56,7 +57,7 @@ function WebProfile() {
 
   const fullName =
     (user?.user_metadata?.full_name as string | undefined) || d.profile.guestName;
-  const isPro = subscriptionStatus === "pro";
+  const isPro = usePremium().isPremium;
 
   async function handleBillingClick() {
     setBillingError(null);

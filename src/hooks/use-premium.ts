@@ -2,15 +2,23 @@
 
 import { useSyncExternalStore } from "react";
 import { useProfile } from "@/hooks/use-profile";
+import { useUser } from "@/hooks/use-user";
+import { ADMIN_PREVIEW_EVENT, adminUsesPremium } from "@/lib/admin-preview";
+import { isAdminEmail } from "@/lib/admin";
 import { getDevicePremium, PREMIUM_CHANGE_EVENT } from "@/lib/purchases";
 
 function subscribe(callback: () => void) {
   window.addEventListener(PREMIUM_CHANGE_EVENT, callback);
-  return () => window.removeEventListener(PREMIUM_CHANGE_EVENT, callback);
+  window.addEventListener(ADMIN_PREVIEW_EVENT, callback);
+  return () => {
+    window.removeEventListener(PREMIUM_CHANGE_EVENT, callback);
+    window.removeEventListener(ADMIN_PREVIEW_EVENT, callback);
+  };
 }
 
-// A string snapshot, so useSyncExternalStore sees a stable value.
-const snapshot = () => getDevicePremium()?.plan ?? "";
+// A string snapshot, so useSyncExternalStore sees a stable value: the
+// device's plan, then whether an admin has their own Premium switched on.
+const snapshot = () => `${getDevicePremium()?.plan ?? ""}|${adminUsesPremium() ? "on" : ""}`;
 
 /**
  * Whether the person has Eloq Premium, from either source: a subscription
@@ -19,9 +27,12 @@ const snapshot = () => getDevicePremium()?.plan ?? "";
  */
 export function usePremium() {
   const { subscriptionStatus, loading } = useProfile();
-  const devicePlan = useSyncExternalStore(subscribe, snapshot, () => "");
+  const { user } = useUser();
+  const [devicePlan, adminOn] = useSyncExternalStore(subscribe, snapshot, () => "|").split("|");
   const onDevice = devicePlan !== "";
-  const onAccount = subscriptionStatus === "pro";
+  // Founders see the app as free users unless they opt back in (Settings).
+  const hidden = isAdminEmail(user?.email) && adminOn !== "on";
+  const onAccount = subscriptionStatus === "pro" && !hidden;
   return {
     isPremium: onDevice || onAccount,
     /** Where it comes from, to offer the right way to manage it. */

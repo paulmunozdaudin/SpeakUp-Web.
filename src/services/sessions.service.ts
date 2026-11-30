@@ -24,6 +24,7 @@ import type {
 } from "@/types";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { getLocale, DICTIONARIES } from "@/lib/i18n";
+import { accountPremiumHidden } from "@/lib/admin-preview";
 import { isNativeApp } from "@/lib/native";
 import { FREE_WEEKLY_PRACTICES } from "@/lib/plans";
 import { getDevicePremium, isStoreReady } from "@/lib/purchases";
@@ -109,13 +110,14 @@ function rowToSession(row: SessionRow): PracticeSession {
 async function getCurrentUserId(): Promise<{
   supabase: ReturnType<typeof getSupabaseBrowserClient>;
   userId: string | null;
+  email: string | null;
 }> {
   const supabase = getSupabaseBrowserClient();
-  if (!supabase) return { supabase: null, userId: null };
+  if (!supabase) return { supabase: null, userId: null, email: null };
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  return { supabase, userId: user?.id ?? null };
+  return { supabase, userId: user?.id ?? null, email: user?.email ?? null };
 }
 
 /* ── Public API ──────────────────────────────────────────────────────── */
@@ -164,7 +166,7 @@ export async function getSession(id: string): Promise<PracticeSession | null> {
 export async function checkFreeQuota(): Promise<void> {
   if (getDevicePremium()) return;
 
-  const { supabase, userId } = await getCurrentUserId();
+  const { supabase, userId, email } = await getCurrentUserId();
   if (!supabase || !userId) {
     if (!isNativeApp() || !isStoreReady()) return;
     const weekStart = startOfWeek().getTime();
@@ -183,7 +185,8 @@ export async function checkFreeQuota(): Promise<void> {
     .eq("id", userId)
     .maybeSingle();
 
-  if (profile?.subscription_status === "pro") return;
+  // (Founders previewing the app as free users get the limit too.)
+  if (profile?.subscription_status === "pro" && !accountPremiumHidden(email)) return;
 
   const { count } = await supabase
     .from("practice_sessions")
