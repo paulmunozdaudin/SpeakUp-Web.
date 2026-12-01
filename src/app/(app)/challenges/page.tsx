@@ -32,6 +32,7 @@ import { ProgressChart } from "@/components/dashboard/progress-chart";
 import { SessionListItem } from "@/components/dashboard/session-list-item";
 import { toSummary } from "@/services/sessions.service";
 import { useNativeApp } from "@/hooks/use-native-app";
+import { useMounted } from "@/hooks/use-mounted";
 import { cn } from "@/utils/cn";
 
 /** The app has its own Challenges tab; this is the website's page. */
@@ -44,7 +45,10 @@ function WebChallenges() {
   const c = d.challenges;
   const { sessions, loading } = useSessions();
   const progress = computeChallengeProgress(sessions);
-  const daily = dailyChallenge();
+  // Today's challenge depends on the device's date; the page is prerendered
+  // at build time, so it starts from a fixed one and switches once mounted.
+  const mounted = useMounted();
+  const daily = mounted ? dailyChallenge() : { type: CHALLENGE_TYPES[0], index: 0 };
   const DailyIcon = CHALLENGE_ICONS[daily.type];
   const levelName = c.levels[progress.level.index];
   const nextLevelName =

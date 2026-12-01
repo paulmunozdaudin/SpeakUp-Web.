@@ -67,7 +67,9 @@ export function Footer() {
           ))}
         </div>
         <div className="mt-12 flex flex-col gap-3 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-muted">
+          {/* The year comes from the clock: built in December, read in
+              January, the two differ — harmless here, so it is allowed. */}
+          <p className="text-xs text-muted" suppressHydrationWarning>
             © {new Date().getFullYear()} Eloq AI. {d.landing.footerRights}
           </p>
           <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-surface-muted px-2.5 py-1 text-[11px] font-medium text-muted">

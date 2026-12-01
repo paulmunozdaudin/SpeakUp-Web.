@@ -14,6 +14,16 @@ export interface WeekDay {
   future: boolean;
 }
 
+/** The week before the device has said what day it is: nothing marked.
+ *  Pages are prerendered when the site is built, so anything that depends
+ *  on today's date must start from this and fill in after mounting —
+ *  otherwise the built page and the device disagree the next day. */
+export const EMPTY_WEEK: WeekDay[] = Array.from({ length: 7 }, () => ({
+  done: false,
+  today: false,
+  future: false,
+}));
+
 /** Monday to Sunday of the current week, in the user's local time. */
 export function weekActivity(sessions: PracticeSession[], now = new Date()): WeekDay[] {
   const practised = new Set(sessions.map((s) => new Date(s.createdAt).toDateString()));

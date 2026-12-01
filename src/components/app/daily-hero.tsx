@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight, Check, Zap } from "lucide-react";
+import { useMounted } from "@/hooks/use-mounted";
 import { useDict } from "@/lib/i18n";
 import { DAILY_BONUS_XP, dailyChallenge } from "@/lib/challenges";
 import { CHALLENGE_ICONS } from "@/components/challenges/challenge-icons";
@@ -12,8 +13,12 @@ export function DailyHero({ done, loading }: { done: boolean; loading?: boolean 
   const d = useDict();
   const a = d.appUi;
   const c = d.challenges;
-  const daily = dailyChallenge();
-  const Icon = CHALLENGE_ICONS[daily.type];
+  // Which challenge is "today's" depends on the device's date, and this
+  // page is prerendered when the site is built — so it is only filled in
+  // once mounted, never baked into the HTML.
+  const mounted = useMounted();
+  const daily = mounted ? dailyChallenge() : null;
+  const Icon = daily ? CHALLENGE_ICONS[daily.type] : null;
 
   return (
     <section className="relative overflow-hidden rounded-[28px] bg-[linear-gradient(140deg,#7c6cf9_0%,#4f46e5_55%,#2563eb_100%)] p-5 text-white shadow-[0_24px_60px_-24px_#4f46e5]">
@@ -47,18 +52,20 @@ export function DailyHero({ done, loading }: { done: boolean; loading?: boolean 
               </span>
             )}
             <span className="absolute -bottom-2.5 -right-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#4338ca]">
-              <Icon className="h-4 w-4" />
+              {Icon && <Icon className="h-4 w-4" />}
             </span>
           </span>
           <div className="min-w-0">
-            <h2 className="text-[23px] font-bold leading-[1.1] tracking-tight">{c.types[daily.type].name}</h2>
-            <p className="mt-1.5 line-clamp-2 text-[13px] leading-snug text-white/80">
-              {c.types[daily.type].description}
+            <h2 className="min-h-[26px] text-[23px] font-bold leading-[1.1] tracking-tight">
+              {daily ? c.types[daily.type].name : ""}
+            </h2>
+            <p className="mt-1.5 line-clamp-2 min-h-[36px] text-[13px] leading-snug text-white/80">
+              {daily ? c.types[daily.type].description : ""}
             </p>
           </div>
         </div>
         <Link
-          href={`/challenges/play?type=${daily.type}${done ? "" : "&daily=1"}`}
+          href={daily ? `/challenges/play?type=${daily.type}${done ? "" : "&daily=1"}` : "/challenges"}
           className="mt-4 flex h-[50px] items-center justify-center gap-2 rounded-[18px] bg-white text-base font-semibold text-[#4338ca]"
         >
           {done ? d.appHome.repeat : a.startNow}

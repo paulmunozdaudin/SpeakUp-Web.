@@ -23,7 +23,7 @@ import { useUser } from "@/hooks/use-user";
 import { GOAL_PRACTICE, type FocusArea } from "@/lib/onboarding";
 import { useDict, useLocale } from "@/lib/i18n";
 import { computeChallengeProgress, fill } from "@/lib/challenges";
-import { FOCUS_CHALLENGE, FOCUS_COLORS, focusInsight, weekActivity } from "@/lib/app-progress";
+import { FOCUS_CHALLENGE, FOCUS_COLORS, focusInsight, weekActivity, EMPTY_WEEK } from "@/lib/app-progress";
 import { DailyHero } from "@/components/app/daily-hero";
 import { XpCard } from "@/components/app/xp-card";
 import { Ring, scoreColor } from "@/components/app/ring";
@@ -121,7 +121,7 @@ export default function HomePage() {
         )}
       </header>
 
-      <WeekStrip days={weekActivity(mounted ? sessions : [])} />
+      <WeekStrip days={mounted ? weekActivity(sessions) : EMPTY_WEEK} />
 
       <DailyHero done={progress.dailyDone} loading={loading} />
 
@@ -207,7 +207,7 @@ export default function HomePage() {
                 </Ring>
               )}
               <span className="min-w-0">
-                <span className="block truncate text-[13px] font-semibold leading-tight">
+                <span className={`block text-[13px] font-semibold leading-tight ${last ? "truncate" : ""}`}>
                   {last
                     ? last.analysis.challenge
                       ? c.types[last.analysis.challenge.type].name

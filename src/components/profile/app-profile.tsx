@@ -12,7 +12,7 @@ import { useUser } from "@/hooks/use-user";
 import { useDict, useLocale } from "@/lib/i18n";
 import { computeChallengeProgress, fill } from "@/lib/challenges";
 import { formatEuros, PLANS, pricePerWeek } from "@/lib/plans";
-import { FOCUS_COLORS, weekActivity } from "@/lib/app-progress";
+import { FOCUS_COLORS, weekActivity, EMPTY_WEEK } from "@/lib/app-progress";
 import { scoreColor } from "@/components/app/ring";
 import { WeekStrip } from "@/components/app/week-strip";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -47,7 +47,7 @@ export function AppProfile() {
 
   const name =
     (user?.user_metadata?.full_name as string | undefined) || plan?.name || d.profile.guestName;
-  const week = weekActivity(mounted ? sessions : []);
+  const week = mounted ? weekActivity(sessions) : EMPTY_WEEK;
   const weekDone = week.filter((day) => day.done).length;
 
   // Matches the fixed order of d.profile.achievementsList: first practice,

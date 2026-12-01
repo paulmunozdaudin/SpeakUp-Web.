@@ -6,7 +6,7 @@ import { useMounted } from "@/hooks/use-mounted";
 import { useSessions } from "@/hooks/use-sessions";
 import { useDict } from "@/lib/i18n";
 import { fill } from "@/lib/challenges";
-import { SKILL_COLORS, skillAverages, weekActivity } from "@/lib/app-progress";
+import { SKILL_COLORS, skillAverages, weekActivity, EMPTY_WEEK } from "@/lib/app-progress";
 import { toSummary } from "@/services/sessions.service";
 import { Ring, scoreColor } from "@/components/app/ring";
 import { SessionRow } from "@/components/app/session-row";
@@ -28,7 +28,7 @@ export function AppProgress() {
 
   const has = stats.totalSessions > 0;
   const best = sessions.reduce((max, s) => Math.max(max, s.analysis.overallScore), 0);
-  const week = weekActivity(mounted ? sessions : []);
+  const week = mounted ? weekActivity(sessions) : EMPTY_WEEK;
   const skills = skillAverages(sessions);
   const recent = sessions.slice(0, 4);
 

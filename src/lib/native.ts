@@ -23,8 +23,26 @@ export const nativeInitScript = `
   try {
     var c = window.Capacitor;
     if (c && c.isNativePlatform && c.isNativePlatform()) {
-      document.documentElement.classList.add("native-app", "dark");
+      var root = document.documentElement;
+      root.classList.add("native-app", "dark");
       try { localStorage.setItem("eloq-theme", "dark"); } catch (e) {}
+      // React owns <html>'s class attribute: if it ever has to render the
+      // document again on the client (a hydration error does that), it
+      // writes its own value back and these classes are gone — the app
+      // would turn into the website mid-launch. Put them straight back
+      // (before the next paint, so nothing flickers or restarts).
+      try {
+        var ours = ["native-app", "dark", "intro-done", "intro-leaving", "app-immersive"];
+        var kept = [];
+        new MutationObserver(function () {
+          if (root.classList.contains("native-app")) {
+            kept = ours.filter(function (c) { return root.classList.contains(c); });
+          } else {
+            root.classList.add("native-app", "dark");
+            kept.forEach(function (c) { root.classList.add(c); });
+          }
+        }).observe(root, { attributes: true, attributeFilter: ["class"] });
+      } catch (e) {}
       // Loading screen: once per app launch (sessionStorage lives as long
       // as the app's web view does). The launch URL "/" only redirects
       // (below), so it must not count as the one showing — the loading
@@ -32,7 +50,7 @@ export const nativeInitScript = `
       var redirecting = location.pathname === "/";
       try {
         if (!redirecting) {
-          if (sessionStorage.getItem("eloq-intro")) document.documentElement.classList.add("intro-done");
+          if (sessionStorage.getItem("eloq-intro")) root.classList.add("intro-done");
           else sessionStorage.setItem("eloq-intro", "1");
         }
       } catch (e) {}
@@ -43,7 +61,7 @@ export const nativeInitScript = `
         var l = (stored || navigator.language || "en").toLowerCase();
         lang = l.indexOf("es") === 0 ? "es" : l.indexOf("fr") === 0 ? "fr" : "en";
       } catch (e) {}
-      document.documentElement.setAttribute("data-intro-lang", lang);
+      root.setAttribute("data-intro-lang", lang);
       // First launch ever: the welcome questions; afterwards, the home screen.
       if (redirecting) {
         var first = false;
