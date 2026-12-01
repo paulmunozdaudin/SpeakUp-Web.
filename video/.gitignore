@@ -5,3 +5,4 @@ out
 public/analiza/*
 !public/analiza/.gitkeep
 !public/analiza/ejemplo.mp4
+__pycache__

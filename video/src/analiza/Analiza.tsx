@@ -1,6 +1,7 @@
 import React from "react";
 import {
   AbsoluteFill,
+  Audio,
   Easing,
   interpolate,
   OffthreadVideo,
@@ -40,6 +41,19 @@ export interface AnalizaProps {
   /** Which part of the clip stays in view when it is cropped to the frame
    *  (CSS object-position), e.g. "50% 15%" to keep a face near the top. */
   clipPosition?: string;
+  /** The little character that pops up under the clip while it is already
+   *  playing, to say whose speech is being analysed. On unless set to false. */
+  intro?: boolean;
+  /** How long the character stays (3.2 s if not given); the live figures
+   *  take its place when it leaves. */
+  introSeconds?: number;
+  /** A recorded voice saying the line, as a path under public/. It plays
+   *  over the clip, so it is optional: the line is written in the bubble. */
+  introVoice?: string;
+  /** Every silence the voice detector found: when it starts, how long. */
+  pauses?: { at: number; seconds: number }[];
+  /** How loud the voice is, 0–1, twenty values a second. */
+  levels?: number[];
   words: AnalizaWord[];
   /** When each long silence (2.2 s or more) begins. */
   longPauses: number[];
@@ -61,6 +75,10 @@ export interface AnalizaProps {
 export const ANALIZA_FPS = 30;
 const RESULT_SECONDS = 6.5;
 const CTA_SECONDS = 2.6;
+const INTRO_SECONDS = 3.2;
+const LEVELS_PER_SECOND = 20;
+const introSeconds = (props: AnalizaProps) => (props.intro === false ? 0 : props.introSeconds ?? INTRO_SECONDS);
+// The video opens straight on the speech: the clip is the hook.
 export const analizaSeconds = (props: AnalizaProps) => props.duration + RESULT_SECONDS + CTA_SECONDS;
 
 const font = "Inter";
@@ -79,6 +97,8 @@ const BAR_COLORS = ["#38bdf8", "#fbbf24", "#fb923c", "#34d399", "#8b7cf8", "#f47
 const COPY = {
   es: {
     analyzes: "Eloq analiza a",
+    introLines: ["Analizando con Eloq", "el discurso de"],
+    live: "Analizando", wordsSaid: "Palabras", longestPause: "Pausa más larga", talking: "Tiempo hablando",
     pace: "Ritmo", perMin: "palabras/min", fillers: "Muletillas", fillersUnit: "detectadas", silences: "Silencios", silencesUnit: "de más de 2 s",
     listening: "Analizando el discurso", outOf: "de 100", best: "Su punto fuerte", worst: "A mejorar",
     skills: "Sus habilidades", summary: (wpm: number, f: number) => `${wpm} palabras/min · ${f} ${f === 1 ? "muletilla" : "muletillas"}`,
@@ -87,6 +107,8 @@ const COPY = {
   },
   fr: {
     analyzes: "Eloq analyse",
+    introLines: ["On analyse avec Eloq", "le discours de"],
+    live: "Analyse en cours", wordsSaid: "Mots", longestPause: "Plus longue pause", talking: "Temps de parole",
     pace: "Rythme", perMin: "mots/min", fillers: "Tics", fillersUnit: "détectés", silences: "Silences", silencesUnit: "de plus de 2 s",
     listening: "Analyse du discours", outOf: "sur 100", best: "Son point fort", worst: "À améliorer",
     skills: "Ses compétences", summary: (wpm: number, f: number) => `${wpm} mots/min · ${f} ${f === 1 ? "tic de langage" : "tics de langage"}`,
@@ -95,6 +117,8 @@ const COPY = {
   },
   en: {
     analyzes: "Eloq analyses",
+    introLines: ["Analysing with Eloq", "the speech by"],
+    live: "Analysing", wordsSaid: "Words", longestPause: "Longest pause", talking: "Time speaking",
     pace: "Pace", perMin: "words/min", fillers: "Fillers", fillersUnit: "detected", silences: "Silences", silencesUnit: "over 2 s",
     listening: "Analysing the speech", outOf: "out of 100", best: "Strength", worst: "To improve",
     skills: "Skills", summary: (wpm: number, f: number) => `${wpm} words/min · ${f} filler ${f === 1 ? "word" : "words"}`,
@@ -163,7 +187,7 @@ const Captions: React.FC<{ props: AnalizaProps; seconds: number; shift: number }
   const line = lines[current] ?? [];
   if (line.length === 0 || seconds < line[0].from - 0.4) return null;
   return (
-    <div style={{ position: "absolute", top: 1010 + shift, left: 50, right: 50, height: 190, display: "flex", alignItems: "center", justifyContent: "center", flexWrap: "wrap", columnGap: 16, rowGap: 6, fontFamily: font, fontSize: 60, fontWeight: 800, letterSpacing: "-0.03em", textAlign: "center" }}>
+    <div style={{ position: "absolute", top: 905 + shift, left: 50, right: 50, height: 150, display: "flex", alignItems: "center", justifyContent: "center", flexWrap: "wrap", columnGap: 15, rowGap: 4, fontFamily: font, fontSize: 56, fontWeight: 800, letterSpacing: "-0.03em", textAlign: "center" }}>
       {line.map((word, index) => {
         const said = seconds >= word.from;
         const pop = word.filler && said ? interpolate(seconds - word.from, [0, 0.12, 0.3], [1, 1.18, 1], clamp) : 1;
@@ -187,71 +211,286 @@ const Captions: React.FC<{ props: AnalizaProps; seconds: number; shift: number }
   );
 };
 
-const Meter: React.FC<{ left: number; shift: number; label: string; value: string; unit?: string; color: string; bump?: number; children?: React.ReactNode }> = ({ left, shift, label, value, unit, color, bump = 1, children }) => (
-  <div style={{ position: "absolute", top: 1250 + shift, left, width: 320, height: 300, borderRadius: 40, background: CARD, padding: "30px 28px", boxSizing: "border-box", fontFamily: font }}>
-    <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", color: MUTED }}>{label}</div>
-    <div style={{ marginTop: 14, fontSize: 104, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1, color, transform: `scale(${bump})`, transformOrigin: "left center", fontVariantNumeric: "tabular-nums" }}>{value}</div>
-    {unit && <div style={{ marginTop: 8, fontSize: 26, fontWeight: 600, color: MUTED }}>{unit}</div>}
+const Meter: React.FC<{ left: number; top: number; label: string; value: string; unit?: string; color: string; bump?: number; enter: number; children?: React.ReactNode }> = ({ left, top, label, value, unit, color, bump = 1, enter, children }) => (
+  <div style={{ position: "absolute", top, left, width: 320, height: 230, borderRadius: 36, background: CARD, padding: "24px 26px", boxSizing: "border-box", fontFamily: font, opacity: enter, transform: `translateY(${(1 - enter) * 40}px)` }}>
+    <div style={{ fontSize: 24, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", color: MUTED }}>{label}</div>
+    <div style={{ marginTop: 8, fontSize: 88, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1, color, transform: `scale(${bump})`, transformOrigin: "left center", fontVariantNumeric: "tabular-nums" }}>{value}</div>
+    {unit && <div style={{ marginTop: 6, fontSize: 24, fontWeight: 600, color: MUTED }}>{unit}</div>}
     {children}
   </div>
 );
+
+const SmallMeter: React.FC<{ left: number; top: number; label: string; value: string; unit?: string; color?: string; enter: number }> = ({ left, top, label, value, unit, color = "white", enter }) => (
+  <div style={{ position: "absolute", top, left, width: 320, height: 140, borderRadius: 32, background: CARD, padding: "20px 26px", boxSizing: "border-box", fontFamily: font, opacity: enter, transform: `translateY(${(1 - enter) * 40}px)` }}>
+    <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase", color: MUTED, whiteSpace: "nowrap" }}>{label}</div>
+    <div style={{ marginTop: 6, display: "flex", alignItems: "baseline", gap: 10 }}>
+      <div style={{ fontSize: 62, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1, color, fontVariantNumeric: "tabular-nums" }}>{value}</div>
+      {unit && <div style={{ fontSize: 30, fontWeight: 700, color: MUTED }}>{unit}</div>}
+    </div>
+  </div>
+);
+
+/** The clip's voice as bars: what has been heard is lit, the bar being said
+ *  is white. Doubles as the progress bar. Falls back to a plain bar when the
+ *  props carry no loudness. */
+const Voice: React.FC<{ props: AnalizaProps; seconds: number; top: number }> = ({ props, seconds, top }) => {
+  const BARS = 80;
+  const levels = props.levels;
+  const progress = Math.min(1, seconds / props.duration);
+  if (!levels || levels.length === 0) {
+    return (
+      <div style={{ position: "absolute", top: top + 24, left: 60, width: 960, height: 8, borderRadius: 4, background: "rgba(255,255,255,0.1)" }}>
+        <div style={{ width: `${progress * 100}%`, height: "100%", borderRadius: 4, background: VIOLET }} />
+      </div>
+    );
+  }
+  const per = levels.length / BARS;
+  return (
+    <div style={{ position: "absolute", top, left: 60, width: 960, height: 56, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+      {Array.from({ length: BARS }, (_, index) => {
+        const slice = levels.slice(Math.floor(index * per), Math.max(Math.floor(index * per) + 1, Math.floor((index + 1) * per)));
+        const level = Math.max(...slice);
+        const position = (index + 0.5) / BARS;
+        const now = Math.abs(position - progress) < 0.5 / BARS;
+        const heard = position <= progress;
+        return <div key={index} style={{ width: 7, height: 6 + 50 * level, borderRadius: 4, background: now ? "white" : heard ? VIOLET : "rgba(255,255,255,0.14)" }} />;
+      })}
+    </div>
+  );
+};
+
+// ── The character that says what is going on ────────────────────────────────
+const INK = "#16132b";
+const BODY = "#a996fb";
+
+/** Eloq's little analyst: a rounded figure wearing headphones, with the
+ *  logo on its chest. (x, y) is where its feet stand; `mouth` 0–1 opens it. */
+const Mascot: React.FC<{ x: number; y: number; scale: number; mouth: number; blink: boolean; tilt: number; wave: number }> = ({ x, y, scale, mouth, blink, tilt, wave }) => (
+  <div style={{ position: "absolute", left: x - 90, top: y - 400, width: 180, height: 400, transformOrigin: "50% 100%", transform: `scale(${scale}) rotate(${tilt}deg)` }}>
+    <svg viewBox="0 0 180 400" width="180" height="400" style={{ overflow: "visible" }}>
+      <defs>
+        <linearGradient id="mascot-shade" x1="0" x2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.45" />
+          <stop offset="1" stopColor="#1e1b4b" stopOpacity="0.55" />
+        </linearGradient>
+      </defs>
+      <ellipse cx="90" cy="396" rx="78" ry="10" fill="rgba(0,0,0,0.4)" />
+      {/* The arms, behind the body: one rests, the other waves. */}
+      <g transform="rotate(14 30 196)">
+        <rect x="10" y="180" width="34" height="120" rx="17" fill={BODY} />
+        <rect x="10" y="180" width="34" height="120" rx="17" fill="url(#mascot-shade)" opacity="0.35" />
+      </g>
+      <g transform={`rotate(${34 + wave * 30} 152 204)`}>
+        <rect x="135" y="72" width="34" height="140" rx="17" fill={BODY} />
+        <rect x="135" y="72" width="34" height="140" rx="17" fill="url(#mascot-shade)" opacity="0.35" />
+      </g>
+      <rect x="24" y="128" width="132" height="266" rx="62" fill={BODY} />
+      <rect x="24" y="128" width="132" height="266" rx="62" fill="url(#mascot-shade)" opacity="0.35" />
+      {/* Eloq's mark on the chest. */}
+      <g transform="translate(62 222)">
+        <rect width="56" height="56" rx="17" fill="#0f0a1f" />
+        {[19, 12.5].map((r) => (
+          <circle key={r} cx="28" cy="28" r={r} fill="none" stroke="#fff" strokeOpacity="0.85" strokeWidth="2.4" />
+        ))}
+        <circle cx="28" cy="28" r="5.5" fill="none" stroke={BODY} strokeWidth="3" />
+      </g>
+      <circle cx="90" cy="68" r="62" fill={BODY} />
+      <circle cx="90" cy="68" r="62" fill="url(#mascot-shade)" opacity="0.2" />
+      {/* Headphones: it is listening. */}
+      <path d="M 22 66 A 68 68 0 0 1 158 66" fill="none" stroke={INK} strokeWidth="11" strokeLinecap="round" />
+      <rect x="6" y="48" width="28" height="50" rx="13" fill={INK} />
+      <rect x="146" y="48" width="28" height="50" rx="13" fill={INK} />
+      {blink ? (
+        <>
+          <rect x="59" y="60" width="18" height="5" rx="2.5" fill={INK} />
+          <rect x="103" y="60" width="18" height="5" rx="2.5" fill={INK} />
+        </>
+      ) : (
+        <>
+          <circle cx="68" cy="62" r="8.5" fill={INK} />
+          <circle cx="112" cy="62" r="8.5" fill={INK} />
+          <circle cx="71" cy="59" r="2.6" fill="#fff" />
+          <circle cx="115" cy="59" r="2.6" fill="#fff" />
+        </>
+      )}
+      <ellipse cx="90" cy="93" rx={11 + mouth * 5} ry={3 + mouth * 10} fill={INK} />
+    </svg>
+  </div>
+);
+
+/** Under the clip, while it already plays: the character pops up and says
+ *  whose speech this is, then makes room for the live figures. */
+const Intro: React.FC<{ props: AnalizaProps; seconds: number; top: number }> = ({ props, seconds: total, top }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const t = frame / fps;
+  const copy = COPY[props.language];
+  // The line is timed for 3.2 s; a longer stay stretches the talking.
+  const stretch = Math.max(0.6, (total - 1.4) / (INTRO_SECONDS - 1.4));
+  const at = (base: number) => 0.4 + (base - 0.4) * stretch;
+  const pop = (when: number, damping = 11, stiffness = 190) => spring({ frame: frame - when * fps, fps, config: { damping, stiffness, mass: 0.7 } });
+
+  const lines = copy.introLines.map((line) => line.split(" "));
+  const count = lines.flat().length;
+  const wordAt = (index: number) => at(0.5 + (index / count) * 1.1);
+  const nameAt = at(1.75);
+  const talking = (t >= at(0.5) && t < at(1.65)) || (t >= nameAt && t < nameAt + 0.5 * stretch);
+  const mouth = talking ? 0.25 + 0.75 * Math.abs(Math.sin(t * 15)) : 0.12;
+  const name = props.speaker.toUpperCase();
+  const nameSize = Math.round(Math.min(124, 860 / Math.max(1, name.length)));
+  const namePop = pop(nameAt, 9, 220);
+  const hop = Math.max(0, Math.sin(Math.min(1, Math.max(0, (t - nameAt) / 0.4)) * Math.PI)) * 34;
+  const arrive = pop(0.1, 12, 150);
+  const bubble = pop(0.36, 12, 170);
+  const leave = interpolate(t, [total - 0.32, total], [0, 1], { ...clamp, easing: Easing.in(Easing.cubic) });
+  const blink = t > 0.95 && t < 1.05;
+  if (t >= total) return null;
+
+  let seen = 0;
+  return (
+    <div style={{ position: "absolute", top, left: 0, width: 1080, height: 600, fontFamily: font, opacity: 1 - leave }}>
+      <div style={{ position: "absolute", left: -40, top: 470, width: 480, height: 150, borderRadius: "50%", background: "radial-gradient(closest-side, rgba(139,124,248,0.4), rgba(139,124,248,0))", opacity: Math.max(0, Math.min(1, arrive)) }} />
+
+      <div style={{ position: "absolute", left: 372, top: 36, width: 668, transformOrigin: "0% 40%", transform: `scale(${bubble * (1 - leave * 0.3)})`, opacity: Math.min(1, bubble * 1.4) }}>
+        {/* The tail, pointing at the character. */}
+        <div style={{ position: "absolute", left: -40, top: 96, width: 0, height: 0, borderTop: "30px solid transparent", borderBottom: "30px solid transparent", borderRight: "44px solid white" }} />
+        <div style={{ background: "white", borderRadius: 52, padding: "38px 26px 40px", textAlign: "center", boxShadow: "0 40px 120px -30px rgba(79,70,229,0.9)" }}>
+          {lines.map((line, row) => (
+            <div key={row} style={{ fontSize: 54, fontWeight: 800, letterSpacing: "-0.035em", lineHeight: 1.18, color: INK }}>
+              {line.map((word) => {
+                const index = seen++;
+                const p = pop(wordAt(index), 14, 220);
+                return (
+                  <span key={index} style={{ display: "inline-block", margin: "0 7px", opacity: Math.min(1, p * 1.5), transform: `translateY(${(1 - p) * 22}px)`, color: word === "Eloq" ? "#6d5df6" : INK }}>
+                    {word}
+                  </span>
+                );
+              })}
+            </div>
+          ))}
+          <div style={{ marginTop: 18, height: nameSize * 1.24, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <div style={{ fontSize: nameSize, fontWeight: 900, letterSpacing: "-0.045em", lineHeight: 1, whiteSpace: "nowrap", color: "white", background: "linear-gradient(120deg, #7c6cf9, #4f46e5)", borderRadius: 30, padding: "10px 32px 14px", opacity: Math.min(1, namePop * 2), transform: `scale(${0.4 + 0.6 * namePop}) rotate(${(1 - namePop) * -5}deg)` }}>
+              {name}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <Mascot x={196} y={580 - hop + (1 - arrive) * 900 + leave * 800} scale={1.3 * (1 + Math.sin(t * 3) * 0.008)} mouth={mouth} blink={blink} tilt={Math.sin(t * 2.2) * 1.6} wave={talking ? 0.5 + 0.5 * Math.sin(t * 9) : interpolate(namePop, [0, 1], [0, 0.3])} />
+    </div>
+  );
+};
 
 const Live: React.FC<{ props: AnalizaProps }> = ({ props }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const seconds = frame / fps;
   const t = COPY[props.language];
+  const intro = introSeconds(props);
 
   const spoken = props.words.filter((word) => word.from <= seconds);
   const fillersSoFar = spoken.filter((word, index, all) => word.filler && !(all[index - 1]?.filler && word.from - all[index - 1].to < 0.05));
   const lastFiller = fillersSoFar[fillersSoFar.length - 1];
   const pausesSoFar = props.longPauses.filter((at) => at + 2.2 <= seconds);
   // Pace so far, once there is enough speech for the figure to mean something.
-  const wpm = seconds >= 6 ? Math.round(spoken.length / (seconds / 60)) : null;
+  const wpm = seconds >= 5 ? Math.round(spoken.length / (seconds / 60)) : null;
   const paceColor = wpm === null ? "white" : wpm < 110 || wpm > 165 ? "#fbbf24" : "#34d399";
   const marker = wpm === null ? 0.5 : interpolate(wpm, [70, 220], [0, 1], clamp);
   const bump = (at: number | undefined) => (at === undefined ? 1 : interpolate(seconds - at, [0, 0.12, 0.35], [1, 1.22, 1], clamp));
-  const enter = spring({ frame, fps, config: { damping: 200 } });
+
+  // Silences as they happen: the detector's own when the props carry them,
+  // otherwise the gaps between words.
+  const silences = React.useMemo(
+    () =>
+      props.pauses ??
+      props.words.slice(1).flatMap((word, index) => (word.from - props.words[index].to > 0.35 ? [{ at: props.words[index].to, seconds: word.from - props.words[index].to }] : [])),
+    [props.pauses, props.words],
+  );
+  const heard = silences.filter((pause) => pause.at < seconds).map((pause) => Math.min(pause.seconds, seconds - pause.at));
+  const longest = heard.length ? Math.max(...heard) : 0;
+  const lead = Math.min(seconds, props.words[0]?.from ?? 0);
+  const quiet = lead + heard.reduce((sum, value) => sum + value, 0);
+  const talkShare = seconds >= 2 ? Math.round(((seconds - quiet) / seconds) * 100) : null;
+  const decimal = (value: number) => value.toFixed(1).replace(".", props.language === "en" ? "." : ",");
+
   const clipHeight = props.clipHeight ?? 620;
   const shift = clipHeight - 620;
+  const ROW1 = 1065 + shift;
+  const ROW2 = ROW1 + 245;
+  const STATUS = ROW2 + 162;
+  const CHIPS = STATUS + 56;
+  // The figures come in when the character leaves (at once if there is none).
+  const enter = (index: number) => (intro === 0 ? 1 : spring({ frame: frame - (intro - 0.12 + index * 0.06) * fps, fps, config: { damping: 16, stiffness: 150 } }));
+  const progress = Math.min(1, seconds / props.duration);
 
   return (
-    <AbsoluteFill style={{ opacity: enter }}>
-      <Header props={props} />
+    <AbsoluteFill>
+      {/* One line of branding: the clip is what opens the video. */}
+      <div style={{ position: "absolute", top: 118, left: 44, right: 44, height: 70, display: "flex", alignItems: "center", gap: 18, fontFamily: font }}>
+        <EloqMark size={66} />
+        <div style={{ flex: 1, minWidth: 0, fontSize: 36, fontWeight: 600, color: MUTED, letterSpacing: "-0.02em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          {t.analyzes} <span style={{ color: "white", fontWeight: 800, fontSize: 44 }}>{props.speaker}</span>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 22px", borderRadius: 999, background: "rgba(239,68,68,0.16)", color: "#fca5a5", fontSize: 26, fontWeight: 800, letterSpacing: "0.06em", textTransform: "uppercase" }}>
+          <div style={{ width: 14, height: 14, borderRadius: 7, background: "#ef4444", opacity: 0.45 + 0.55 * Math.abs(Math.sin(frame / 9)) }} />
+          {t.live}
+        </div>
+      </div>
 
-      <div style={{ position: "absolute", top: 330, left: 40, width: 1000, height: clipHeight, borderRadius: 44, overflow: "hidden", background: "#000", boxShadow: "0 40px 120px -40px #4f46e5" }}>
+      <div style={{ position: "absolute", top: 205, left: 40, width: 1000, height: clipHeight, borderRadius: 44, overflow: "hidden", background: "#000", boxShadow: "0 40px 120px -40px #4f46e5" }}>
         <OffthreadVideo src={staticFile(props.clip)} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: props.clipPosition ?? "50% 50%" }} />
       </div>
-      {/* How far into the clip. */}
-      <div style={{ position: "absolute", top: 968 + shift, left: 60, width: 960, height: 8, borderRadius: 4, background: "rgba(255,255,255,0.1)" }}>
-        <div style={{ width: `${Math.min(100, (seconds / props.duration) * 100)}%`, height: "100%", borderRadius: 4, background: VIOLET }} />
-      </div>
 
+      <Voice props={props} seconds={seconds} top={842 + shift} />
       <Captions props={props} seconds={seconds} shift={shift} />
 
-      <Meter left={40} shift={shift} label={t.pace} value={wpm === null ? "–" : String(wpm)} unit={t.perMin} color={paceColor}>
-        <div style={{ position: "absolute", left: 28, right: 28, bottom: 30, height: 10, borderRadius: 5, background: "rgba(255,255,255,0.1)" }}>
+      {intro > 0 && <Intro props={props} seconds={intro} top={ROW1} />}
+
+      <Meter left={40} top={ROW1} enter={enter(0)} label={t.pace} value={wpm === null ? "–" : String(wpm)} unit={t.perMin} color={paceColor}>
+        <div style={{ position: "absolute", left: 26, right: 26, bottom: 24, height: 10, borderRadius: 5, background: "rgba(255,255,255,0.1)" }}>
           {/* The range Eloq treats as ideal: 110–165 words a minute. */}
           <div style={{ position: "absolute", left: `${((110 - 70) / 150) * 100}%`, width: `${((165 - 110) / 150) * 100}%`, top: 0, bottom: 0, borderRadius: 5, background: "rgba(52,211,153,0.45)" }} />
           {wpm !== null && <div style={{ position: "absolute", left: `calc(${marker * 100}% - 9px)`, top: -7, width: 18, height: 24, borderRadius: 9, background: "white" }} />}
         </div>
       </Meter>
-      <Meter left={380} shift={shift} label={t.fillers} value={String(fillersSoFar.length)} unit={lastFiller ? undefined : t.fillersUnit} color={fillersSoFar.length ? PINK : "white"} bump={bump(lastFiller?.from)}>
+      <Meter left={380} top={ROW1} enter={enter(1)} label={t.fillers} value={String(fillersSoFar.length)} unit={lastFiller ? undefined : t.fillersUnit} color={fillersSoFar.length ? PINK : "white"} bump={bump(lastFiller?.from)}>
         {lastFiller && (
-          <div style={{ marginTop: 8, fontSize: 28, fontWeight: 700, color: PINK, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          <div style={{ marginTop: 6, fontSize: 28, fontWeight: 700, color: PINK, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             «{lastFiller.w.replace(/[.,;:!?¿¡]/g, "")}»
           </div>
         )}
       </Meter>
-      <Meter left={720} shift={shift} label={t.silences} value={String(pausesSoFar.length)} unit={t.silencesUnit} color={pausesSoFar.length ? "#fb923c" : "white"} bump={bump(pausesSoFar.length ? pausesSoFar[pausesSoFar.length - 1] + 2.2 : undefined)} />
+      <Meter left={720} top={ROW1} enter={enter(2)} label={t.silences} value={String(pausesSoFar.length)} unit={t.silencesUnit} color={pausesSoFar.length ? "#fb923c" : "white"} bump={bump(pausesSoFar.length ? pausesSoFar[pausesSoFar.length - 1] + 2.2 : undefined)} />
 
-      <div style={{ position: "absolute", top: 1640 + shift, left: 0, right: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 22, fontFamily: font, fontSize: 34, fontWeight: 600, color: MUTED }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 7, height: 50 }}>
-          {Array.from({ length: 7 }, (_, index) => (
-            <div key={index} style={{ width: 8, borderRadius: 4, background: VIOLET, height: 14 + 34 * Math.abs(Math.sin(frame / 5 + index * 1.3)) }} />
-          ))}
+      <SmallMeter left={40} top={ROW2} enter={enter(3)} label={t.wordsSaid} value={String(spoken.length)} color="#38bdf8" />
+      <SmallMeter left={380} top={ROW2} enter={enter(4)} label={t.longestPause} value={decimal(longest)} unit="s" color={longest >= 2.2 ? "#fb923c" : "white"} />
+      <SmallMeter left={720} top={ROW2} enter={enter(5)} label={t.talking} value={talkShare === null ? "–" : String(talkShare)} unit="%" color="#34d399" />
+
+      {/* What the score will be made of, filling up as the speech goes on. */}
+      <div style={{ opacity: enter(6) }}>
+        <div style={{ position: "absolute", top: STATUS, left: 44, right: 44, height: 44, display: "flex", alignItems: "center", gap: 16, fontFamily: font, fontSize: 28, fontWeight: 700, color: MUTED }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, height: 40 }}>
+            {Array.from({ length: 6 }, (_, index) => (
+              <div key={index} style={{ width: 7, borderRadius: 4, background: VIOLET, height: 10 + 28 * Math.abs(Math.sin(frame / 5 + index * 1.3)) }} />
+            ))}
+          </div>
+          <div style={{ flex: 1 }}>{t.listening}</div>
+          <div style={{ color: "white", fontVariantNumeric: "tabular-nums" }}>{Math.round(progress * 100)} %</div>
         </div>
-        {t.listening}
+        {props.result.skills.slice(0, 6).map((skill, index) => {
+          const SIZE = 34;
+          const r = 13;
+          const c = 2 * Math.PI * r;
+          return (
+            <div key={skill.label} style={{ position: "absolute", top: CHIPS + Math.floor(index / 3) * 68, left: 40 + (index % 3) * 340, width: 320, height: 58, borderRadius: 29, background: CARD, display: "flex", alignItems: "center", gap: 12, padding: "0 16px", boxSizing: "border-box", fontFamily: font }}>
+              <svg width={SIZE} height={SIZE} style={{ transform: "rotate(-90deg)", flex: "none" }}>
+                <circle cx={SIZE / 2} cy={SIZE / 2} r={r} fill="none" stroke="#2a2a31" strokeWidth="5" />
+                <circle cx={SIZE / 2} cy={SIZE / 2} r={r} fill="none" stroke={BAR_COLORS[index % BAR_COLORS.length]} strokeWidth="5" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - progress)} />
+              </svg>
+              <div style={{ fontSize: skill.label.length > 16 ? 21 : 25, fontWeight: 700, color: "white", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{skill.label}</div>
+            </div>
+          );
+        })}
       </div>
     </AbsoluteFill>
   );
@@ -353,6 +592,8 @@ export const Analiza: React.FC<AnalizaProps> = (props) => {
       <Backdrop />
       <Sequence durationInFrames={clipFrames + 10}>
         <Live props={props} />
+        {introSeconds(props) > 0 && <Audio src={staticFile("sfx/analiza-intro.wav")} volume={0.5} />}
+        {introSeconds(props) > 0 && props.introVoice && <Audio src={staticFile(props.introVoice)} />}
       </Sequence>
       <Sequence from={clipFrames} durationInFrames={resultFrames + 10}>
         <Result props={props} />

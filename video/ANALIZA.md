@@ -1,9 +1,14 @@
 # "Eloq analiza a…" videos
 
-A clip of someone speaking, with what Eloq measures appearing live
-(captions with filler words marked, pace, filler count, long silences),
-then the result as the app shows it and a call to action. 1080×1920, 30 fps;
+A clip of someone speaking, with what Eloq measures appearing live, then
+the result as the app shows it and a call to action. 1080×1920, 30 fps;
 length = the clip + 9 s.
+
+The video opens straight on the clip — the speech is the hook. Under it, for
+the first 3 seconds, a little character says "Analizando con Eloq el discurso
+de NAME"; then the live figures take its place: pace, filler words, long
+silences, words said, longest pause, share of time speaking, and the six
+skills filling up. The bars under the clip are the voice's real loudness.
 
 Every figure is real: the clip is transcribed on this machine and the
 transcript goes through the app's own analysis engine
@@ -36,6 +41,11 @@ the captions show it and the analysis reads it.
 
 Cheering and applause can be heard as long silences or cut phrases short;
 pick a stretch where the speaker is talking.
+
+Optional props, edited by hand in the JSON: `"intro": false` (no character),
+`"introSeconds"` (how long it stays), `"introVoice": "analiza/voz.mp3"` (a
+recorded voice saying the line — it plays over the speech, so keep it short).
+Its sounds come from `python3.13 scripts/make-analiza-audio.py`.
 
 `props/analiza-ejemplo.json` + `public/analiza/ejemplo.mp4` are a placeholder
 (one of our own voice-overs over a waveform) so the template can be previewed.

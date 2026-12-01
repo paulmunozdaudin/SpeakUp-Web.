@@ -11,7 +11,10 @@
  * Nothing here is made up: every figure is measured from the transcript
  * and the audio of the clip.
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { HeuristicAnalysisProvider } from "@/services/ai/heuristic-provider";
 import { FILLERS } from "@/services/analysis/engine";
 import { es, fr, en } from "@/lib/i18n/translations";
@@ -36,6 +39,28 @@ const DICTS = { es, fr, en };
 function arg(name: string): string | undefined {
   const index = process.argv.indexOf(`--${name}`);
   return index === -1 ? undefined : process.argv[index + 1];
+}
+
+/** How loud the clip's voice is over time: 0–1, twenty values a second,
+ *  measured from its audio with ffmpeg. The video draws it as bars. */
+function voiceLevels(clip: string): number[] | undefined {
+  const file = join(dirname(fileURLToPath(import.meta.url)), "..", "public", clip);
+  if (!clip || !existsSync(file)) return undefined;
+  const RATE = 8000;
+  const WINDOW = RATE / 20;
+  const pcm = execFileSync("ffmpeg", ["-v", "error", "-i", file, "-ac", "1", "-ar", String(RATE), "-f", "s16le", "-"], { maxBuffer: 1 << 28 });
+  const decibels: number[] = [];
+  for (let start = 0; start + WINDOW * 2 <= pcm.length; start += WINDOW * 2) {
+    let sum = 0;
+    for (let i = 0; i < WINDOW; i++) sum += (pcm.readInt16LE(start + i * 2) / 32768) ** 2;
+    decibels.push(10 * Math.log10(sum / WINDOW + 1e-10));
+  }
+  // From the clip's quietest moments up to its loudest, so the bars move
+  // even when there is a crowd or music under the voice.
+  const sorted = [...decibels].sort((a, b) => a - b);
+  const floor = Math.max(sorted[Math.floor(sorted.length * 0.05)], sorted[sorted.length - 1] - 40);
+  const range = Math.max(6, sorted[sorted.length - 1] - floor);
+  return decibels.map((value) => Math.round(Math.min(1, Math.max(0, (value - floor) / range)) * 100) / 100);
 }
 
 const bare = (word: string) => word.toLowerCase().replace(/[^\p{L}\s]/gu, "");
@@ -75,6 +100,7 @@ async function main() {
   });
 
   const fillers = markFillers(input.words, input.language);
+  const levels = voiceLevels(arg("clip") ?? "");
   const longPauses = input.pauses.filter((pause) => pause.seconds >= LONG_PAUSE_SECONDS);
   const ranked = (Object.keys(analysis.metrics) as MetricKey[])
     .map((key) => ({ label: d.metrics[key], score: analysis.metrics[key].score }))
@@ -89,6 +115,8 @@ async function main() {
     ...(arg("clip-position") ? { clipPosition: arg("clip-position") } : {}),
     words: input.words.map((word, index) => ({ ...word, filler: fillers[index] })),
     longPauses: longPauses.map((pause) => pause.at),
+    pauses: input.pauses,
+    ...(levels ? { levels } : {}),
     result: {
       score: Math.round(analysis.overallScore),
       label: d.scoreLabels[scoreLabelKey(analysis.overallScore)],
