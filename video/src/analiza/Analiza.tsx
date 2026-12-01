@@ -598,6 +598,10 @@ export const Analiza: React.FC<AnalizaProps> = (props) => {
       <Sequence from={clipFrames} durationInFrames={resultFrames + 10}>
         <Result props={props} />
       </Sequence>
+      {/* The score counting up and landing, the cards, the bars, the ending. */}
+      <Sequence from={clipFrames}>
+        <Audio src={staticFile("sfx/analiza-result.wav")} volume={0.85} />
+      </Sequence>
       <Sequence from={clipFrames + resultFrames}>
         <Cta props={props} />
       </Sequence>
