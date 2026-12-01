@@ -5,7 +5,9 @@ synth as the promo (make-promo-audio.py):
     python3 scripts/make-nervios-audio.py
 
 Writes public/nervios/music.wav and sfx.wav. The cue times mirror the T
-object in src/nervios/Nervios.tsx.
+object in src/nervios/Nervios.tsx. A narration plays over all this, so the
+sounds that share a moment with it are kept low and the loud ones (the
+trickle, the trombone) sit in its silences.
 """
 import importlib.util
 import os
@@ -18,7 +20,7 @@ synth = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(synth)
 SR = synth.SR
 
-T = dict(nervous=3.2, hands=6.2, voice=7.9, blank=9.6, then=11.6, puddle=12.7, this=14.1, okay=16.3, but=18.8, turn=21.2, practise=23.3, back=25.7, cta=27.8, end=30.8)
+T = dict(nervous=2.85, hands=5.2, voice=6.95, blank=9.1, then=10.8, puddle=12.0, this=13.5, okay=16.8, but=20.1, yes=21.85, turn=22.9, practise=25.1, back=27.3, cta=29.2, end=32.4)
 
 # The beat comes in when the story turns, and leaves on the call to action.
 synth.configure(dict(total=T["end"], reveal=T["turn"], cta=T["cta"], tail=T["back"]))
@@ -139,12 +141,12 @@ for at in (0.5, 0.78):
 
 # A pop each time a line lands.
 for k, at in enumerate((0.25, T["nervous"], T["hands"], T["voice"], T["blank"], T["okay"], T["but"], T["turn"] + 0.1, T["practise"], T["back"] + 0.1)):
-    put(synth.pop(72 + (k % 4) * 2), at, 0.42, pan=(-0.25, 0.25)[k % 2])
+    put(synth.pop(72 + (k % 4) * 2), at, 0.26, pan=(-0.25, 0.25)[k % 2])
 
 # His heart, faster and faster — alone once the music stops.
 at, gap = T["nervous"] + 0.1, 0.86
 while at < T["puddle"] - 0.25:
-    heartbeat(at, 0.75 if at < T["then"] else 1.0)
+    heartbeat(at, 0.5 if at < T["then"] + 0.9 else 1.0)
     gap = max(0.3, gap * (0.93 if at < T["then"] else 0.84))
     at += gap
 
@@ -153,7 +155,7 @@ for k, at in enumerate((T["hands"] + 0.25, T["hands"] + 0.6, T["hands"] + 1.0, T
     put(synth.pop(88 + (3, 0, 5, 2)[k]), at, 0.35, pan=(-0.4, 0.4)[k % 2])
 # Voice: "Bu-bu-buenas…", wobbling.
 for k, note in enumerate((64, 64, 66, 63)):
-    put(blip(note, 0.13 if k < 3 else 0.3, wobble=0.06), T["voice"] + 0.2 + k * 0.2, 0.75, pan=0.1)
+    put(blip(note, 0.13 if k < 3 else 0.3, wobble=0.06), T["voice"] + 1.05 + k * 0.2, 0.75, pan=0.1)
 # Blank: the cards slip and land.
 put(synth.whoosh(0.35, 0.8), T["blank"] + 0.05, 0.35)
 for k, at in enumerate((T["blank"] + 0.78, T["blank"] + 0.9, T["blank"] + 1.0)):
@@ -163,20 +165,21 @@ for k, at in enumerate((T["blank"] + 0.78, T["blank"] + 0.9, T["blank"] + 1.0)):
 put(scratch(), T["then"] - 0.05, 0.75)
 
 # It happens. Then a cricket, someone starts filming, and the trombone.
-put(trickle(2.9), T["puddle"], 0.85)
+# It is over before the narrator says "pasa esto".
+put(trickle(1.85), T["puddle"], 0.85)
 for at in np.arange(T["puddle"] + 0.9, T["okay"] - 0.2, 0.74):
     put(cricket(), at, 0.3, pan=-0.6)
 for k in range(2):
     t = synth.t_axis(0.07)
     put(np.sin(2 * np.pi * 1320 * t) * np.sin(np.pi * t / 0.07) * 0.5, T["puddle"] + 0.95 + k * 0.12, 0.45, pan=0.5)
-at = T["this"] + 0.15
+at = T["this"] + 1.0
 for note, seconds, fall in ((58, 0.36, 0.0), (57, 0.36, 0.0), (56, 0.36, 0.0), (55, 1.0, 0.07)):
     put(trombone(note, seconds, fall), at, 0.85)
     at += seconds + 0.02
 
 # "Pero los nervios… esos sí": the heart again.
-for at in (T["but"] + 0.75, T["but"] + 1.2, T["but"] + 1.6):
-    heartbeat(at, 0.7)
+for at in (T["but"] + 1.1, T["but"] + 1.42):
+    heartbeat(at, 0.75)
 
 # The turn: away from the stage, the beat comes in.
 put(synth.riser(0.6), T["turn"] - 0.6, 0.6)
@@ -184,7 +187,7 @@ put(synth.impact(), T["turn"], 0.75)
 put(synth.whoosh(0.4, 1.2), T["turn"] + 0.3, 0.4)
 # He rehearses out loud…
 for k in range(9):
-    put(blip(60 + (0, 4, 2, 5, 4, 7, 5, 4, 0)[k], 0.1), T["turn"] + 1.0 + k * 0.125, 0.4, pan=-0.3)
+    put(blip(60 + (0, 4, 2, 5, 4, 7, 5, 4, 0)[k], 0.1), T["turn"] + 1.0 + k * 0.125, 0.14, pan=-0.3)
 # …and his score goes up.
 TICKS = 16
 for k in range(TICKS):
@@ -197,12 +200,12 @@ put(synth.whoosh(0.4, 1.2), T["back"] - 0.1, 0.4)
 clapping = applause(T["cta"] - T["back"] + 0.5)
 start = int((T["back"] + 0.2) * SR)
 clapping = clapping[: synth.N - start]
-sfx[start : start + len(clapping)] += clapping * 0.9
+sfx[start : start + len(clapping)] += clapping * 0.5
 
 # The call to action.
 put(synth.riser(0.5), T["cta"] - 0.5, 0.55)
 put(synth.impact(), T["cta"], 0.8)
 put(synth.chime((69, 76, 81, 88)), T["cta"] + 0.25, 0.6)
-put(synth.pop(81), T["cta"] + 1.3, 0.5)
+put(synth.pop(81), T["cta"] + 1.3, 0.3)
 
 synth.write(os.path.join(out, "sfx.wav"), sfx, peak=0.72)

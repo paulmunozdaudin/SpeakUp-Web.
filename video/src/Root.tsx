@@ -91,7 +91,7 @@ export const RemotionRoot: React.FC = () => (
       height={1920}
       fps={NERVIOS_FPS}
       durationInFrames={Math.round(NERVIOS_FPS * NERVIOS_SECONDS)}
-      defaultProps={{ music: true }}
+      defaultProps={{ music: true, voice: true }}
     />
     {/* "Eloq analiza a…": props come from scripts/analyze.ts (--props=file). */}
     <Composition

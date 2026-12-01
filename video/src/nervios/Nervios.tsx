@@ -1,39 +1,59 @@
 import React from "react";
-import { AbsoluteFill, Audio, Easing, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, Easing, interpolate, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { loadFont } from "@remotion/fonts";
 
 /**
  * "Nervios": one character on a stage. He gets nervous speaking in public,
  * then the worst happens (a puddle), then the point — nerves go away by
- * practising — and Eloq. Told in captions, so it works without a voice;
- * `voice` adds a recorded narration on top. Sounds: scripts/make-nervios-audio.py
- * (its cue times mirror T below).
+ * practising — and Eloq. Every line is on screen as a caption and read by
+ * the narration, which comes cut into phrases (scripts/cut-nervios-voice.py)
+ * so each one sits on its scene. Sounds: scripts/make-nervios-audio.py (its
+ * cue times mirror T below).
  */
 export interface NerviosProps {
   music: boolean;
-  /** A narration, as a path under public/ — optional. */
-  voice?: string;
+  /** The narration. Off = captions, music and sounds only. */
+  voice: boolean;
   [key: string]: unknown;
 }
 
 export const NERVIOS_FPS = 30;
 /** When each beat of the story starts, in seconds. */
 export const T = {
-  nervous: 3.2, // "…y te has puesto muy nervioso?"
-  hands: 6.2, // "Te sudan las manos."
-  voice: 7.9, // "Te tiembla la voz."
-  blank: 9.6, // "Te quedas en blanco."
-  then: 11.6, // "Y entonces…" — the music stops
-  puddle: 12.7, // it happens
-  this: 14.1, // "…pasa ESTO."
-  okay: 16.3, // "Vale, igual a ti no te ha pasado exactamente esto."
-  but: 18.8, // "Pero los nervios… esos sí."
-  turn: 21.2, // away from the stage: "Los nervios no se quitan solos."
-  practise: 23.3, // "Se quitan practicando."
-  back: 25.7, // on stage again, calm: "Practica antes con Eloq."
-  cta: 27.8,
-  end: 30.8,
+  nervous: 2.85, // "…y te has puesto muy nervioso?"
+  hands: 5.2, // "Te sudan las manos."
+  voice: 6.95, // "Te tiembla la voz."
+  blank: 9.1, // "Te quedas en blanco."
+  then: 10.8, // "Y entonces…" — the music stops
+  puddle: 12.0, // it happens
+  this: 13.5, // "…pasa ESTO."
+  okay: 16.8, // "Vale, igual a ti no te ha pasado exactamente esto."
+  but: 20.1, // "Pero los nervios…"
+  yes: 21.85, // "…esos sí."
+  turn: 22.9, // away from the stage: "Los nervios no se quitan solos."
+  practise: 25.1, // "Se quitan practicando."
+  back: 27.3, // on stage again, calm: "Practica antes con Eloq."
+  cta: 29.2,
+  end: 32.4,
 };
+/** The narration, phrase by phrase: the file in public/nervios/voz and when
+ *  it starts. Each file has about a tenth of a second of air before the voice. */
+const VOICE: [string, number][] = [
+  ["01", 0.25], // ¿Cuántas veces has ido a hablar en público…
+  ["02", T.nervous], // …y te has puesto muy nervioso?
+  ["03", T.hands], // Te sudan las manos.
+  ["04", T.voice], // Te tiembla la voz.
+  ["05", T.blank], // Te quedas en blanco.
+  ["06", T.then + 0.05], // Y entonces…
+  ["07", T.this], // …pasa esto.
+  ["08", T.okay], // Vale, igual a ti no te ha pasado exactamente esto.
+  ["09", T.but], // Pero los nervios…
+  ["10", T.yes], // …esos sí.
+  ["11", T.turn + 0.1], // Los nervios no se quitan solos.
+  ["12", T.practise + 0.05], // Se quitan practicando.
+  ["13", T.back + 0.1], // Practica antes con Eloq.
+  ["14", T.cta + 0.55], // Que no te pase a ti.
+];
 export const NERVIOS_SECONDS = T.end;
 
 const font = "Inter";
@@ -506,14 +526,15 @@ const FallingCards: React.FC<{ x: number; at: number }> = ({ x, at }) => {
 };
 
 // ── Captions ────────────────────────────────────────────────────────────────
-const Headline: React.FC<{ lines: string[]; at: number; until: number; size?: number; accent?: string }> = ({ lines, at, until, size = 98, accent }) => {
+const Headline: React.FC<{ lines: string[]; at: number; until: number; size?: number; accent?: string; lastAt?: number }> = ({ lines, at, until, size = 98, accent, lastAt }) => {
   const { t, pop, ramp } = useClock();
   if (t < at - 0.05 || t > until + 0.3) return null;
   const out = ramp(until - 0.12, until + 0.2);
   return (
     <div style={{ position: "absolute", top: 262, left: 50, right: 50, textAlign: "center", opacity: 1 - out, transform: `translateY(${-40 * out}px)` }}>
       {lines.map((line, i) => {
-        const p = pop(at + i * 0.13);
+        // The last line can wait for the voice to say it.
+        const p = pop(lastAt !== undefined && i === lines.length - 1 ? lastAt : at + i * 0.13);
         return (
           <div
             key={line}
@@ -656,6 +677,7 @@ const Cta: React.FC = () => {
 // ── The story ───────────────────────────────────────────────────────────────
 export const Nervios: React.FC<NerviosProps> = ({ music, voice }) => {
   const { t, ramp, linear, pop } = useClock();
+  const { fps } = useVideoConfig();
 
   // The two changes of place are hard cuts under a quick flash, so the
   // character is never seen in one place wearing the pose of the other.
@@ -677,11 +699,11 @@ export const Nervios: React.FC<NerviosProps> = ({ music, voice }) => {
             : t < T.but
               ? 0.12
               : t < T.turn
-                ? linear(T.but + 0.5, T.but + 0.9, 0.12, 0.8)
+                ? linear(T.but + 0.6, T.but + 1.0, 0.12, 0.8)
                 : 0;
   const wet = t >= T.turn ? 0 : linear(T.puddle + 0.1, T.puddle + 1.5);
-  const puddle = t >= T.turn ? 0 : interpolate(t, [T.puddle + 0.35, T.puddle + 2.9], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
-  const dripping = t >= T.puddle && t < T.puddle + 2.7 ? linear(T.puddle, T.puddle + 0.2) * (1 - linear(T.puddle + 2.3, T.puddle + 2.7)) : 0;
+  const puddle = t >= T.turn ? 0 : interpolate(t, [T.puddle + 0.35, T.puddle + 2.3], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
+  const dripping = t >= T.puddle && t < T.puddle + 1.9 ? linear(T.puddle, T.puddle + 0.2) * (1 - linear(T.puddle + 1.45, T.puddle + 1.9)) : 0;
   const talkWobble = 0.2 + 0.8 * Math.abs(Math.sin(t * 17));
 
   let pose: Pose;
@@ -701,7 +723,7 @@ export const Nervios: React.FC<NerviosProps> = ({ music, voice }) => {
     const frozen = t >= T.puddle && t < T.okay;
     const lookDown = frozen ? ramp(T.puddle + 0.7, T.puddle + 1.0) * (1 - ramp(T.this + 0.9, T.this + 1.15)) : 0;
     const mouth: Mouth =
-      t < T.nervous ? (t > 0.45 && t < 1.05 ? "talk" : "smile") : t < T.voice ? "wavy" : t < T.blank ? "talk" : t < T.then ? "o" : t < T.puddle ? "flat" : t < T.this ? "o" : t < T.okay ? "wavy" : t < T.but ? "crooked" : "wavy";
+      t < T.nervous ? (t > 0.45 && t < 1.05 ? "talk" : "smile") : t < T.voice + 1.0 ? "wavy" : t < T.blank ? "talk" : t < T.then ? "o" : t < T.puddle ? "flat" : t < T.this ? "o" : t < T.okay ? "wavy" : t < T.but ? "crooked" : "wavy";
     const wave = t >= T.okay + 0.3 && t < T.but ? 118 + Math.sin(t * 9) * 16 : 0;
     pose = {
       x: STAGE_X,
@@ -740,8 +762,8 @@ export const Nervios: React.FC<NerviosProps> = ({ music, voice }) => {
       {!stageHidden && <HandSweat x={STAGE_X} amount={t >= T.hands && t < T.voice + 0.2 ? ramp(T.hands, T.hands + 0.3) * (1 - ramp(T.voice - 0.1, T.voice + 0.2)) : 0} />}
 
       {/* What he manages to say, and what is left in his head. */}
-      {t >= T.voice && t < T.blank && (
-        <Bubble x={822} y={656} scale={pop(T.voice + 0.1) * (1 - ramp(T.blank - 0.2, T.blank))} tail="left">
+      {t >= T.voice + 0.9 && t < T.blank && (
+        <Bubble x={822} y={656} scale={pop(T.voice + 0.95) * (1 - ramp(T.blank - 0.2, T.blank))} tail="left">
           <span style={{ display: "inline-block", transform: `translate(${Math.sin(t * 40) * 3}px, ${Math.cos(t * 33) * 3}px)` }}>Bu-bu-buenas…</span>
         </Bubble>
       )}
@@ -760,9 +782,9 @@ export const Nervios: React.FC<NerviosProps> = ({ music, voice }) => {
       <Headline lines={["Te tiembla", "la voz."]} at={T.voice} until={T.blank - 0.15} size={112} />
       <Headline lines={["Te quedas", "en blanco."]} at={T.blank} until={T.then - 0.15} size={112} />
       <Headline lines={["Y entonces…"]} at={T.then} until={T.puddle + 0.5} size={120} />
-      <Headline lines={["…pasa", "ESTO."]} accent="ESTO." at={T.this} until={T.okay - 0.2} size={150} />
+      <Headline lines={["…pasa", "ESTO."]} accent="ESTO." at={T.this + 0.05} until={T.okay - 0.2} size={150} />
       <Headline lines={["Vale, igual a ti", "no te ha pasado", "exactamente esto."]} at={T.okay} until={T.but - 0.15} size={92} />
-      <Headline lines={["Pero los nervios…", "esos SÍ."]} accent="esos SÍ." at={T.but} until={T.turn - 0.15} size={108} />
+      <Headline lines={["Pero los nervios…", "esos SÍ."]} accent="esos SÍ." at={T.but} lastAt={T.yes + 0.08} until={T.turn - 0.15} size={108} />
       <Headline lines={["Los nervios", "no se quitan solos."]} at={T.turn + 0.1} until={T.practise - 0.15} size={100} />
       <Headline lines={["Se quitan", "PRACTICANDO."]} accent="PRACTICANDO." at={T.practise} until={T.back - 0.15} size={116} />
       <Headline lines={["Practica antes", "con Eloq."]} accent="con Eloq." at={T.back + 0.1} until={T.cta - 0.1} size={116} />
@@ -770,9 +792,14 @@ export const Nervios: React.FC<NerviosProps> = ({ music, voice }) => {
       <AbsoluteFill style={{ background: "white", opacity: flash }} />
       <Cta />
 
-      {music && <Audio src={staticFile("nervios/music.wav")} volume={0.5} />}
-      <Audio src={staticFile("nervios/sfx.wav")} volume={0.8} />
-      {voice && <Audio src={staticFile(voice)} />}
+      {music && <Audio src={staticFile("nervios/music.wav")} volume={voice ? 0.28 : 0.5} />}
+      <Audio src={staticFile("nervios/sfx.wav")} volume={voice ? 0.62 : 0.8} />
+      {voice &&
+        VOICE.map(([file, at]) => (
+          <Sequence key={file} from={Math.round(at * fps)}>
+            <Audio src={staticFile(`nervios/voz/${file}.wav`)} volume={0.92} />
+          </Sequence>
+        ))}
     </AbsoluteFill>
   );
 };
