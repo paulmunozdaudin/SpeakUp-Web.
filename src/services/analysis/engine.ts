@@ -266,6 +266,36 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/** Words that are a filler only when the speaker hesitates on them — "este…"
+ *  or "este," — and an ordinary word otherwise ("este momento"). They count
+ *  only when punctuation or the end of the text follows. */
+export const HESITATION_ONLY: Record<SpeechLanguage, string[]> = {
+  fr: [],
+  es: ["este"],
+  en: [],
+};
+
+/** What must follow a filler for it to count: a word boundary, or for the
+ *  hesitation-only ones, punctuation or the end. */
+function fillerTail(filler: string, language: SpeechLanguage): string {
+  return HESITATION_ONLY[language].includes(filler)
+    ? "(?=\\s*(?:$|[,.;:!?…]))"
+    : "(?=$|[^\\p{L}])";
+}
+
+/** How many times a filler from the lexicon is used in a (lower-cased) text. */
+export function countFiller(
+  normalizedText: string,
+  filler: string,
+  language: SpeechLanguage,
+): number {
+  const pattern = new RegExp(
+    `(?<=^|[^\\p{L}])${escapeRegExp(filler)}${fillerTail(filler, language)}`,
+    "gu",
+  );
+  return (normalizedText.match(pattern) ?? []).length;
+}
+
 /** Counts standalone occurrences of a word/phrase (unicode-aware). */
 export function countPhrase(normalizedText: string, phrase: string): number {
   const pattern = new RegExp(
@@ -328,7 +358,7 @@ export function analyzeTranscript(
 
   // Filler words — count each lexicon entry, keep the top offenders.
   const fillerHits: FillerHit[] = FILLERS[language]
-    .map((word) => ({ word, count: countPhrase(text, word) }))
+    .map((word) => ({ word, count: countFiller(text, word, language) }))
     .filter((hit) => hit.count > 0)
     .sort((a, b) => b.count - a.count);
   const fillerTotal = fillerHits.reduce((sum, hit) => sum + hit.count, 0);
@@ -395,7 +425,7 @@ export function cleanTranscript(
     // Fillers are usually set off by commas ("um,", ", like,"): strip the
     // surrounding comma too, or removal just leaves an orphaned ",,".
     const pattern = new RegExp(
-      `,?\\s*(?<=^|[^\\p{L}])${escapeRegExp(filler)}(?=$|[^\\p{L}])\\s*,?`,
+      `,?\\s*(?<=^|[^\\p{L}])${escapeRegExp(filler)}${fillerTail(filler, language)}\\s*,?`,
       "giu",
     );
     result = result.replace(pattern, " ");

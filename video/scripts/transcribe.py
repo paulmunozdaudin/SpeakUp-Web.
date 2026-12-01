@@ -11,6 +11,8 @@ once into video/.models/:
 
   curl -L -o .models/silero_vad.onnx https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx
   curl -L https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-small.tar.bz2 | tar xj -C .models
+  # optional, 560 MB, much more accurate on noisy clips:
+  curl -L https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-turbo.tar.bz2 | tar xj -C .models
 
 Word times come from Whisper's token timestamps when the model has them;
 otherwise each phrase is listened to in growing pieces to see when each
@@ -18,6 +20,7 @@ word has been said (to about a third of a second). Phrase times and
 silences are measured.
 """
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -27,7 +30,11 @@ import sherpa_onnx
 
 RATE = 16000
 MODELS = Path(__file__).resolve().parent.parent / ".models"
-WHISPER = MODELS / "sherpa-onnx-whisper-small"
+# The bigger "turbo" model when it has been downloaded (it copes far better
+# with crowd noise and two people talking), otherwise "small". ELOQ_WHISPER
+# forces one.
+SIZE = os.environ.get("ELOQ_WHISPER") or ("turbo" if (MODELS / "sherpa-onnx-whisper-turbo").exists() else "small")
+WHISPER = MODELS / f"sherpa-onnx-whisper-{SIZE}"
 
 
 def load_audio(path: str) -> np.ndarray:
@@ -106,9 +113,9 @@ def main() -> None:
     src, language, dest = sys.argv[1], sys.argv[2], sys.argv[3]
     samples = load_audio(src)
     recognizer = sherpa_onnx.OfflineRecognizer.from_whisper(
-        encoder=str(WHISPER / "small-encoder.int8.onnx"),
-        decoder=str(WHISPER / "small-decoder.int8.onnx"),
-        tokens=str(WHISPER / "small-tokens.txt"),
+        encoder=str(WHISPER / f"{SIZE}-encoder.int8.onnx"),
+        decoder=str(WHISPER / f"{SIZE}-decoder.int8.onnx"),
+        tokens=str(WHISPER / f"{SIZE}-tokens.txt"),
         language=language,
         task="transcribe",
         num_threads=4,

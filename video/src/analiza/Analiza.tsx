@@ -41,6 +41,9 @@ export interface AnalizaProps {
   /** Which part of the clip stays in view when it is cropped to the frame
    *  (CSS object-position), e.g. "50% 15%" to keep a face near the top. */
   clipPosition?: string;
+  /** What the clip is — it changes the wording ("el discurso de…" or "la
+   *  entrevista de…"). A speech unless said otherwise. */
+  piece?: "speech" | "interview";
   /** The little character that pops up under the clip while it is already
    *  playing, to say whose speech is being analysed. On unless set to false. */
   intro?: boolean;
@@ -97,30 +100,30 @@ const BAR_COLORS = ["#38bdf8", "#fbbf24", "#fb923c", "#34d399", "#8b7cf8", "#f47
 const COPY = {
   es: {
     analyzes: "Eloq analiza a",
-    introLines: ["Analizando con Eloq", "el discurso de"],
+    introLines: { speech: ["Analizando con Eloq", "el discurso de"], interview: ["Analizando con Eloq", "la entrevista de"] },
     live: "Analizando", wordsSaid: "Palabras", longestPause: "Pausa más larga", talking: "Tiempo hablando",
     pace: "Ritmo", perMin: "palabras/min", fillers: "Muletillas", fillersUnit: "detectadas", silences: "Silencios", silencesUnit: "de más de 2 s",
-    listening: "Analizando el discurso", outOf: "de 100", best: "Su punto fuerte", worst: "A mejorar",
+    listening: { speech: "Analizando el discurso", interview: "Analizando la entrevista" }, outOf: "de 100", best: "Su punto fuerte", worst: "A mejorar",
     skills: "Sus habilidades", summary: (wpm: number, f: number) => `${wpm} palabras/min · ${f} ${f === 1 ? "muletilla" : "muletillas"}`,
     ctaTitle: "¿Y tú cómo hablas?", ctaLine: "Analízate gratis con Eloq",
     paceWord: { slow: "Lento", ideal: "Ideal", fast: "Rápido" },
   },
   fr: {
     analyzes: "Eloq analyse",
-    introLines: ["On analyse avec Eloq", "le discours de"],
+    introLines: { speech: ["On analyse avec Eloq", "le discours de"], interview: ["On analyse avec Eloq", "l'interview de"] },
     live: "Analyse en cours", wordsSaid: "Mots", longestPause: "Plus longue pause", talking: "Temps de parole",
     pace: "Rythme", perMin: "mots/min", fillers: "Tics", fillersUnit: "détectés", silences: "Silences", silencesUnit: "de plus de 2 s",
-    listening: "Analyse du discours", outOf: "sur 100", best: "Son point fort", worst: "À améliorer",
+    listening: { speech: "Analyse du discours", interview: "Analyse de l'interview" }, outOf: "sur 100", best: "Son point fort", worst: "À améliorer",
     skills: "Ses compétences", summary: (wpm: number, f: number) => `${wpm} mots/min · ${f} ${f === 1 ? "tic de langage" : "tics de langage"}`,
     ctaTitle: "Et toi, tu parles comment ?", ctaLine: "Analyse-toi gratuitement avec Eloq",
     paceWord: { slow: "Lent", ideal: "Idéal", fast: "Rapide" },
   },
   en: {
     analyzes: "Eloq analyses",
-    introLines: ["Analysing with Eloq", "the speech by"],
+    introLines: { speech: ["Analysing with Eloq", "the speech by"], interview: ["Analysing with Eloq", "the interview with"] },
     live: "Analysing", wordsSaid: "Words", longestPause: "Longest pause", talking: "Time speaking",
     pace: "Pace", perMin: "words/min", fillers: "Fillers", fillersUnit: "detected", silences: "Silences", silencesUnit: "over 2 s",
-    listening: "Analysing the speech", outOf: "out of 100", best: "Strength", worst: "To improve",
+    listening: { speech: "Analysing the speech", interview: "Analysing the interview" }, outOf: "out of 100", best: "Strength", worst: "To improve",
     skills: "Skills", summary: (wpm: number, f: number) => `${wpm} words/min · ${f} filler ${f === 1 ? "word" : "words"}`,
     ctaTitle: "How do you speak?", ctaLine: "Analyse yourself free with Eloq",
     paceWord: { slow: "Slow", ideal: "Ideal", fast: "Fast" },
@@ -330,7 +333,7 @@ const Intro: React.FC<{ props: AnalizaProps; seconds: number; top: number }> = (
   const at = (base: number) => 0.4 + (base - 0.4) * stretch;
   const pop = (when: number, damping = 11, stiffness = 190) => spring({ frame: frame - when * fps, fps, config: { damping, stiffness, mass: 0.7 } });
 
-  const lines = copy.introLines.map((line) => line.split(" "));
+  const lines = copy.introLines[props.piece ?? "speech"].map((line) => line.split(" "));
   const count = lines.flat().length;
   const wordAt = (index: number) => at(0.5 + (index / count) * 1.1);
   const nameAt = at(1.75);
@@ -474,7 +477,7 @@ const Live: React.FC<{ props: AnalizaProps }> = ({ props }) => {
               <div key={index} style={{ width: 7, borderRadius: 4, background: VIOLET, height: 10 + 28 * Math.abs(Math.sin(frame / 5 + index * 1.3)) }} />
             ))}
           </div>
-          <div style={{ flex: 1 }}>{t.listening}</div>
+          <div style={{ flex: 1 }}>{t.listening[props.piece ?? "speech"]}</div>
           <div style={{ color: "white", fontVariantNumeric: "tabular-nums" }}>{Math.round(progress * 100)} %</div>
         </div>
         {props.result.skills.slice(0, 6).map((skill, index) => {
