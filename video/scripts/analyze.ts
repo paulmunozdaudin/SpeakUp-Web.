@@ -7,6 +7,7 @@
  *     --clip analiza/<file>.mp4 --speaker "Nombre" [--title "…"] \
  *     [--clip-height 700 --clip-position "50% 15%"]   (square or vertical clips)
  *     [--piece interview]   (says "la entrevista de…" instead of "el discurso de…")
+ *     [--ui es]   (labels in Spanish for a clip in another language)
  *
  * Run it from the repository root (it imports the app's code through "@/").
  * Nothing here is made up: every figure is measured from the transcript
@@ -17,7 +18,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { HeuristicAnalysisProvider } from "@/services/ai/heuristic-provider";
-import { FILLERS, HESITATION_ONLY } from "@/services/analysis/engine";
+import { FILLERS, HESITATION_ONLY, NOT_AFTER } from "@/services/analysis/engine";
 import { es, fr, en } from "@/lib/i18n/translations";
 import { scoreLabelKey } from "@/utils/score";
 import type { MetricKey, SpeechLanguage } from "@/types";
@@ -76,6 +77,8 @@ function markFillers(words: Word[], language: SpeechLanguage): boolean[] {
     const parts = phrase.split(" ");
     for (let i = 0; i + parts.length <= flat.length; i++) {
       if (marked.slice(i, i + parts.length).some(Boolean)) continue;
+      // "well" is not a filler in "as well", as in the engine.
+      if (i > 0 && NOT_AFTER[language][phrase]?.includes(flat[i - 1])) continue;
       // "este" is a filler only when hesitated on ("este…"), as in the engine.
       if (HESITATION_ONLY[language].includes(phrase) && !/[,.;:!?…]$/.test(words[i].w) && i + 1 < words.length) continue;
       if (parts.every((part, offset) => flat[i + offset] === part)) {
@@ -89,7 +92,9 @@ function markFillers(words: Word[], language: SpeechLanguage): boolean[] {
 async function main() {
   const [source, dest] = process.argv.slice(2);
   const input = JSON.parse(readFileSync(source, "utf8")) as Transcript;
-  const d = DICTS[input.language];
+  // The labels follow the video's language, which --ui can set apart from the clip's.
+  const ui = (arg("ui") as SpeechLanguage | undefined) ?? input.language;
+  const d = DICTS[ui];
 
   const analysis = await new HeuristicAnalysisProvider().analyze({
     transcript: input.transcript,
@@ -113,6 +118,7 @@ async function main() {
     clip: arg("clip") ?? "",
     speaker: arg("speaker") ?? "",
     language: input.language,
+    ...(arg("ui") ? { ui } : {}),
     duration: input.duration,
     ...(arg("piece") ? { piece: arg("piece") } : {}),
     ...(arg("clip-height") ? { clipHeight: Number(arg("clip-height")) } : {}),

@@ -33,6 +33,10 @@ export interface AnalizaProps {
   clip: string;
   speaker: string;
   language: "es" | "fr" | "en";
+  /** The language of the video's own words (labels, the character's line),
+   *  when it is not the language of the clip — a speech in English shown to
+   *  a Spanish audience. */
+  ui?: "es" | "fr" | "en";
   /** Seconds of the clip. */
   duration: number;
   /** Height of the clip's frame (it is 1000 wide). 620 suits 16:9 footage;
@@ -148,7 +152,7 @@ const Backdrop: React.FC = () => (
 );
 
 const Header: React.FC<{ props: AnalizaProps; compact?: boolean }> = ({ props, compact }) => {
-  const t = COPY[props.language];
+  const t = COPY[props.ui ?? props.language];
   return (
     <div style={{ position: "absolute", top: compact ? 96 : 104, left: 40, right: 40, display: "flex", alignItems: "center", justifyContent: "center", gap: 26, fontFamily: font }}>
       <EloqMark size={compact ? 84 : 108} />
@@ -327,7 +331,7 @@ const Intro: React.FC<{ props: AnalizaProps; seconds: number; top: number }> = (
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / fps;
-  const copy = COPY[props.language];
+  const copy = COPY[props.ui ?? props.language];
   // The line is timed for 3.2 s; a longer stay stretches the talking.
   const stretch = Math.max(0.6, (total - 1.4) / (INTRO_SECONDS - 1.4));
   const at = (base: number) => 0.4 + (base - 0.4) * stretch;
@@ -388,7 +392,7 @@ const Live: React.FC<{ props: AnalizaProps }> = ({ props }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const seconds = frame / fps;
-  const t = COPY[props.language];
+  const t = COPY[props.ui ?? props.language];
   const intro = introSeconds(props);
 
   const spoken = props.words.filter((word) => word.from <= seconds);
@@ -414,7 +418,7 @@ const Live: React.FC<{ props: AnalizaProps }> = ({ props }) => {
   const lead = Math.min(seconds, props.words[0]?.from ?? 0);
   const quiet = lead + heard.reduce((sum, value) => sum + value, 0);
   const talkShare = seconds >= 2 ? Math.round(((seconds - quiet) / seconds) * 100) : null;
-  const decimal = (value: number) => value.toFixed(1).replace(".", props.language === "en" ? "." : ",");
+  const decimal = (value: number) => value.toFixed(1).replace(".", (props.ui ?? props.language) === "en" ? "." : ",");
 
   const clipHeight = props.clipHeight ?? 620;
   const shift = clipHeight - 620;
@@ -502,7 +506,7 @@ const Live: React.FC<{ props: AnalizaProps }> = ({ props }) => {
 const Result: React.FC<{ props: AnalizaProps }> = ({ props }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const t = COPY[props.language];
+  const t = COPY[props.ui ?? props.language];
   const r = props.result;
   const color = scoreColor(r.score);
   const fade = interpolate(frame, [0, 10], [0, 1], clamp);
@@ -569,7 +573,7 @@ const Result: React.FC<{ props: AnalizaProps }> = ({ props }) => {
 const Cta: React.FC<{ props: AnalizaProps }> = ({ props }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const t = COPY[props.language];
+  const t = COPY[props.ui ?? props.language];
   const p = spring({ frame, fps, config: { damping: 16, stiffness: 150 } });
   return (
     <AbsoluteFill style={{ opacity: interpolate(frame, [0, 8], [0, 1], clamp) }}>
