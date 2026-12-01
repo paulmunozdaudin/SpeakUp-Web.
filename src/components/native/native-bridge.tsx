@@ -30,7 +30,15 @@ export function NativeBridge() {
     const root = document.documentElement;
     if (!isNativeApp() || root.classList.contains("intro-done")) return;
     const MIN_VISIBLE_MS = 2600;
-    const wait = Math.max(0, MIN_VISIBLE_MS - performance.now());
+    // Counted from when it started, which may be on the page the app
+    // launched on (see nativeInitScript).
+    let startedAt = Date.now() - performance.now();
+    try {
+      startedAt = Number(sessionStorage.getItem("eloq-intro-t0")) || startedAt;
+    } catch {
+      // No session storage: this page's own clock is close enough.
+    }
+    const wait = Math.max(0, MIN_VISIBLE_MS - (Date.now() - startedAt));
     let done: number | undefined;
     const leave = window.setTimeout(() => {
       root.classList.add("intro-leaving");

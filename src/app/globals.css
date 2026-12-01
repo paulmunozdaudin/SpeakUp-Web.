@@ -207,7 +207,7 @@ html.native-app,
   background: #09090b;
   transition: opacity 0.55s cubic-bezier(0.4, 0, 0.2, 1), transform 0.55s cubic-bezier(0.4, 0, 0.2, 1);
   /* Safety net: never stays up if the script that removes it fails. */
-  animation: intro-out 0.5s ease 6s forwards;
+  animation: intro-out 0.5s ease calc(6s - var(--intro-elapsed, 0s)) forwards;
 }
 .native-app.intro-leaving #app-intro {
   opacity: 0;
@@ -220,6 +220,10 @@ html.native-app,
 }
 /* Everything is slow and eased: the logo is already there (it continues
    the native launch screen) and simply comes alive. */
+/* --intro-elapsed (set by the head script) is how long the loading screen
+   had already been playing on the page the app launched on, before it
+   moved to this one: every animation starts that far in, so the change of
+   page is not seen. */
 #app-intro .intro-ring,
 #app-intro .intro-core {
   transform-box: fill-box;
@@ -229,16 +233,16 @@ html.native-app,
   animation: intro-breathe 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 #app-intro .intro-ring-1 {
-  animation-delay: 0.1s;
+  animation-delay: calc(0.1s - var(--intro-elapsed, 0s));
 }
 #app-intro .intro-ring-2 {
-  animation-delay: 0.26s;
+  animation-delay: calc(0.26s - var(--intro-elapsed, 0s));
 }
 #app-intro .intro-ring-3 {
-  animation-delay: 0.42s;
+  animation-delay: calc(0.42s - var(--intro-elapsed, 0s));
 }
 #app-intro .intro-core {
-  animation: intro-core 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  animation: intro-core 2.4s cubic-bezier(0.45, 0, 0.55, 1) calc(0s - var(--intro-elapsed, 0s)) infinite;
 }
 #app-intro .intro-glow,
 #app-intro .intro-ripple {
@@ -254,7 +258,7 @@ html.native-app,
   margin: -260px 0 0 -260px;
   background: radial-gradient(circle, rgba(124, 108, 249, 0.34) 0%, rgba(79, 70, 229, 0.14) 38%, rgba(79, 70, 229, 0) 68%);
   opacity: 0;
-  animation: intro-glow 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+  animation: intro-glow 1.6s cubic-bezier(0.22, 1, 0.36, 1) calc(0.15s - var(--intro-elapsed, 0s)) forwards;
 }
 #app-intro .intro-ripple {
   width: 124px;
@@ -262,10 +266,10 @@ html.native-app,
   margin: -62px 0 0 -62px;
   border: 1px solid rgba(196, 181, 253, 0.55);
   opacity: 0;
-  animation: intro-ripple 2.6s cubic-bezier(0.22, 1, 0.36, 1) 0.5s infinite;
+  animation: intro-ripple 2.6s cubic-bezier(0.22, 1, 0.36, 1) calc(0.5s - var(--intro-elapsed, 0s)) infinite;
 }
 #app-intro .intro-ripple-2 {
-  animation-delay: 1.8s;
+  animation-delay: calc(1.8s - var(--intro-elapsed, 0s));
 }
 #app-intro .intro-rule {
   position: absolute;
@@ -276,7 +280,7 @@ html.native-app,
   margin-left: -22px;
   background: linear-gradient(90deg, rgba(169, 150, 251, 0), rgba(169, 150, 251, 0.9), rgba(169, 150, 251, 0));
   transform: scaleX(0);
-  animation: intro-rule 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.55s forwards;
+  animation: intro-rule 0.9s cubic-bezier(0.22, 1, 0.36, 1) calc(0.55s - var(--intro-elapsed, 0s)) forwards;
 }
 #app-intro .intro-tagline {
   position: absolute;
@@ -288,7 +292,7 @@ html.native-app,
   font-weight: 500;
   color: rgba(255, 255, 255, 0.86);
   opacity: 0;
-  animation: intro-tagline 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.75s forwards;
+  animation: intro-tagline 1.1s cubic-bezier(0.22, 1, 0.36, 1) calc(0.75s - var(--intro-elapsed, 0s)) forwards;
 }
 #app-intro .intro-tagline span {
   display: none;

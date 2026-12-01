@@ -23,5 +23,9 @@
       <p>Eloq necesita internet para analizar cómo hablas.</p>
       <button onclick="location.href='https://eloq-oral.com'">Reintentar</button>
     </main>
+    <script>
+      // The launch image is still up (see capacitor.config.ts): take it down.
+      try { window.Capacitor.nativePromise("SplashScreen", "hide", {}).catch(function () {}); } catch (e) {}
+    </script>
   </body>
 </html>

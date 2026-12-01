@@ -24,6 +24,17 @@ const config: CapacitorConfig = {
     allowsLinkPreview: false,
   },
   plugins: {
+    // The launch image (the logo) stays on screen while the site downloads,
+    // and the site hides it the moment its loading screen is painted
+    // (nativeInitScript) — otherwise there is a blank web view in between.
+    // The duration is only the limit if the site never answers.
+    SplashScreen: {
+      launchAutoHide: true,
+      launchShowDuration: 5000,
+      launchFadeOutDuration: 250,
+      backgroundColor: "#09090b",
+      showSpinner: false,
+    },
     LocalNotifications: {
       iconColor: "#6366f1",
     },

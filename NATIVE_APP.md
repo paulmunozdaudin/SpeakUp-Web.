@@ -19,7 +19,9 @@ The site detects the shell before first paint (`nativeInitScript` in
   demand, and recording takes the whole screen (the tab bar hides, see
   `useImmersive`). Shared pieces live in `src/components/app/`.
 - A loading screen (`AppIntro`: the logo breathing over the tagline) plays
-  once per launch. The first launch ever goes to `/welcome`: three questions,
+  once per launch. It takes over from the native launch image, which the
+  SplashScreen plugin keeps up until the site has painted it, and it
+  carries on across the launch redirect (`/` → `/home`) without restarting. The first launch ever goes to `/welcome`: three questions,
   optional account creation and a plan summary. The answers live on the
   device (`src/lib/onboarding.ts`), travel with the sign-up, personalise the
   home screen and can be edited from the profile.
@@ -65,7 +67,7 @@ Three auto-renewable subscriptions, defined in `src/lib/plans.ts`:
 | Plan | Product ID | Price |
 |---|---|---|
 | Weekly | `com.eloqoral.app.premium.weekly` | 5,99 € |
-| Monthly | `com.eloqoral.app.premium.monthly` | 7,99 € |
+| Monthly | `com.eloqoral.app.premium.monthly` | 12,99 € |
 | Yearly | `com.eloqoral.app.premium.yearly` | 59,99 € |
 
 The app asks StoreKit for those three ids (`@capgo/native-purchases`), shows

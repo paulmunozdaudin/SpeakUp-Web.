@@ -44,15 +44,59 @@ export const nativeInitScript = `
         }).observe(root, { attributes: true, attributeFilter: ["class"] });
       } catch (e) {}
       // Loading screen: once per app launch (sessionStorage lives as long
-      // as the app's web view does). The launch URL "/" only redirects
-      // (below), so it must not count as the one showing — the loading
-      // screen just covers it and plays on the page it lands on.
+      // as the app's web view does). The app launches on "/", which only
+      // redirects (below): the loading screen starts playing there, and
+      // the page it lands on carries on from the same point instead of
+      // starting over — "eloq-intro-t0" is when it was first on screen,
+      // --intro-elapsed how far in the new page must pick it up (see
+      // globals.css).
       var redirecting = location.pathname === "/";
       try {
-        if (!redirecting) {
-          if (sessionStorage.getItem("eloq-intro")) root.classList.add("intro-done");
-          else sessionStorage.setItem("eloq-intro", "1");
+        if (!redirecting && sessionStorage.getItem("eloq-intro")) {
+          root.classList.add("intro-done");
+        } else {
+          var now = Date.now();
+          var elapsed = now - (Number(sessionStorage.getItem("eloq-intro-t0")) || now);
+          if (elapsed > 0 && elapsed < 5000) {
+            root.style.setProperty("--intro-elapsed", elapsed / 1000 + "s");
+          } else {
+            // Not started yet (or left over from long ago): it begins
+            // when it is first painted, below.
+            sessionStorage.removeItem("eloq-intro-t0");
+          }
+          if (!redirecting) sessionStorage.setItem("eloq-intro", "1");
         }
+      } catch (e) {}
+      // The native splash (the launch image, kept up by the SplashScreen
+      // plugin while the site downloads) hands over as soon as this page's
+      // styles are in and the loading screen is painted — so there is
+      // never an empty screen in between. Older builds of the app have no
+      // such plugin; then there is nothing to hide.
+      try {
+        var hideSplash = function () {
+          try {
+            var has = (c.PluginHeaders || []).some(function (p) { return p.name === "SplashScreen"; });
+            if (has && c.nativePromise) {
+              var done = c.nativePromise("SplashScreen", "hide", { fadeOutDuration: 250 });
+              if (done && done.catch) done.catch(function () {});
+            }
+          } catch (e) {}
+        };
+        var tries = 0;
+        var whenPainted = function () {
+          var intro = document.getElementById("app-intro");
+          var styled = intro && getComputedStyle(intro).position === "fixed";
+          if (styled) {
+            // The loading screen starts counting from the first time it is
+            // actually on screen — on whichever page that happens.
+            try {
+              if (!sessionStorage.getItem("eloq-intro-t0")) sessionStorage.setItem("eloq-intro-t0", String(Date.now()));
+            } catch (e) {}
+          }
+          if (styled || root.classList.contains("intro-done") || ++tries > 300) requestAnimationFrame(hideSplash);
+          else requestAnimationFrame(whenPainted);
+        };
+        requestAnimationFrame(whenPainted);
       } catch (e) {}
       // The loading screen shows the tagline in the user's language.
       var lang = "en";

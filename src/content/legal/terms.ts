@@ -48,7 +48,7 @@ export const termsContent: LegalContent = {
       {
         heading: "6. Planes y pagos",
         paragraphs: [
-          "Eloq AI ofrece un plan gratuito y un plan de pago, Eloq Premium, con tres periodos de facturación: semanal (5,99 €), mensual (7,99 €) y anual (59,99 €). El plan gratuito incluye los retos diarios y hasta 3 prácticas completas por semana; Premium incluye prácticas ilimitadas. El precio que se aplica es el que se muestra en el momento de la contratación.",
+          "Eloq AI ofrece un plan gratuito y un plan de pago, Eloq Premium, con tres periodos de facturación: semanal (5,99 €), mensual (12,99 €) y anual (59,99 €). El plan gratuito incluye los retos diarios y hasta 3 prácticas completas por semana; Premium incluye prácticas ilimitadas. El precio que se aplica es el que se muestra en el momento de la contratación.",
           "La suscripción se renueva automáticamente al final de cada periodo (semana, mes o año) por el mismo importe hasta que la canceles. Si cancelas, conservas el acceso Premium hasta el final del periodo ya pagado.",
           "En la web, los pagos se procesan a través de Lemon Squeezy; nosotros no almacenamos los datos completos de tu tarjeta, y puedes cancelar en cualquier momento desde tu perfil (portal de facturación).",
           "En la app de iOS, la compra se hace con tu cuenta de Apple: el cobro se carga a tu Apple ID al confirmar la compra y la suscripción se renueva salvo que la canceles al menos 24 horas antes del final del periodo. Se gestiona y se cancela desde los ajustes de tu cuenta de Apple (Ajustes → tu nombre → Suscripciones). Una suscripción comprada en la app queda asociada a tu Apple ID y se puede recuperar con «Restaurar compras».",
@@ -145,7 +145,7 @@ export const termsContent: LegalContent = {
       {
         heading: "6. Formules et paiement",
         paragraphs: [
-          "Eloq AI propose une formule gratuite et une formule payante, Eloq Premium, avec trois périodes de facturation : hebdomadaire (5,99 €), mensuelle (7,99 €) et annuelle (59,99 €). La formule gratuite inclut les défis quotidiens et jusqu'à 3 entraînements complets par semaine ; Premium inclut des entraînements illimités. Le prix appliqué est celui affiché au moment de la souscription.",
+          "Eloq AI propose une formule gratuite et une formule payante, Eloq Premium, avec trois périodes de facturation : hebdomadaire (5,99 €), mensuelle (12,99 €) et annuelle (59,99 €). La formule gratuite inclut les défis quotidiens et jusqu'à 3 entraînements complets par semaine ; Premium inclut des entraînements illimités. Le prix appliqué est celui affiché au moment de la souscription.",
           "L'abonnement se renouvelle automatiquement à la fin de chaque période (semaine, mois ou année) pour le même montant jusqu'à ce que tu l'annules. Si tu annules, tu conserves l'accès Premium jusqu'à la fin de la période déjà payée.",
           "Sur le site, les paiements sont traités via Lemon Squeezy ; nous ne stockons jamais les données complètes de ta carte, et tu peux annuler à tout moment depuis ton profil (portail de facturation).",
           "Dans l'app iOS, l'achat se fait avec ton compte Apple : le paiement est débité de ton identifiant Apple à la confirmation de l'achat et l'abonnement se renouvelle sauf annulation au moins 24 heures avant la fin de la période. Il se gère et s'annule dans les réglages de ton compte Apple (Réglages → ton nom → Abonnements). Un abonnement acheté dans l'app est lié à ton identifiant Apple et peut être récupéré avec « Restaurer les achats ».",
@@ -242,7 +242,7 @@ export const termsContent: LegalContent = {
       {
         heading: "6. Plans and payment",
         paragraphs: [
-          "Eloq AI offers a free plan and a paid plan, Eloq Premium, with three billing periods: weekly (€5.99), monthly (€7.99) and yearly (€59.99). The free plan includes the daily challenges and up to 3 full practices per week; Premium includes unlimited practices. The price that applies is the one shown when you subscribe.",
+          "Eloq AI offers a free plan and a paid plan, Eloq Premium, with three billing periods: weekly (€5.99), monthly (€12.99) and yearly (€59.99). The free plan includes the daily challenges and up to 3 full practices per week; Premium includes unlimited practices. The price that applies is the one shown when you subscribe.",
           "The subscription renews automatically at the end of each period (week, month or year) for the same amount until you cancel. If you cancel, you keep Premium access until the end of the period already paid for.",
           "On the website, payments are processed through Lemon Squeezy; we never store your full card details, and you can cancel at any time from your profile (billing portal).",
           "In the iOS app, the purchase is made with your Apple account: payment is charged to your Apple ID when you confirm the purchase, and the subscription renews unless it is cancelled at least 24 hours before the end of the period. You manage and cancel it in your Apple account settings (Settings → your name → Subscriptions). A subscription bought in the app is tied to your Apple ID and can be recovered with “Restore purchases”.",

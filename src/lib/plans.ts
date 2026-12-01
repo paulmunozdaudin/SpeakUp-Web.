@@ -19,7 +19,7 @@ export interface Plan {
 
 export const PLANS: Record<PlanId, Plan> = {
   weekly: { price: 5.99, periodsPerYear: 52, appleProductId: "com.eloqoral.app.premium.weekly" },
-  monthly: { price: 7.99, periodsPerYear: 12, appleProductId: "com.eloqoral.app.premium.monthly" },
+  monthly: { price: 12.99, periodsPerYear: 12, appleProductId: "com.eloqoral.app.premium.monthly" },
   yearly: { price: 59.99, periodsPerYear: 1, appleProductId: "com.eloqoral.app.premium.yearly" },
 };
 
