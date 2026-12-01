@@ -1,0 +1,133 @@
+#!/usr/bin/env python3.13
+"""
+Transcribes a clip on this machine (no API): what is said, when each phrase
+starts and ends, and where the silences are.
+
+  python3.13 scripts/transcribe.py <clip.mp4|wav|mp3> <es|en|fr> <out.json>
+
+Whisper (small, multilingual) through sherpa-onnx, with Silero VAD cutting
+the audio into phrases. The models are not in the repository; fetch them
+once into video/.models/:
+
+  curl -L -o .models/silero_vad.onnx https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx
+  curl -L https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-small.tar.bz2 | tar xj -C .models
+
+Word times come from Whisper's own token timestamps (spread by word length
+when it gives none); the phrase times and the silences are measured.
+"""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import sherpa_onnx
+
+RATE = 16000
+MODELS = Path(__file__).resolve().parent.parent / ".models"
+WHISPER = MODELS / "sherpa-onnx-whisper-small"
+
+
+def load_audio(path: str) -> np.ndarray:
+    raw = subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", path, "-ac", "1", "-ar", str(RATE), "-f", "f32le", "-"],
+        check=True,
+        capture_output=True,
+    ).stdout
+    return np.frombuffer(raw, dtype=np.float32)
+
+
+def speech_segments(samples: np.ndarray) -> list[tuple[int, np.ndarray]]:
+    config = sherpa_onnx.VadModelConfig()
+    config.silero_vad.model = str(MODELS / "silero_vad.onnx")
+    config.silero_vad.min_silence_duration = 0.25
+    config.silero_vad.min_speech_duration = 0.2
+    config.silero_vad.max_speech_duration = 10
+    config.sample_rate = RATE
+    vad = sherpa_onnx.VoiceActivityDetector(config, buffer_size_in_seconds=120)
+    window = config.silero_vad.window_size
+    out: list[tuple[int, np.ndarray]] = []
+
+    def drain():
+        while not vad.empty():
+            out.append((vad.front.start, np.array(vad.front.samples, dtype=np.float32)))
+            vad.pop()
+
+    for i in range(0, len(samples) - window + 1, window):
+        vad.accept_waveform(samples[i : i + window])
+        drain()
+    vad.flush()
+    drain()
+    return out
+
+
+def main() -> None:
+    src, language, dest = sys.argv[1], sys.argv[2], sys.argv[3]
+    samples = load_audio(src)
+    recognizer = sherpa_onnx.OfflineRecognizer.from_whisper(
+        encoder=str(WHISPER / "small-encoder.int8.onnx"),
+        decoder=str(WHISPER / "small-decoder.int8.onnx"),
+        tokens=str(WHISPER / "small-tokens.txt"),
+        language=language,
+        task="transcribe",
+        num_threads=4,
+        enable_token_timestamps=True,
+    )
+
+    phrases = []
+    words = []
+    for start, chunk in speech_segments(samples):
+        stream = recognizer.create_stream()
+        # Fast speakers go well past the default of 6 tokens a second.
+        stream.set_option("max_tokens_per_second", "30")
+        stream.accept_waveform(RATE, chunk)
+        recognizer.decode_stream(stream)
+        text = stream.result.text.strip()
+        if not text:
+            continue
+        begin, end = start / RATE, (start + len(chunk)) / RATE
+        phrases.append({"from": round(begin, 2), "to": round(end, 2), "text": text})
+
+        tokens, times = list(stream.result.tokens), list(stream.result.timestamps)
+        timed = []
+        if tokens and len(tokens) == len(times):
+            # Whisper marks the start of a word with a leading space.
+            for token, at in zip(tokens, times):
+                if token.startswith(" ") or not timed:
+                    timed.append({"w": token.strip(), "from": begin + at})
+                else:
+                    timed[-1]["w"] += token
+            timed = [w for w in timed if w["w"]]
+        if timed and len(timed) == len(text.split()):
+            for word, following in zip(timed, timed[1:] + [{"from": end}]):
+                words.append({"w": word["w"], "from": round(word["from"], 2), "to": round(max(following["from"], word["from"] + 0.05), 2)})
+        else:
+            # No usable token times: spread the words by their length.
+            parts = text.split()
+            weights = [len(t) + 1 for t in parts]
+            at = begin
+            for token, weight in zip(parts, weights):
+                length = (end - begin) * weight / sum(weights)
+                words.append({"w": token, "from": round(at, 2), "to": round(at + length, 2)})
+                at += length
+
+    # Silences between phrases, as the app's microphone monitor would see them.
+    pauses = [
+        {"at": a["to"], "seconds": round(b["from"] - a["to"], 2)}
+        for a, b in zip(phrases, phrases[1:])
+        if b["from"] - a["to"] >= 0.3
+    ]
+    result = {
+        "language": language,
+        "duration": round(len(samples) / RATE, 2),
+        "transcript": " ".join(p["text"] for p in phrases),
+        "phrases": phrases,
+        "words": words,
+        "pauses": pauses,
+    }
+    Path(dest).write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"{len(phrases)} phrases, {len(words)} words, {result['duration']} s -> {dest}")
+
+
+if __name__ == "__main__":
+    main()

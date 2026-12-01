@@ -7,6 +7,8 @@ import { Promo, PromoCover } from "./promo/Promo";
 import { PROMO_FPS, PROMO_VARIANTS } from "./promo/timeline";
 import { Dato } from "./dato/Dato";
 import { DATO, DATO_FPS } from "./dato/scripts";
+import { Analiza, ANALIZA_FPS, analizaSeconds, type AnalizaProps } from "./analiza/Analiza";
+import analizaExample from "../props/analiza-ejemplo.json";
 import { FPS, totalSeconds } from "./timing";
 import type { AdProps } from "./types";
 import example from "../props/nadie-nace-sabiendo.json";
@@ -80,5 +82,18 @@ export const RemotionRoot: React.FC = () => (
         defaultProps={{ kind, music: true }}
       />
     ))}
+    {/* "Eloq analiza a…": props come from scripts/analyze.ts (--props=file). */}
+    <Composition
+      id="Analiza"
+      component={Analiza}
+      width={1080}
+      height={1920}
+      fps={ANALIZA_FPS}
+      durationInFrames={ANALIZA_FPS * 30}
+      defaultProps={analizaExample as AnalizaProps}
+      calculateMetadata={({ props }) => ({
+        durationInFrames: Math.ceil(analizaSeconds(props) * ANALIZA_FPS),
+      })}
+    />
   </>
 );

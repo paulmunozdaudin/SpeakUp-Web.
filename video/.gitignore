@@ -1,3 +1,7 @@
 node_modules
 out
 .env
+.models
+public/analiza/*
+!public/analiza/.gitkeep
+!public/analiza/ejemplo.mp4
