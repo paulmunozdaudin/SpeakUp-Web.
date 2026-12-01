@@ -34,6 +34,12 @@ export interface AnalizaProps {
   language: "es" | "fr" | "en";
   /** Seconds of the clip. */
   duration: number;
+  /** Height of the clip's frame (it is 1000 wide). 620 suits 16:9 footage;
+   *  go taller for square or vertical clips — everything below moves down. */
+  clipHeight?: number;
+  /** Which part of the clip stays in view when it is cropped to the frame
+   *  (CSS object-position), e.g. "50% 15%" to keep a face near the top. */
+  clipPosition?: string;
   words: AnalizaWord[];
   /** When each long silence (2.2 s or more) begins. */
   longPauses: number[];
@@ -134,7 +140,10 @@ function captionLines(words: AnalizaWord[]): AnalizaWord[][] {
   let chars = 0;
   for (const word of words) {
     const gap = line.length > 0 ? word.from - line[line.length - 1].to : 0;
-    if (line.length > 0 && (chars + word.w.length > 26 || gap > 0.6)) {
+    // A new line when the last one is full, after a pause, or once a
+    // sentence has ended.
+    const ended = line.length > 0 && /[.!?…]$/.test(line[line.length - 1].w);
+    if (line.length > 0 && (chars + word.w.length > 26 || gap > 0.6 || ended)) {
       lines.push(line);
       line = [];
       chars = 0;
@@ -146,7 +155,7 @@ function captionLines(words: AnalizaWord[]): AnalizaWord[][] {
   return lines;
 }
 
-const Captions: React.FC<{ props: AnalizaProps; seconds: number }> = ({ props, seconds }) => {
+const Captions: React.FC<{ props: AnalizaProps; seconds: number; shift: number }> = ({ props, seconds, shift }) => {
   const lines = React.useMemo(() => captionLines(props.words), [props.words]);
   // The line being said, or the last one said.
   let current = lines.findIndex((line) => seconds < line[line.length - 1].to + 0.25);
@@ -154,7 +163,7 @@ const Captions: React.FC<{ props: AnalizaProps; seconds: number }> = ({ props, s
   const line = lines[current] ?? [];
   if (line.length === 0 || seconds < line[0].from - 0.4) return null;
   return (
-    <div style={{ position: "absolute", top: 1010, left: 50, right: 50, height: 190, display: "flex", alignItems: "center", justifyContent: "center", flexWrap: "wrap", columnGap: 16, rowGap: 6, fontFamily: font, fontSize: 60, fontWeight: 800, letterSpacing: "-0.03em", textAlign: "center" }}>
+    <div style={{ position: "absolute", top: 1010 + shift, left: 50, right: 50, height: 190, display: "flex", alignItems: "center", justifyContent: "center", flexWrap: "wrap", columnGap: 16, rowGap: 6, fontFamily: font, fontSize: 60, fontWeight: 800, letterSpacing: "-0.03em", textAlign: "center" }}>
       {line.map((word, index) => {
         const said = seconds >= word.from;
         const pop = word.filler && said ? interpolate(seconds - word.from, [0, 0.12, 0.3], [1, 1.18, 1], clamp) : 1;
@@ -178,8 +187,8 @@ const Captions: React.FC<{ props: AnalizaProps; seconds: number }> = ({ props, s
   );
 };
 
-const Meter: React.FC<{ left: number; label: string; value: string; unit?: string; color: string; bump?: number; children?: React.ReactNode }> = ({ left, label, value, unit, color, bump = 1, children }) => (
-  <div style={{ position: "absolute", top: 1250, left, width: 320, height: 300, borderRadius: 40, background: CARD, padding: "30px 28px", boxSizing: "border-box", fontFamily: font }}>
+const Meter: React.FC<{ left: number; shift: number; label: string; value: string; unit?: string; color: string; bump?: number; children?: React.ReactNode }> = ({ left, shift, label, value, unit, color, bump = 1, children }) => (
+  <div style={{ position: "absolute", top: 1250 + shift, left, width: 320, height: 300, borderRadius: 40, background: CARD, padding: "30px 28px", boxSizing: "border-box", fontFamily: font }}>
     <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", color: MUTED }}>{label}</div>
     <div style={{ marginTop: 14, fontSize: 104, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1, color, transform: `scale(${bump})`, transformOrigin: "left center", fontVariantNumeric: "tabular-nums" }}>{value}</div>
     {unit && <div style={{ marginTop: 8, fontSize: 26, fontWeight: 600, color: MUTED }}>{unit}</div>}
@@ -203,38 +212,40 @@ const Live: React.FC<{ props: AnalizaProps }> = ({ props }) => {
   const marker = wpm === null ? 0.5 : interpolate(wpm, [70, 220], [0, 1], clamp);
   const bump = (at: number | undefined) => (at === undefined ? 1 : interpolate(seconds - at, [0, 0.12, 0.35], [1, 1.22, 1], clamp));
   const enter = spring({ frame, fps, config: { damping: 200 } });
+  const clipHeight = props.clipHeight ?? 620;
+  const shift = clipHeight - 620;
 
   return (
     <AbsoluteFill style={{ opacity: enter }}>
       <Header props={props} />
 
-      <div style={{ position: "absolute", top: 330, left: 40, width: 1000, height: 620, borderRadius: 44, overflow: "hidden", background: "#000", boxShadow: "0 40px 120px -40px #4f46e5" }}>
-        <OffthreadVideo src={staticFile(props.clip)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+      <div style={{ position: "absolute", top: 330, left: 40, width: 1000, height: clipHeight, borderRadius: 44, overflow: "hidden", background: "#000", boxShadow: "0 40px 120px -40px #4f46e5" }}>
+        <OffthreadVideo src={staticFile(props.clip)} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: props.clipPosition ?? "50% 50%" }} />
       </div>
       {/* How far into the clip. */}
-      <div style={{ position: "absolute", top: 968, left: 60, width: 960, height: 8, borderRadius: 4, background: "rgba(255,255,255,0.1)" }}>
+      <div style={{ position: "absolute", top: 968 + shift, left: 60, width: 960, height: 8, borderRadius: 4, background: "rgba(255,255,255,0.1)" }}>
         <div style={{ width: `${Math.min(100, (seconds / props.duration) * 100)}%`, height: "100%", borderRadius: 4, background: VIOLET }} />
       </div>
 
-      <Captions props={props} seconds={seconds} />
+      <Captions props={props} seconds={seconds} shift={shift} />
 
-      <Meter left={40} label={t.pace} value={wpm === null ? "–" : String(wpm)} unit={t.perMin} color={paceColor}>
+      <Meter left={40} shift={shift} label={t.pace} value={wpm === null ? "–" : String(wpm)} unit={t.perMin} color={paceColor}>
         <div style={{ position: "absolute", left: 28, right: 28, bottom: 30, height: 10, borderRadius: 5, background: "rgba(255,255,255,0.1)" }}>
           {/* The range Eloq treats as ideal: 110–165 words a minute. */}
           <div style={{ position: "absolute", left: `${((110 - 70) / 150) * 100}%`, width: `${((165 - 110) / 150) * 100}%`, top: 0, bottom: 0, borderRadius: 5, background: "rgba(52,211,153,0.45)" }} />
           {wpm !== null && <div style={{ position: "absolute", left: `calc(${marker * 100}% - 9px)`, top: -7, width: 18, height: 24, borderRadius: 9, background: "white" }} />}
         </div>
       </Meter>
-      <Meter left={380} label={t.fillers} value={String(fillersSoFar.length)} unit={lastFiller ? undefined : t.fillersUnit} color={fillersSoFar.length ? PINK : "white"} bump={bump(lastFiller?.from)}>
+      <Meter left={380} shift={shift} label={t.fillers} value={String(fillersSoFar.length)} unit={lastFiller ? undefined : t.fillersUnit} color={fillersSoFar.length ? PINK : "white"} bump={bump(lastFiller?.from)}>
         {lastFiller && (
           <div style={{ marginTop: 8, fontSize: 28, fontWeight: 700, color: PINK, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             «{lastFiller.w.replace(/[.,;:!?¿¡]/g, "")}»
           </div>
         )}
       </Meter>
-      <Meter left={720} label={t.silences} value={String(pausesSoFar.length)} unit={t.silencesUnit} color={pausesSoFar.length ? "#fb923c" : "white"} bump={bump(pausesSoFar.length ? pausesSoFar[pausesSoFar.length - 1] + 2.2 : undefined)} />
+      <Meter left={720} shift={shift} label={t.silences} value={String(pausesSoFar.length)} unit={t.silencesUnit} color={pausesSoFar.length ? "#fb923c" : "white"} bump={bump(pausesSoFar.length ? pausesSoFar[pausesSoFar.length - 1] + 2.2 : undefined)} />
 
-      <div style={{ position: "absolute", top: 1640, left: 0, right: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 22, fontFamily: font, fontSize: 34, fontWeight: 600, color: MUTED }}>
+      <div style={{ position: "absolute", top: 1640 + shift, left: 0, right: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 22, fontFamily: font, fontSize: 34, fontWeight: 600, color: MUTED }}>
         <div style={{ display: "flex", alignItems: "center", gap: 7, height: 50 }}>
           {Array.from({ length: 7 }, (_, index) => (
             <div key={index} style={{ width: 8, borderRadius: 4, background: VIOLET, height: 14 + 34 * Math.abs(Math.sin(frame / 5 + index * 1.3)) }} />

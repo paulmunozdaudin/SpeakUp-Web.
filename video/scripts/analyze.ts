@@ -4,7 +4,8 @@
  * key is set) and writes the props the "Analiza" video needs.
  *
  *   npx tsx video/scripts/analyze.ts <transcript.json> <props.json> \
- *     --clip analiza/<file>.mp4 --speaker "Nombre" [--title "…"]
+ *     --clip analiza/<file>.mp4 --speaker "Nombre" [--title "…"] \
+ *     [--clip-height 700 --clip-position "50% 15%"]   (square or vertical clips)
  *
  * Run it from the repository root (it imports the app's code through "@/").
  * Nothing here is made up: every figure is measured from the transcript
@@ -84,6 +85,8 @@ async function main() {
     speaker: arg("speaker") ?? "",
     language: input.language,
     duration: input.duration,
+    ...(arg("clip-height") ? { clipHeight: Number(arg("clip-height")) } : {}),
+    ...(arg("clip-position") ? { clipPosition: arg("clip-position") } : {}),
     words: input.words.map((word, index) => ({ ...word, filler: fillers[index] })),
     longPauses: longPauses.map((pause) => pause.at),
     result: {
