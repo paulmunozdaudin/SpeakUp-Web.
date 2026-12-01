@@ -16,6 +16,8 @@
     "promo:es": "remotion render src/index.ts PromoEs out/eloq-promo-es.mp4 --codec=h264 --crf=17",
     "promo:es:sfx-only": "remotion render src/index.ts PromoEs out/eloq-promo-es-sin-musica.mp4 --codec=h264 --crf=17 --props={\\\"music\\\":false,\\\"locale\\\":\\\"es\\\"}",
     "analiza": "remotion render src/index.ts Analiza --codec=h264 --crf=18",
+    "nervios": "remotion render src/index.ts Nervios out/eloq-nervios.mp4 --codec=h264 --crf=18",
+    "nervios:audio": "python3 scripts/make-nervios-audio.py",
     "promo:es:cover": "remotion still src/index.ts PromoCoverEs out/eloq-promo-es-portada.png"
   },
   "dependencies": {

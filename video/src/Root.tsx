@@ -8,6 +8,7 @@ import { PROMO_FPS, PROMO_VARIANTS } from "./promo/timeline";
 import { Dato } from "./dato/Dato";
 import { DATO, DATO_FPS } from "./dato/scripts";
 import { Analiza, ANALIZA_FPS, analizaSeconds, type AnalizaProps } from "./analiza/Analiza";
+import { Nervios, NERVIOS_FPS, NERVIOS_SECONDS } from "./nervios/Nervios";
 import analizaExample from "../props/analiza-ejemplo.json";
 import { FPS, totalSeconds } from "./timing";
 import type { AdProps } from "./types";
@@ -82,6 +83,16 @@ export const RemotionRoot: React.FC = () => (
         defaultProps={{ kind, music: true }}
       />
     ))}
+    {/* "Nervios": the character who gets nervous on stage. */}
+    <Composition
+      id="Nervios"
+      component={Nervios}
+      width={1080}
+      height={1920}
+      fps={NERVIOS_FPS}
+      durationInFrames={Math.round(NERVIOS_FPS * NERVIOS_SECONDS)}
+      defaultProps={{ music: true }}
+    />
     {/* "Eloq analiza a…": props come from scripts/analyze.ts (--props=file). */}
     <Composition
       id="Analiza"
