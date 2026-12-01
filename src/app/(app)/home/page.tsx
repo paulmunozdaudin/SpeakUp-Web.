@@ -26,6 +26,7 @@ import { computeChallengeProgress, fill } from "@/lib/challenges";
 import { FOCUS_CHALLENGE, FOCUS_COLORS, focusInsight, weekActivity, EMPTY_WEEK } from "@/lib/app-progress";
 import { DailyHero } from "@/components/app/daily-hero";
 import { XpCard } from "@/components/app/xp-card";
+import { FreeQuotaPill } from "@/components/billing/free-quota-pill";
 import { Ring, scoreColor } from "@/components/app/ring";
 import { WeekStrip } from "@/components/app/week-strip";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -144,6 +145,9 @@ export default function HomePage() {
           </Link>
         ))}
       </nav>
+
+      {/* Free plan: what is left this week */}
+      <FreeQuotaPill />
 
       {/* Level and XP: the scoreboard */}
       {loading ? <Skeleton className="h-[104px] rounded-3xl" /> : <XpCard progress={progress} href="/challenges" />}

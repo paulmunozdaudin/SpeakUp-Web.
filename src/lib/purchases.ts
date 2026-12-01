@@ -30,28 +30,6 @@ export interface StoreProduct {
   priceString: string;
 }
 
-const STORE_READY_KEY = "eloq-store-ready";
-
-/** Whether this build of the app can actually sell Premium (the App Store
- *  returned the products the last time it was asked). The free limit for
- *  guests only applies when it can — never a wall without a door. */
-export function isStoreReady(): boolean {
-  try {
-    return window.localStorage.getItem(STORE_READY_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function setStoreReady(ready: boolean) {
-  try {
-    if (ready) window.localStorage.setItem(STORE_READY_KEY, "1");
-    else window.localStorage.removeItem(STORE_READY_KEY);
-  } catch {
-    // Storage unavailable: treated as not ready.
-  }
-}
-
 function write(value: DevicePremium | null) {
   try {
     if (value) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
@@ -97,11 +75,8 @@ export async function loadStoreProducts(): Promise<Partial<Record<PlanId, StoreP
       const plan = planForAppleProduct(product.identifier);
       if (plan) result[plan] = { price: product.price, priceString: product.priceString };
     }
-    const found = Object.keys(result).length > 0;
-    setStoreReady(found);
-    return found ? result : null;
+    return Object.keys(result).length > 0 ? result : null;
   } catch {
-    setStoreReady(false);
     return null;
   }
 }

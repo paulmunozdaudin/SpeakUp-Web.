@@ -9,3 +9,12 @@ export const CHALLENGE_ICONS: Record<ChallengeType, LucideIcon> = {
   noFillers: Ban,
   story: MessageCircle,
 };
+
+/** One colour per challenge, so lists and screens read at a glance. */
+export const CHALLENGE_COLORS: Record<ChallengeType, string> = {
+  improvise: "#8b7cf8",
+  reading: "#38bdf8",
+  explain: "#fbbf24",
+  noFillers: "#f472b6",
+  story: "#34d399",
+};

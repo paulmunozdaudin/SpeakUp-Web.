@@ -16,6 +16,7 @@ import { checkFreeQuota, QuotaExceededError } from "@/services/sessions.service"
 import { AUDIENCE_QUESTIONS } from "@/services/ai/question-bank";
 import { QuotaExceededNotice } from "@/components/billing/quota-exceeded-notice";
 import { reportClientError } from "@/utils/report-error";
+import { isNativeApp } from "@/lib/native";
 
 /** How many questions make up one mock interview. */
 const TOTAL_QUESTIONS = 5;
@@ -79,7 +80,10 @@ export default function InterviewModePage() {
       await checkFreeQuota();
     } catch (e) {
       if (e instanceof QuotaExceededError) {
-        setQuotaExceeded(true);
+        // In the app the limit leads straight to the Premium screen; the
+        // website shows the notice with its button.
+        if (isNativeApp()) router.push("/premium?limit=1");
+        else setQuotaExceeded(true);
       } else {
         reportClientError("quota-check", e instanceof Error ? e.message : String(e));
         setError(e instanceof Error ? e.message : d.auth.genericError);
@@ -188,11 +192,11 @@ export default function InterviewModePage() {
             className="space-y-8"
           >
             <div>
-              <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs font-medium text-muted">
+              <span className="page-eyebrow mb-4 inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs font-medium text-muted">
                 <Sparkles className="h-3.5 w-3.5 text-accent" />
                 {d.interviewMode.interviewerBadge}
               </span>
-              <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+              <h1 className="page-title text-3xl font-semibold tracking-tight sm:text-4xl">
                 {d.interviewMode.setupTitle}
               </h1>
               <p className="mt-2 text-[15px] text-muted">{d.interviewMode.setupSubtitle}</p>

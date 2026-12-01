@@ -39,11 +39,13 @@ import { AnalyzingOverlay } from "@/components/recording/analyzing-overlay";
 import { analyzeAndSave } from "@/services/analysis.service";
 import { checkFreeQuota, QuotaExceededError } from "@/services/sessions.service";
 import { QuotaExceededNotice } from "@/components/billing/quota-exceeded-notice";
+import { FreeQuotaPill } from "@/components/billing/free-quota-pill";
 import { useDict } from "@/lib/i18n";
 import { useNativeApp } from "@/hooks/use-native-app";
 import type { CapturedFrame } from "@/utils/video-frames";
 import type { PauseEvent } from "@/hooks/use-speech-recorder";
 import { reportClientError } from "@/utils/report-error";
+import { isNativeApp } from "@/lib/native";
 
 /** Below this, there just isn't enough speech for the AI to say anything
  *  meaningful about clarity, pacing or structure. */
@@ -143,7 +145,10 @@ export default function PracticePage() {
       await checkFreeQuota();
     } catch (e) {
       if (e instanceof QuotaExceededError) {
-        setQuotaExceeded(true);
+        // In the app the limit leads straight to the Premium screen; the
+        // website shows the notice with its button.
+        if (isNativeApp()) router.push("/premium?limit=1");
+        else setQuotaExceeded(true);
       } else {
         reportClientError("quota-check", e instanceof Error ? e.message : String(e));
         setError(e instanceof Error ? e.message : d.auth.genericError);
@@ -296,6 +301,8 @@ export default function PracticePage() {
                     {d.appHome.newPractice}
                   </h1>
                 </div>
+
+                <FreeQuotaPill />
 
                 <div className="space-y-2.5">
                   <span className={fieldLabel}>{d.appHome.topicLabel}</span>

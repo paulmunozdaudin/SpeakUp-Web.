@@ -25,9 +25,9 @@ import type {
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { getLocale, DICTIONARIES } from "@/lib/i18n";
 import { accountPremiumHidden } from "@/lib/admin-preview";
-import { isNativeApp } from "@/lib/native";
 import { FREE_WEEKLY_PRACTICES } from "@/lib/plans";
-import { getDevicePremium, isStoreReady } from "@/lib/purchases";
+import { getDevicePremium } from "@/lib/purchases";
+import { sessionsCache } from "@/lib/sessions-cache";
 
 const LOCAL_KEY = "eloq-sessions";
 const GUEST_USER_ID = "guest";
@@ -37,16 +37,14 @@ const GUEST_USER_ID = "guest";
  *  prompt instead of a generic error. */
 export class QuotaExceededError extends Error {}
 
-/** Free-plan sessions per calendar week (Monday-Sunday) — matches the
- *  pricing page copy. Guests (no account) are never capped; the limit only
- *  applies once practices start syncing to a real account, to give Pro a
- *  reason to exist. */
+/** Free-plan practices per calendar week (Monday-Sunday) — see
+ *  FREE_WEEKLY_PRACTICES for what counts. */
 const FREE_WEEKLY_SESSION_LIMIT = FREE_WEEKLY_PRACTICES;
 
-/** 1-minute challenges are meant to be done daily, so they never count
- *  toward (or are blocked by) the weekly free limit. */
-export function isQuotaExempt(mode: PracticeMode): boolean {
-  return mode === "challenge";
+/** The challenge of the day (its first completion, which is the only one
+ *  flagged `daily`) never counts toward, or is blocked by, the free limit. */
+export function isQuotaExempt(practice: { mode: PracticeMode; daily?: boolean }): boolean {
+  return practice.mode === "challenge" && practice.daily === true;
 }
 
 /** Midnight of the Monday that starts the current calendar week. */
@@ -56,6 +54,16 @@ function startOfWeek(): Date {
   date.setDate(date.getDate() - daysSinceMonday);
   date.setHours(0, 0, 0, 0);
   return date;
+}
+
+/** How many of this week's saved practices count against the free limit. */
+export function freePracticesUsed(sessions: PracticeSession[]): number {
+  const weekStart = startOfWeek().getTime();
+  return sessions.filter(
+    (s) =>
+      new Date(s.createdAt).getTime() >= weekStart &&
+      !isQuotaExempt({ mode: s.mode, daily: s.analysis?.challenge?.daily }),
+  ).length;
 }
 
 export interface CreateSessionInput {
@@ -122,12 +130,15 @@ async function getCurrentUserId(): Promise<{
 
 /* ── Public API ──────────────────────────────────────────────────────── */
 
+/** Newest first. Also refreshes the in-memory copy the screens start from. */
 export async function listSessions(): Promise<PracticeSession[]> {
   const { supabase, userId } = await getCurrentUserId();
   if (!supabase || !userId) {
-    return readLocal().sort(
+    const local = readLocal().sort(
       (a, b) => +new Date(b.createdAt) - +new Date(a.createdAt),
     );
+    sessionsCache.set(local);
+    return local;
   }
 
   const { data, error } = await supabase
@@ -136,10 +147,16 @@ export async function listSessions(): Promise<PracticeSession[]> {
     .order("created_at", { ascending: false });
 
   if (error) throw new Error(error.message);
-  return (data as SessionRow[]).map(rowToSession);
+  const sessions = (data as SessionRow[]).map(rowToSession);
+  sessionsCache.set(sessions);
+  return sessions;
 }
 
 export async function getSession(id: string): Promise<PracticeSession | null> {
+  // Already loaded with the list (a practice just finished, or one opened
+  // from the history): no need to ask again.
+  const known = sessionsCache.get()?.find((s) => s.id === id);
+  if (known) return known;
   const { supabase, userId } = await getCurrentUserId();
   if (!supabase || !userId) {
     return readLocal().find((s) => s.id === id) ?? null;
@@ -155,47 +172,28 @@ export async function getSession(id: string): Promise<PracticeSession | null> {
   return data ? rowToSession(data as SessionRow) : null;
 }
 
-/** Throws if a free-plan user has hit their weekly session cap. A no-op
- *  for Premium (bought in the app or tied to the account). On the website
- *  guests are never capped; in the app they are (once the App Store can
- *  sell Premium), counted from the practices saved on the device —
- *  otherwise Premium would only ever matter to people with an account. Callers should run this BEFORE
- *  spending an OpenAI call on analysis, not just before the DB insert —
- *  otherwise a capped user still pays for (and immediately loses) a full
- *  AI analysis before being told they're over quota. */
+/** Throws if a free-plan user has used up the week's free practices. A
+ *  no-op for Premium (bought in the app or tied to the account). It counts
+ *  the practices saved this week — on the account, or on the device for
+ *  guests — so it is the same rule everywhere. Callers should run this
+ *  BEFORE recording and before spending an OpenAI call on analysis, not
+ *  just before the DB insert — otherwise a capped user records a whole
+ *  take (and we pay for its analysis) only to be told they're over quota. */
 export async function checkFreeQuota(): Promise<void> {
   if (getDevicePremium()) return;
 
   const { supabase, userId, email } = await getCurrentUserId();
-  if (!supabase || !userId) {
-    if (!isNativeApp() || !isStoreReady()) return;
-    const weekStart = startOfWeek().getTime();
-    const used = readLocal().filter(
-      (s) => s.mode !== "challenge" && new Date(s.createdAt).getTime() >= weekStart,
-    ).length;
-    if (used >= FREE_WEEKLY_SESSION_LIMIT) {
-      throw new QuotaExceededError(DICTIONARIES[getLocale()].billing.quotaExceeded);
-    }
-    return;
+  if (supabase && userId) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("subscription_status")
+      .eq("id", userId)
+      .maybeSingle();
+    // (Founders previewing the app as free users get the limit too.)
+    if (profile?.subscription_status === "pro" && !accountPremiumHidden(email)) return;
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("subscription_status")
-    .eq("id", userId)
-    .maybeSingle();
-
-  // (Founders previewing the app as free users get the limit too.)
-  if (profile?.subscription_status === "pro" && !accountPremiumHidden(email)) return;
-
-  const { count } = await supabase
-    .from("practice_sessions")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", userId)
-    .neq("mode", "challenge")
-    .gte("created_at", startOfWeek().toISOString());
-
-  if ((count ?? 0) >= FREE_WEEKLY_SESSION_LIMIT) {
+  if (freePracticesUsed(await listSessions()) >= FREE_WEEKLY_SESSION_LIMIT) {
     throw new QuotaExceededError(DICTIONARIES[getLocale()].billing.quotaExceeded);
   }
 }
@@ -213,12 +211,13 @@ export async function createSession(
       ...input,
     };
     writeLocal([session, ...readLocal()]);
+    sessionsCache.add(session);
     return session;
   }
 
   // Re-checked here (not just before the OpenAI call in analyzeAndSave) as
   // defense-in-depth against a race between two concurrent submissions.
-  if (!isQuotaExempt(input.mode)) await checkFreeQuota();
+  if (!isQuotaExempt({ mode: input.mode, daily: input.analysis.challenge?.daily })) await checkFreeQuota();
 
   const { data, error } = await supabase
     .from("practice_sessions")
@@ -233,10 +232,13 @@ export async function createSession(
     .single();
 
   if (error) throw new Error(error.message);
-  return rowToSession(data as SessionRow);
+  const saved = rowToSession(data as SessionRow);
+  sessionsCache.add(saved);
+  return saved;
 }
 
 export async function deleteSession(id: string): Promise<void> {
+  sessionsCache.remove(id);
   const { supabase, userId } = await getCurrentUserId();
   if (!supabase || !userId) {
     writeLocal(readLocal().filter((s) => s.id !== id));

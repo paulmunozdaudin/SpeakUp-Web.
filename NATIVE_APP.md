@@ -78,8 +78,10 @@ follows the Apple ID, not the Eloq account, so guests can subscribe and
 (Lemon Squeezy) is tied to the account and also counts in the app; one
 bought in the app does not carry over to the website yet.
 
-Free plan in the app: unlimited 1-minute challenges and 3 full practices
-per week (`FREE_WEEKLY_PRACTICES`), guests included.
+Free plan (app and website, guests included): the challenge of the day,
+every day, plus 2 more practices of any kind per week
+(`FREE_WEEKLY_PRACTICES`). Past that, starting a practice opens the Premium
+screen.
 
 **To sell it for real** (needs the paid Apple Developer Program):
 
@@ -146,9 +148,10 @@ Keep these, `PrivacyInfo.xcprivacy` and `src/content/legal/privacy.ts` in step.
 > account.
 >
 > Eloq Premium (weekly, monthly or yearly auto-renewable subscription) removes
-> the free plan's limit of 3 full practices per week. It is offered from
-> Profile → Go Premium and bought through in-app purchase; no account is
-> needed to subscribe. Daily challenges are free and unlimited.
+> the free plan's limit of 2 practices per week. It is offered from
+> Profile → Go Premium (and when that limit is reached) and bought through
+> in-app purchase; no account is needed to subscribe. The challenge of the
+> day is always free.
 
 ## Not done yet
 

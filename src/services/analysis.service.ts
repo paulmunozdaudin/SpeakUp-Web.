@@ -50,7 +50,7 @@ export async function analyzeAndSave(
   // Checked before spending an OpenAI call — a free-plan user over quota
   // would otherwise pay for (and immediately lose) a full AI analysis
   // before createSession() rejects the insert.
-  if (!isQuotaExempt(input.mode)) await checkFreeQuota();
+  if (!isQuotaExempt({ mode: input.mode, daily: input.challenge?.daily })) await checkFreeQuota();
 
   const { challenge, ...request } = input;
   const response = await fetch("/api/analyze", {

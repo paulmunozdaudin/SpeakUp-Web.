@@ -12,7 +12,7 @@ import { useWebPlans } from "@/hooks/use-web-plans";
 import { useDict, useLocale } from "@/lib/i18n";
 import { fill } from "@/lib/challenges";
 import { hapticSuccess } from "@/lib/native";
-import { DEFAULT_PLAN, formatEuros, PLAN_IDS, PLANS, type PlanId } from "@/lib/plans";
+import { DEFAULT_PLAN, formatEuros, FREE_WEEKLY_PRACTICES, PLAN_IDS, PLANS, type PlanId } from "@/lib/plans";
 import {
   loadStoreProducts,
   manageSubscription,
@@ -49,6 +49,12 @@ export default function PremiumPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: "error" | "info"; text: string } | null>(null);
   const [manualPayment, setManualPayment] = useState(false);
+  // Arriving here because the week's free practices ran out (?limit=1).
+  const [fromLimit, setFromLimit] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFromLimit(new URLSearchParams(window.location.search).get("limit") === "1");
+  }, []);
 
   useEffect(() => {
     if (!native) return;
@@ -152,6 +158,12 @@ export default function PremiumPage() {
           {premium.isPremium ? m.activeText : m.subtitle}
         </p>
       </div>
+
+      {fromLimit && !premium.isPremium && (
+        <p className="mt-4 rounded-2xl bg-[#facc15]/15 px-4 py-2.5 text-center text-[13.5px] font-semibold text-[#eab308]">
+          {fill(d.appUi.limitReached, { limit: FREE_WEEKLY_PRACTICES })}
+        </p>
+      )}
 
       <ul className="mt-4 space-y-3 rounded-3xl bg-surface p-3.5">
         {m.benefits.map((benefit, index) => {

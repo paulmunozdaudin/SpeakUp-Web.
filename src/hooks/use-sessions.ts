@@ -7,6 +7,7 @@ import {
   deleteSession,
   listSessions,
 } from "@/services/sessions.service";
+import { sessionsCache } from "@/lib/sessions-cache";
 
 interface UseSessionsResult {
   sessions: PracticeSession[];
@@ -19,8 +20,10 @@ interface UseSessionsResult {
 
 /** Loads the user's practice sessions plus derived stats. */
 export function useSessions(): UseSessionsResult {
-  const [sessions, setSessions] = useState<PracticeSession[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Start from what is already in memory (see sessions-cache): changing
+  // tab then draws straight away, and the refresh below updates it.
+  const [sessions, setSessions] = useState<PracticeSession[]>(() => sessionsCache.get() ?? []);
+  const [loading, setLoading] = useState(() => sessionsCache.get() === null);
   const [error, setError] = useState<string | null>(null);
 
   // Promise-chained (no synchronous setState) so it is effect-safe.

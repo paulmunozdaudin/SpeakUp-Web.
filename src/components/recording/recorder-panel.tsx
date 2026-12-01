@@ -16,6 +16,7 @@ import { cn } from "@/utils/cn";
 import { reportClientError } from "@/utils/report-error";
 import { transcribeRecording } from "@/services/transcription.service";
 import { ensureAiConsent } from "@/lib/ai-consent";
+import { hapticTap } from "@/lib/native";
 import { fill } from "@/lib/challenges";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { useImmersive } from "@/hooks/use-immersive";
@@ -255,6 +256,7 @@ export function RecorderPanel({
     recorder.status === "stopped" ||
     (isVideoMode && videoRecorder.status === "requesting");
   const toggleRecording = () => {
+    void hapticTap();
     if (recorder.status === "idle" || recorder.status === "error") handleStart();
     else if (isActive) handleStop();
   };

@@ -85,10 +85,7 @@ export function NativeBridge() {
   // expired or bought on another device since the last launch).
   useEffect(() => {
     if (!isNativeApp()) return;
-    void import("@/lib/purchases").then(({ loadStoreProducts, syncDevicePremium }) => {
-      void loadStoreProducts();
-      void syncDevicePremium();
-    });
+    void import("@/lib/purchases").then(({ syncDevicePremium }) => syncDevicePremium());
   }, []);
 
   return null;

@@ -11,12 +11,17 @@ interface UseProfileResult {
   loading: boolean;
 }
 
+// The plan last read for each account, remembered while the app is open
+// so screens don't flicker between "free" and "premium" on every visit.
+const knownStatus = new Map<string, SubscriptionStatus>();
+
 /** Reads the signed-in user's real subscription plan from Supabase. */
 export function useProfile(): UseProfileResult {
   const { user, loading: userLoading } = useUser();
+  const remembered = user ? knownStatus.get(user.id) : undefined;
   const [subscriptionStatus, setSubscriptionStatus] =
-    useState<SubscriptionStatus>("free");
-  const [fetched, setFetched] = useState(false);
+    useState<SubscriptionStatus>(remembered ?? "free");
+  const [fetched, setFetched] = useState(remembered !== undefined);
 
   useEffect(() => {
     if (userLoading || !user) return;
@@ -31,10 +36,10 @@ export function useProfile(): UseProfileResult {
       .eq("id", user.id)
       .maybeSingle()
       .then(({ data }) => {
+        const status: SubscriptionStatus = data?.subscription_status === "pro" ? "pro" : "free";
+        knownStatus.set(user.id, status);
         if (cancelled) return;
-        setSubscriptionStatus(
-          data?.subscription_status === "pro" ? "pro" : "free",
-        );
+        setSubscriptionStatus(status);
         setFetched(true);
       });
 

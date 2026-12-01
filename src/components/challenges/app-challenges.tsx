@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { Check, ChevronRight, Crown, Lock, Zap } from "lucide-react";
 import { CHALLENGE_TYPES } from "@/types";
-import type { ChallengeType } from "@/types";
 import { useSessions } from "@/hooks/use-sessions";
 import { useDict } from "@/lib/i18n";
 import {
@@ -12,20 +11,13 @@ import {
   fill,
   LEVEL_THRESHOLDS,
 } from "@/lib/challenges";
-import { CHALLENGE_ICONS } from "@/components/challenges/challenge-icons";
+import { CHALLENGE_COLORS, CHALLENGE_ICONS } from "@/components/challenges/challenge-icons";
 import { DailyHero } from "@/components/app/daily-hero";
 import { XpCard } from "@/components/app/xp-card";
+import { FreeQuotaPill } from "@/components/billing/free-quota-pill";
+import { useFreeQuota } from "@/hooks/use-free-quota";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/utils/cn";
-
-/** One colour per challenge, so the list reads at a glance. */
-const CHALLENGE_COLORS: Record<ChallengeType, string> = {
-  improvise: "#8b7cf8",
-  reading: "#38bdf8",
-  explain: "#fbbf24",
-  noFillers: "#f472b6",
-  story: "#34d399",
-};
 
 /**
  * The Challenges tab in the app: today's challenge, the five exercises as
@@ -38,6 +30,8 @@ export function AppChallenges() {
   const c = d.challenges;
   const { sessions, loading } = useSessions();
   const progress = computeChallengeProgress(sessions);
+  // Out of free practices: the list shows it, and leads to Premium.
+  const locked = useFreeQuota()?.left === 0;
 
   return (
     <div className="space-y-5">
@@ -46,6 +40,8 @@ export function AppChallenges() {
       {loading ? <Skeleton className="h-[104px] rounded-3xl" /> : <XpCard progress={progress} />}
 
       <DailyHero done={progress.dailyDone} loading={loading} />
+
+      <FreeQuotaPill />
 
       <section>
         <div className="mb-2.5 flex items-baseline justify-between gap-3 px-0.5">
@@ -60,7 +56,11 @@ export function AppChallenges() {
             const Icon = CHALLENGE_ICONS[type];
             const color = CHALLENGE_COLORS[type];
             return (
-              <Link key={type} href={`/challenges/play?type=${type}`} className="flex items-center gap-3.5 px-4 py-3.5">
+              <Link
+                key={type}
+                href={locked ? "/premium?limit=1" : `/challenges/play?type=${type}`}
+                className="flex items-center gap-3.5 px-4 py-3.5"
+              >
                 <span
                   className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px]"
                   style={{ backgroundColor: `color-mix(in srgb, ${color} 18%, transparent)`, color }}
@@ -73,7 +73,11 @@ export function AppChallenges() {
                     {c.types[type].description}
                   </span>
                 </span>
-                <ChevronRight className="h-5 w-5 shrink-0 text-[#71717a]" />
+                {locked ? (
+                  <Lock className="h-4.5 w-4.5 shrink-0 text-[#eab308]" />
+                ) : (
+                  <ChevronRight className="h-5 w-5 shrink-0 text-[#71717a]" />
+                )}
               </Link>
             );
           })}

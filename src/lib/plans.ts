@@ -26,8 +26,11 @@ export const PLANS: Record<PlanId, Plan> = {
 /** The plan highlighted and preselected on the paywall. */
 export const DEFAULT_PLAN: PlanId = "yearly";
 
-/** Free full practices (everything except 1-minute challenges) per week. */
-export const FREE_WEEKLY_PRACTICES = 3;
+/** Free practices per week. Everything counts — presentations, interviews,
+ *  exams and challenges — except the first go at the challenge of the day,
+ *  which stays free every day so the habit (and the streak) doesn't sit
+ *  behind the paywall. */
+export const FREE_WEEKLY_PRACTICES = 2;
 
 export function isPlanId(value: unknown): value is PlanId {
   return typeof value === "string" && (PLAN_IDS as readonly string[]).includes(value);

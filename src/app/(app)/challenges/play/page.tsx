@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, RefreshCw, Sparkles, Target, X, Zap } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronLeft, RefreshCw, Sparkles, Target, Timer, X, Zap } from "lucide-react";
 import type { ChallengeType, SpeechLanguage } from "@/types";
 import { CHALLENGE_TYPES } from "@/types";
 import { getLocale, useDict } from "@/lib/i18n";
@@ -20,13 +20,14 @@ import {
   randomChallenge,
   type ChallengePick,
 } from "@/lib/challenges";
-import { CHALLENGE_ICONS } from "@/components/challenges/challenge-icons";
+import { CHALLENGE_COLORS, CHALLENGE_ICONS } from "@/components/challenges/challenge-icons";
 import { useSessions } from "@/hooks/use-sessions";
 import { Button } from "@/components/ui/button";
 import { LanguageSelector } from "@/components/recording/language-selector";
 import { RecorderPanel } from "@/components/recording/recorder-panel";
 import { AnalyzingOverlay } from "@/components/recording/analyzing-overlay";
 import { analyzeAndSave } from "@/services/analysis.service";
+import { checkFreeQuota, QuotaExceededError } from "@/services/sessions.service";
 import type { PauseEvent } from "@/hooks/use-speech-recorder";
 import { reportClientError } from "@/utils/report-error";
 import { useNativeApp } from "@/hooks/use-native-app";
@@ -53,6 +54,7 @@ export default function ChallengePlayPage() {
   const [analyzing, setAnalyzing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [recorderKey, setRecorderKey] = useState(0);
+  const [starting, setStarting] = useState(false);
 
   // The challenge comes from the URL (?type=…&daily=1) and the topic is
   // drawn at random — both only knowable in the browser, so resolved after
@@ -80,8 +82,36 @@ export default function ChallengePlayPage() {
   const Icon = CHALLENGE_ICONS[type];
   const typeCopy = c.types[type];
 
-  function anotherOne() {
+  /** Whether a challenge may start. The challenge of the day (first go) is
+   *  always free; anything else needs a free practice left this week —
+   *  checked before recording, never after. Out of them: the Premium
+   *  screen. */
+  async function canStart(daily: boolean): Promise<boolean> {
+    if (daily && !dailyDoneToday(sessions)) return true;
+    try {
+      await checkFreeQuota();
+      return true;
+    } catch (e) {
+      if (e instanceof QuotaExceededError) {
+        router.push("/premium?limit=1");
+        return false;
+      }
+      return true; // Couldn't check (offline…): the save will check again.
+    }
+  }
+
+  async function begin() {
+    if (!pick || starting) return;
+    setStarting(true);
+    const ok = await canStart(isDaily);
+    setStarting(false);
+    if (ok) setStep("record");
+  }
+
+  async function anotherOne() {
     if (!pick) return;
+    // Another topic is no longer the challenge of the day.
+    if (isDaily && !(await canStart(false))) return;
     setPick(randomChallenge(type, pick.index));
     // Off the daily one now, so no bonus for this take.
     setIsDaily(false);
@@ -129,6 +159,10 @@ export default function ChallengePlayPage() {
       router.push(`/results/${session.id}`);
     } catch (e) {
       setAnalyzing(false);
+      if (e instanceof QuotaExceededError) {
+        router.push("/premium?limit=1");
+        return;
+      }
       reportClientError("analysis", e instanceof Error ? e.message : String(e));
       setError(e instanceof Error ? e.message : d.auth.genericError);
       setRecorderKey((k) => k + 1);
@@ -148,7 +182,90 @@ export default function ChallengePlayPage() {
   return (
     <div className="relative mx-auto max-w-2xl">
       <AnimatePresence mode="wait">
-        {step === "intro" ? (
+        {step === "intro" && native ? (
+          <motion.div
+            key="intro-app"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25, ease: "easeOut" }}
+            className="relative pb-24"
+          >
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -inset-x-4 -top-24 -z-10 h-[420px]"
+              style={{
+                background: `radial-gradient(ellipse 110% 70% at 50% 0%, color-mix(in srgb, ${CHALLENGE_COLORS[type]} 22%, transparent) 0%, transparent 70%)`,
+              }}
+            />
+            <Link href="/challenges" className="-ml-1 inline-flex items-center text-[13px] font-semibold text-muted">
+              <ChevronLeft className="h-4.5 w-4.5" />
+              {c.backToChallenges}
+            </Link>
+
+            <div className="mt-5 flex flex-col items-center text-center">
+              <span
+                className="flex h-[84px] w-[84px] items-center justify-center rounded-[28px]"
+                style={{
+                  backgroundColor: `color-mix(in srgb, ${CHALLENGE_COLORS[type]} 20%, transparent)`,
+                  color: CHALLENGE_COLORS[type],
+                  boxShadow: `0 20px 60px -18px ${CHALLENGE_COLORS[type]}`,
+                }}
+              >
+                <Icon className="h-10 w-10" />
+              </span>
+              {isDaily && (
+                <p className="mt-4 text-xs font-bold uppercase tracking-[0.07em] text-[#a5b4fc]">{c.dailyTitle}</p>
+              )}
+              <h1 className={isDaily ? "mt-1 text-[30px] font-bold leading-tight tracking-tight" : "mt-4 text-[30px] font-bold leading-tight tracking-tight"}>
+                {typeCopy.name}
+              </h1>
+              <p className="mt-1.5 max-w-xs text-[15px] leading-snug text-muted">{typeCopy.description}</p>
+              <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2 text-xs font-bold">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#facc15]/15 px-2.5 py-1 text-[#facc15]">
+                  <Zap className="h-3.5 w-3.5" fill="currentColor" />
+                  {fill(d.appUi.xpEarnUpTo, { n: isDaily ? 100 + DAILY_BONUS_XP : 100 })}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-muted">
+                  <Timer className="h-3.5 w-3.5" />1 {d.appUi.minuteShort}
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-6 divide-y divide-white/[0.06] rounded-3xl bg-surface">
+              <div className="flex items-start gap-3 p-4">
+                <Target className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#a5b4fc]" />
+                <p className="text-sm leading-relaxed">
+                  <span className="font-semibold">{c.goal}: </span>
+                  {typeCopy.goal}
+                </p>
+              </div>
+              <div className="flex items-center gap-3 p-4">
+                <Sparkles className="h-4.5 w-4.5 shrink-0 text-[#a5b4fc]" />
+                <p className="text-sm">{d.appUi.challengeSurprise}</p>
+              </div>
+            </div>
+
+            <div className="mt-5">
+              <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-[0.06em] text-muted">
+                {d.practice.languageLabel}
+              </p>
+              <LanguageSelector value={language} onChange={setLanguage} />
+            </div>
+
+            <div className="fixed inset-x-0 bottom-0 z-30 bg-[linear-gradient(to_top,var(--background)_70%,transparent)] px-5 pb-[calc(env(safe-area-inset-bottom)+14px)] pt-7">
+              <button
+                type="button"
+                onClick={begin}
+                disabled={!pick || starting}
+                className="mx-auto flex h-[54px] w-full max-w-md cursor-pointer items-center justify-center gap-2 rounded-[18px] bg-[linear-gradient(140deg,#8b7cf8,#4f46e5)] text-base font-semibold text-white shadow-[0_18px_40px_-16px_#4f46e5] disabled:opacity-60"
+              >
+                {d.appUi.challengeStart}
+                <ArrowRight className="h-4.5 w-4.5" />
+              </button>
+            </div>
+          </motion.div>
+        ) : step === "intro" ? (
           <motion.div
             key="intro"
             initial={{ opacity: 0, y: 12 }}
@@ -209,8 +326,8 @@ export default function ChallengePlayPage() {
             <Button
               size="lg"
               className="h-14 w-full rounded-2xl bg-[linear-gradient(135deg,var(--accent-hover),var(--accent))] text-base shadow-[0_20px_45px_-16px_var(--accent)] transition-transform hover:-translate-y-0.5"
-              onClick={() => setStep("record")}
-              disabled={!pick}
+              onClick={begin}
+              disabled={!pick || starting}
             >
               {c.startCta}
               <ArrowRight className="h-4.5 w-4.5" />
