@@ -272,7 +272,7 @@ export function RecorderPanel({
           <p className="mt-4 rounded-2xl bg-danger/10 px-4 py-2.5 text-sm text-danger">{errorMessage}</p>
         )}
         <div className="fixed inset-x-0 bottom-0 z-30 bg-[linear-gradient(to_top,var(--background)_70%,transparent)] px-4 pb-[calc(env(safe-area-inset-bottom)+14px)] pt-8">
-          <div className="mx-auto flex max-w-md items-center gap-3 rounded-[28px] bg-[#17171c] p-3 pl-5 text-left shadow-[0_-8px_40px_-12px_rgba(0,0,0,0.8)]">
+          <div className="mx-auto flex max-w-md items-center gap-3 rounded-[28px] border border-border bg-surface p-3 pl-5 text-left shadow-[0_-8px_30px_-14px_rgba(0,0,0,0.35)]">
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline gap-2">
                 <span className="text-[30px] font-bold leading-none tracking-tight tabular-nums" aria-live="polite">
@@ -282,18 +282,18 @@ export function RecorderPanel({
                   {fill(d.appUi.ofTarget, { t: formatDuration(targetSeconds) })}
                 </span>
               </div>
-              <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-[#27272a]">
+              <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-foreground/10">
                 <span
                   className="block h-full rounded-full transition-[width] duration-300"
                   style={{
                     width: `${Math.min(100, (recorder.elapsedSeconds / targetSeconds) * 100)}%`,
-                    backgroundColor: targetReached ? "#22c55e" : "#8b7cf8",
+                    backgroundColor: targetReached ? "#22c55e" : "var(--accent)",
                   }}
                 />
               </span>
               <p className="mt-1.5 truncate text-xs font-semibold text-muted">
                 {isRecording ? (
-                  <span className="text-[#f87171]">● {d.practice.recording}</span>
+                  <span className="text-danger">● {d.practice.recording}</span>
                 ) : isPaused ? (
                   <span className="text-warning">{d.practice.paused}</span>
                 ) : recorder.status === "requesting" ? (
@@ -310,7 +310,7 @@ export function RecorderPanel({
                 type="button"
                 onClick={isRecording ? recorder.pause : recorder.resume}
                 aria-label={isRecording ? d.practice.pause : d.practice.resume}
-                className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#27272a]"
+                className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-foreground/10"
               >
                 {isRecording ? <Pause className="h-4.5 w-4.5" /> : <Play className="h-4.5 w-4.5" />}
               </button>
@@ -357,14 +357,14 @@ export function RecorderPanel({
           value={Math.min(100, (recorder.elapsedSeconds / targetSeconds) * 100)}
           size={small ? 148 : 232}
           thickness={small ? 8 : 11}
-          color={targetReached ? "#22c55e" : "#8b7cf8"}
+          color={targetReached ? "#22c55e" : "var(--accent)"}
           animate={false}
         >
           <span
             className={cn(
               "font-bold leading-none tracking-tighter tabular-nums",
               small ? "text-[40px]" : "text-[64px]",
-              !isActive && "text-[#d4d4d8]",
+              !isActive && "text-muted",
             )}
             aria-live="polite"
           >
@@ -385,7 +385,7 @@ export function RecorderPanel({
 
         <div className="mt-4 flex h-7 items-center justify-center gap-2 text-[13px] font-semibold">
           {isRecording && !targetReached && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(239,68,68,0.15)] px-3 py-1 text-[#f87171]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(239,68,68,0.15)] px-3 py-1 text-danger">
               <span className="h-2 w-2 rounded-full bg-current" />
               {d.practice.recording}
             </span>
@@ -405,7 +405,7 @@ export function RecorderPanel({
                 key={stage}
                 className={cn(
                   "rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors",
-                  index === stageIndex ? "bg-[#6366f1] text-white" : "bg-[#1c1c21] text-muted",
+                  index === stageIndex ? "bg-accent text-white" : "bg-surface-muted text-muted",
                 )}
               >
                 {index + 1} · {stage}
@@ -437,7 +437,7 @@ export function RecorderPanel({
           <button
             type="button"
             onClick={isRecording ? recorder.pause : recorder.resume}
-            className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#1c1c21] px-3.5 py-2 text-[13px] font-semibold"
+            className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-surface-muted px-3.5 py-2 text-[13px] font-semibold"
           >
             {isRecording ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
             {isRecording ? d.practice.pause : d.practice.resume}

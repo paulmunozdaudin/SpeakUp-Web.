@@ -150,7 +150,7 @@ export default function PremiumPage() {
         <span className="mx-auto flex h-[60px] w-[60px] items-center justify-center rounded-[20px] bg-[linear-gradient(140deg,#fde047,#f59e0b)] text-[#422006] shadow-[0_18px_50px_-14px_#f59e0b]">
           <Crown className="h-7 w-7" />
         </span>
-        <p className="mt-3 text-xs font-bold uppercase tracking-[0.1em] text-[#eab308]">{m.name}</p>
+        <p className="mt-3 text-xs font-bold uppercase tracking-[0.1em] text-[var(--xp)]">{m.name}</p>
         <h1 className="mt-0.5 text-[28px] font-bold leading-tight tracking-tight">
           {premium.isPremium ? m.activeTitle : m.title}
         </h1>
@@ -160,7 +160,7 @@ export default function PremiumPage() {
       </div>
 
       {fromLimit && !premium.isPremium && (
-        <p className="mt-4 rounded-2xl bg-[#facc15]/15 px-4 py-2.5 text-center text-[13.5px] font-semibold text-[#eab308]">
+        <p className="mt-4 rounded-2xl bg-[#facc15]/15 px-4 py-2.5 text-center text-[13.5px] font-semibold text-[var(--xp)]">
           {fill(d.appUi.limitReached, { limit: FREE_WEEKLY_PRACTICES })}
         </p>
       )}
@@ -170,7 +170,7 @@ export default function PremiumPage() {
           const Icon = BENEFIT_ICONS[index] ?? Check;
           return (
             <li key={benefit.title} className="flex items-start gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#facc15]/15 text-[#eab308]">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#facc15]/15 text-[var(--xp)]">
                 <Icon className="h-4.5 w-4.5" />
               </span>
               <span>

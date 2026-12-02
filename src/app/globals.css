@@ -111,6 +111,21 @@ html:not(.native-app) .app-only {
   padding-top: calc(env(safe-area-inset-top) + 0.5rem) !important;
 }
 
+/* Builds of the app without the status-bar plugin: the clock and icons
+   follow the device, not the chosen theme. When they differ, a strip in
+   the device's colour keeps them readable (set by ThemeProvider). */
+.native-app[data-statusbar] body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: env(safe-area-inset-top);
+  z-index: 90;
+  background: #09090b;
+}
+.native-app[data-statusbar="light"] body::before {
+  background: #fafafa;
+}
+
 /* Make the web view feel like an app rather than a page in a browser. */
 html.native-app,
 .native-app body {

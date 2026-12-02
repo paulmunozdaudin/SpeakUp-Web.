@@ -123,7 +123,7 @@ export function Sidebar() {
 
       {/* Native app tab bar: four destinations around Practise, which is the
           one that stands out — a plain disc, labelled like the others. */}
-      <nav className="app-only app-tabbar fixed inset-x-0 bottom-0 z-40 border-t border-white/5 bg-[#0c0c10]/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-2xl">
+      <nav className="app-only app-tabbar fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-2xl">
         <div className="mx-auto flex h-[58px] max-w-md items-center px-2">
           {appTabs.map((tab) =>
             tab.record ? (
@@ -132,9 +132,9 @@ export function Sidebar() {
                 href={tab.href}
                 aria-label={tab.label}
                 onClick={() => void hapticTap()}
-                className="flex flex-1 flex-col items-center gap-1 text-[10.5px] font-medium text-white"
+                className="flex flex-1 flex-col items-center gap-1 text-[10.5px] font-medium text-foreground"
               >
-                <span className="-mt-5 flex h-[46px] w-[46px] items-center justify-center rounded-full bg-accent text-white ring-4 ring-[#0c0c10]">
+                <span className="-mt-5 flex h-[46px] w-[46px] items-center justify-center rounded-full bg-accent text-white ring-4 ring-background">
                   <tab.icon className="h-[23px] w-[23px]" strokeWidth={2} />
                 </span>
                 {tab.label}
@@ -146,7 +146,7 @@ export function Sidebar() {
                 onClick={() => void hapticTap()}
                 className={cn(
                   "flex flex-1 flex-col items-center gap-1 text-[10.5px] font-medium",
-                  tab.active ? "text-white" : "text-[#71717a]",
+                  tab.active ? "text-foreground" : "text-muted",
                 )}
               >
                 <tab.icon className="h-[23px] w-[23px]" strokeWidth={tab.active ? 2.4 : 1.9} />

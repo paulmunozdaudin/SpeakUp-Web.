@@ -16,16 +16,19 @@ export const NATIVE_AUTH_CALLBACK = `${APP_URL_SCHEME}://auth/callback`;
 /** Inline <head> script: runs before first paint, so the app never
  *  flashes web-only UI. Capacitor injects window.Capacitor at document
  *  start. In the app, the marketing landing is skipped entirely (the app
- *  opens on its own home screen), the theme is always dark, and the
- *  loading screen (AppIntro) shows on the first load of each launch. */
+ *  opens on its own home screen), the theme is dark until the user picks
+ *  another in Settings, and the loading screen (AppIntro) shows on the
+ *  first load of each launch. */
 export const nativeInitScript = `
 (function () {
   try {
     var c = window.Capacitor;
     if (c && c.isNativePlatform && c.isNativePlatform()) {
       var root = document.documentElement;
-      root.classList.add("native-app", "dark");
-      try { localStorage.setItem("eloq-theme", "dark"); } catch (e) {}
+      root.classList.add("native-app");
+      // Dark unless the user chose otherwise (themeInitScript, which runs
+      // first, has already applied a stored choice).
+      try { if (!localStorage.getItem("eloq-theme")) root.classList.add("dark"); } catch (e) { root.classList.add("dark"); }
       // React owns <html>'s class attribute: if it ever has to render the
       // document again on the client (a hydration error does that), it
       // writes its own value back and these classes are gone — the app
@@ -38,7 +41,7 @@ export const nativeInitScript = `
           if (root.classList.contains("native-app")) {
             kept = ours.filter(function (c) { return root.classList.contains(c); });
           } else {
-            root.classList.add("native-app", "dark");
+            root.classList.add("native-app");
             kept.forEach(function (c) { root.classList.add(c); });
           }
         }).observe(root, { attributes: true, attributeFilter: ["class"] });

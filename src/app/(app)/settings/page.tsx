@@ -12,13 +12,18 @@ import {
   FileText,
   Globe,
   LifeBuoy,
+  Moon,
   Share2,
   ShieldCheck,
+  Smartphone,
+  Sun,
   User as UserIcon,
   Vibrate,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { useMounted } from "@/hooks/use-mounted";
 import { useUser } from "@/hooks/use-user";
+import { useTheme, type Theme } from "@/components/theme/theme-provider";
 import { useOnboarding } from "@/hooks/use-onboarding";
 import { usePremium } from "@/hooks/use-premium";
 import { useDict, useLocale, type Locale } from "@/lib/i18n";
@@ -49,13 +54,19 @@ const LANGUAGES: { value: Locale; label: string }[] = [
   { value: "fr", label: "Français" },
 ];
 
+const THEMES: { value: Theme; label: "themeLight" | "themeDark" | "themeSystem"; icon: LucideIcon }[] = [
+  { value: "light", label: "themeLight", icon: Sun },
+  { value: "dark", label: "themeDark", icon: Moon },
+  { value: "system", label: "themeSystem", icon: Smartphone },
+];
+
 function Section({ title, children, className }: { title?: string; children: React.ReactNode; className?: string }) {
   return (
     <section className={className}>
       {title && (
         <h2 className="mb-2 px-1 text-xs font-semibold uppercase tracking-[0.06em] text-muted">{title}</h2>
       )}
-      <div className="divide-y divide-white/[0.06] overflow-hidden rounded-3xl bg-surface">{children}</div>
+      <div className="divide-y divide-border overflow-hidden rounded-3xl bg-surface">{children}</div>
     </section>
   );
 }
@@ -84,7 +95,7 @@ function Toggle({ on, onChange, label, disabled }: { on: boolean; onChange: (nex
       onClick={() => onChange(!on)}
       className={cn(
         "relative h-7 w-[46px] shrink-0 cursor-pointer rounded-full transition-colors disabled:opacity-60",
-        on ? "bg-[#34d399]" : "bg-[#3f3f46]",
+        on ? "bg-[#34d399]" : "bg-foreground/20",
       )}
     >
       <span
@@ -98,7 +109,8 @@ function Toggle({ on, onChange, label, disabled }: { on: boolean; onChange: (nex
 }
 
 /**
- * Everything you can change, in one place: account, language, the daily
+ * Everything you can change, in one place: account, appearance (light,
+ * dark or the device's), language, the daily
  * reminder, vibration, the permission to analyse with AI, legal and help.
  * Reached from the gear on the profile.
  */
@@ -111,6 +123,8 @@ export default function SettingsPage() {
   const { user, loading: userLoading } = useUser();
   const plan = useOnboarding();
   const premium = usePremium();
+  const { theme, setTheme } = useTheme();
+  const mounted = useMounted();
 
   const [languageOpen, setLanguageOpen] = useState(false);
   const [reminder, setReminder] = useState<ReminderSettings>(DEFAULT_REMINDER);
@@ -202,7 +216,7 @@ export default function SettingsPage() {
       <Section title={a.account}>
         {user ? (
           <div className={ROW}>
-            <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-[linear-gradient(140deg,#8b7cf8,#4f46e5)] font-bold text-white">
+            <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-accent font-bold text-white">
               {name.charAt(0).toUpperCase()}
             </span>
             <span className="min-w-0">
@@ -217,7 +231,7 @@ export default function SettingsPage() {
               <span className="block font-semibold">{a.signInRow}</span>
               <span className="block text-[12.5px] leading-snug text-muted">{a.guestHint}</span>
             </span>
-            <ChevronRight className="h-4.5 w-4.5 shrink-0 text-[#71717a]" />
+            <ChevronRight className="h-4.5 w-4.5 shrink-0 text-muted/60" />
           </Link>
         )}
         <Link href="/premium" className={ROW}>
@@ -226,7 +240,7 @@ export default function SettingsPage() {
           <span className="text-[14.5px] text-muted">
             {premium.loading ? "" : premium.isPremium ? d.premium.profileActiveHint : d.profile.freePlan}
           </span>
-          <ChevronRight className="h-4.5 w-4.5 shrink-0 text-[#71717a]" />
+          <ChevronRight className="h-4.5 w-4.5 shrink-0 text-muted/60" />
         </Link>
         {/* Founders only: their hand-set Premium is off here by default,
             so they see what a free user sees. */}
@@ -243,11 +257,41 @@ export default function SettingsPage() {
       </Section>
 
       <Section title={a.preferences}>
+        <div className={cn(ROW, "flex-wrap gap-y-2.5")}>
+          <RowIcon icon={Moon} color="#6366f1" />
+          <span className="flex-1">{a.appearance}</span>
+          <div role="radiogroup" aria-label={a.appearance} className="flex w-full gap-1 rounded-xl bg-surface-muted p-1">
+            {THEMES.map((option) => {
+              // What is stored is only known on the device, never when the
+              // page is built: nothing is marked until it is mounted.
+              const active = mounted && theme === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => {
+                    void hapticTap();
+                    setTheme(option.value);
+                  }}
+                  className={cn(
+                    "flex h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[9px] text-[14px] font-medium transition-colors",
+                    active ? "bg-background font-semibold text-foreground shadow-sm" : "text-muted",
+                  )}
+                >
+                  <option.icon className="h-4 w-4" />
+                  {a[option.label]}
+                </button>
+              );
+            })}
+          </div>
+        </div>
         <button type="button" className={cn(ROW, "cursor-pointer")} onClick={() => setLanguageOpen((open) => !open)}>
           <RowIcon icon={Globe} color="#0ea5e9" />
           <span className="flex-1">{a.language}</span>
           <span className="text-[14.5px] text-muted">{LANGUAGES.find((l) => l.value === locale)?.label}</span>
-          <ChevronRight className={cn("h-4.5 w-4.5 shrink-0 text-[#71717a] transition-transform", languageOpen && "rotate-90")} />
+          <ChevronRight className={cn("h-4.5 w-4.5 shrink-0 text-muted/60 transition-transform", languageOpen && "rotate-90")} />
         </button>
         {languageOpen &&
           LANGUAGES.map((language) => (
@@ -258,7 +302,7 @@ export default function SettingsPage() {
                 setLocale(language.value);
                 setLanguageOpen(false);
               }}
-              className={cn(ROW, "min-h-[48px] cursor-pointer pl-[58px]", language.value === locale && "font-semibold text-[#a5b4fc]")}
+              className={cn(ROW, "min-h-[48px] cursor-pointer pl-[58px]", language.value === locale && "font-semibold text-accent")}
             >
               <span className="flex-1">{language.label}</span>
               {language.value === locale && <Check className="h-4.5 w-4.5" />}
@@ -283,7 +327,7 @@ export default function SettingsPage() {
             />
           </div>
           {reminder.enabled && (
-            <label className={cn(ROW, "min-h-[48px] border-t border-white/[0.06] pl-[58px]")}>
+            <label className={cn(ROW, "min-h-[48px] border-t border-border pl-[58px]")}>
               <span className="flex-1">{r.timeLabel}</span>
               <input
                 type="time"
@@ -338,12 +382,12 @@ export default function SettingsPage() {
         <Link href="/privacy" className={ROW}>
           <RowIcon icon={FileText} color="#3f3f46" />
           <span className="flex-1">{d.appLegal.privacy}</span>
-          <ChevronRight className="h-4.5 w-4.5 shrink-0 text-[#71717a]" />
+          <ChevronRight className="h-4.5 w-4.5 shrink-0 text-muted/60" />
         </Link>
         <Link href="/terms" className={ROW}>
           <RowIcon icon={FileText} color="#3f3f46" />
           <span className="flex-1">{d.appLegal.terms}</span>
-          <ChevronRight className="h-4.5 w-4.5 shrink-0 text-[#71717a]" />
+          <ChevronRight className="h-4.5 w-4.5 shrink-0 text-muted/60" />
         </Link>
       </Section>
 
@@ -351,7 +395,7 @@ export default function SettingsPage() {
         <Link href="/support" className={ROW}>
           <RowIcon icon={LifeBuoy} color="#ec4899" />
           <span className="flex-1">{d.appLegal.support}</span>
-          <ChevronRight className="h-4.5 w-4.5 shrink-0 text-[#71717a]" />
+          <ChevronRight className="h-4.5 w-4.5 shrink-0 text-muted/60" />
         </Link>
         <button
           type="button"
@@ -360,7 +404,7 @@ export default function SettingsPage() {
         >
           <RowIcon icon={Share2} color="#eab308" />
           <span className="flex-1">{a.shareApp}</span>
-          <ChevronRight className="h-4.5 w-4.5 shrink-0 text-[#71717a]" />
+          <ChevronRight className="h-4.5 w-4.5 shrink-0 text-muted/60" />
         </button>
       </Section>
 
@@ -371,7 +415,7 @@ export default function SettingsPage() {
               type="button"
               disabled={accountBusy}
               onClick={handleSignOut}
-              className={cn(ROW, "cursor-pointer justify-center font-semibold text-[#f87171] disabled:opacity-60")}
+              className={cn(ROW, "cursor-pointer justify-center font-semibold text-danger disabled:opacity-60")}
             >
               {d.common.logOut}
             </button>

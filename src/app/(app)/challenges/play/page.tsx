@@ -208,14 +208,14 @@ export default function ChallengePlayPage() {
                 <Icon className="h-10 w-10" />
               </span>
               {isDaily && (
-                <p className="mt-4 text-xs font-bold uppercase tracking-[0.07em] text-[#a5b4fc]">{c.dailyTitle}</p>
+                <p className="mt-4 text-xs font-bold uppercase tracking-[0.07em] text-accent">{c.dailyTitle}</p>
               )}
               <h1 className={isDaily ? "mt-1 text-[30px] font-bold leading-tight tracking-tight" : "mt-4 text-[30px] font-bold leading-tight tracking-tight"}>
                 {typeCopy.name}
               </h1>
               <p className="mt-1.5 max-w-xs text-[15px] leading-snug text-muted">{typeCopy.description}</p>
               <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2 text-xs font-bold">
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#facc15]/15 px-2.5 py-1 text-[#facc15]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--xp)_15%,transparent)] px-2.5 py-1 text-[var(--xp)]">
                   <Zap className="h-3.5 w-3.5" fill="currentColor" />
                   {fill(d.appUi.xpEarnUpTo, { n: isDaily ? 100 + DAILY_BONUS_XP : 100 })}
                 </span>
@@ -225,16 +225,16 @@ export default function ChallengePlayPage() {
               </div>
             </div>
 
-            <div className="mt-6 divide-y divide-white/[0.06] rounded-3xl bg-surface">
+            <div className="mt-6 divide-y divide-border rounded-3xl bg-surface">
               <div className="flex items-start gap-3 p-4">
-                <Target className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#a5b4fc]" />
+                <Target className="mt-0.5 h-4.5 w-4.5 shrink-0 text-accent" />
                 <p className="text-sm leading-relaxed">
                   <span className="font-semibold">{c.goal}: </span>
                   {typeCopy.goal}
                 </p>
               </div>
               <div className="flex items-center gap-3 p-4">
-                <Sparkles className="h-4.5 w-4.5 shrink-0 text-[#a5b4fc]" />
+                <Sparkles className="h-4.5 w-4.5 shrink-0 text-accent" />
                 <p className="text-sm">{d.appUi.challengeSurprise}</p>
               </div>
             </div>
@@ -289,7 +289,7 @@ export default function ChallengePlayPage() {
                   {typeCopy.name}
                 </h1>
                 <p className="mt-1.5 text-[15px] text-muted">{typeCopy.description}</p>
-                <p className="app-only mt-2.5 inline-flex items-center gap-1 rounded-full bg-[#facc15]/15 px-2.5 py-1 text-xs font-bold text-[#facc15]">
+                <p className="app-only mt-2.5 inline-flex items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--xp)_15%,transparent)] px-2.5 py-1 text-xs font-bold text-[var(--xp)]">
                   <Zap className="h-3.5 w-3.5" fill="currentColor" />
                   {fill(d.appUi.xpEarnUpTo, { n: isDaily ? 100 + DAILY_BONUS_XP : 100 })}
                 </p>
@@ -348,7 +348,7 @@ export default function ChallengePlayPage() {
                 type="button"
                 onClick={anotherOne}
                 disabled={analyzing}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#1c1c21] px-3 py-1.5 text-foreground disabled:opacity-50"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-surface-muted px-3 py-1.5 text-foreground disabled:opacity-50"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 {c.anotherTopic}
@@ -363,7 +363,7 @@ export default function ChallengePlayPage() {
                 transition={{ duration: 0.3, ease: "easeOut" }}
                 className={text ? "mt-5" : "mb-8 mt-7"}
               >
-                <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#a5b4fc]">
+                <p className="text-xs font-semibold uppercase tracking-[0.06em] text-accent">
                   {typeCopy.name}
                 </p>
                 <h1 className="mt-2 text-[25px] font-bold leading-[1.2] tracking-tight">

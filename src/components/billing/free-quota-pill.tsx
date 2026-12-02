@@ -26,11 +26,11 @@ export function FreeQuotaPill({ className }: { className?: string }) {
       href={out ? "/premium?limit=1" : "/premium"}
       className={cn(
         "flex items-center gap-2.5 text-[13px] leading-snug text-muted active:opacity-60",
-        out && "rounded-xl bg-[#facc15]/12 px-3.5 py-3 text-foreground",
+        out && "rounded-xl bg-[color-mix(in_srgb,var(--xp)_14%,transparent)] px-3.5 py-3 text-foreground",
         className,
       )}
     >
-      <Crown className="h-4 w-4 shrink-0 text-[#eab308]" />
+      <Crown className="h-4 w-4 shrink-0 text-[var(--xp)]" />
       <span className="min-w-0 flex-1">
         <span className={cn(out && "font-semibold")}>
           {out ? a.freeLeftNone : quota.left === 1 ? a.freeLeftOne : fill(a.freeLeftMany, { n: quota.left })}
