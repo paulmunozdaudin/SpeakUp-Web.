@@ -191,13 +191,6 @@ export default function ChallengePlayPage() {
             transition={{ duration: 0.25, ease: "easeOut" }}
             className="relative pb-24"
           >
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -inset-x-4 -top-24 -z-10 h-[420px]"
-              style={{
-                background: `radial-gradient(ellipse 110% 70% at 50% 0%, color-mix(in srgb, ${CHALLENGE_COLORS[type]} 22%, transparent) 0%, transparent 70%)`,
-              }}
-            />
             <Link href="/challenges" className="-ml-1 inline-flex items-center text-[13px] font-semibold text-muted">
               <ChevronLeft className="h-4.5 w-4.5" />
               {c.backToChallenges}
@@ -258,7 +251,7 @@ export default function ChallengePlayPage() {
                 type="button"
                 onClick={begin}
                 disabled={!pick || starting}
-                className="mx-auto flex h-[54px] w-full max-w-md cursor-pointer items-center justify-center gap-2 rounded-[18px] bg-[linear-gradient(140deg,#8b7cf8,#4f46e5)] text-base font-semibold text-white shadow-[0_18px_40px_-16px_#4f46e5] disabled:opacity-60"
+                className="mx-auto flex h-[54px] w-full max-w-md cursor-pointer items-center justify-center gap-2 rounded-[18px] bg-accent text-base font-semibold text-white shadow-[0_18px_40px_-16px_#4f46e5] disabled:opacity-60"
               >
                 {d.appUi.challengeStart}
                 <ArrowRight className="h-4.5 w-4.5" />
@@ -283,7 +276,7 @@ export default function ChallengePlayPage() {
             </Link>
 
             <div className="flex items-start gap-4">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,var(--accent-hover),var(--accent))] text-white shadow-[0_10px_24px_-8px_var(--accent)]">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-accent text-white">
                 <Icon className="h-7 w-7" />
               </span>
               <div className="min-w-0">
@@ -325,7 +318,7 @@ export default function ChallengePlayPage() {
 
             <Button
               size="lg"
-              className="h-14 w-full rounded-2xl bg-[linear-gradient(135deg,var(--accent-hover),var(--accent))] text-base shadow-[0_20px_45px_-16px_var(--accent)] transition-transform hover:-translate-y-0.5"
+              className="h-14 w-full rounded-2xl bg-accent text-base transition-transform"
               onClick={begin}
               disabled={!pick || starting}
             >
@@ -344,7 +337,7 @@ export default function ChallengePlayPage() {
           >
             <div
               aria-hidden
-              className="pointer-events-none absolute -inset-x-4 -top-24 -z-10 h-[640px] bg-[radial-gradient(circle_at_50%_55%,#1e1b4b_0%,transparent_68%)]"
+              className="pointer-events-none absolute -inset-x-4 -top-24 -z-10 h-[640px] hidden"
             />
             <div className="flex items-center justify-between text-[13px] font-semibold text-muted">
               <Link href="/challenges" className="inline-flex items-center gap-1">
@@ -431,7 +424,7 @@ export default function ChallengePlayPage() {
                 initial={{ opacity: 0, scale: 0.97 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.3, ease: "easeOut" }}
-                className="relative overflow-hidden rounded-3xl border border-accent/50 bg-[linear-gradient(165deg,color-mix(in_srgb,var(--accent)_14%,transparent),transparent_65%)] p-6"
+                className="relative overflow-hidden rounded-3xl border border-border p-6"
               >
                 <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-accent">
                   <Icon className="h-3.5 w-3.5" />

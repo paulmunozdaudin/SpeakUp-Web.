@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Cookie, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useDict } from "@/lib/i18n";
 
@@ -38,29 +37,19 @@ export function CookieNotice() {
 
   if (!visible) return null;
 
+  // A small note above the navigation, not a wall across the screen: there
+  // is nothing to choose here, so it must not get in the way of the app.
   return (
-    <div className="web-only fixed inset-x-0 bottom-0 z-50 border-t border-border bg-surface/95 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4 shadow-[0_-8px_30px_rgba(0,0,0,0.08)] backdrop-blur sm:px-6">
-      <div className="mx-auto flex max-w-4xl flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-2.5 text-sm text-muted">
-          <Cookie className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-          <p>
-            {d.cookieNotice.text}{" "}
-            <Link href="/cookies" className="underline hover:text-foreground">
-              {d.cookieNotice.link}
-            </Link>
-          </p>
-        </div>
-        <Button size="sm" onClick={dismiss} className="w-full shrink-0 sm:w-auto">
-          {d.cookieNotice.dismiss}
-        </Button>
-        <button
-          aria-label={d.cookieNotice.dismiss}
-          onClick={dismiss}
-          className="absolute right-3 top-3 text-muted hover:text-foreground sm:hidden"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
+    <div className="web-only fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-xl items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3 shadow-[0_8px_30px_rgba(0,0,0,0.12)] md:bottom-4">
+      <p className="min-w-0 flex-1 text-[12.5px] leading-snug text-muted">
+        {d.cookieNotice.text}{" "}
+        <Link href="/cookies" className="underline hover:text-foreground">
+          {d.cookieNotice.link}
+        </Link>
+      </p>
+      <Button size="sm" variant="secondary" onClick={dismiss} className="shrink-0">
+        {d.cookieNotice.dismiss}
+      </Button>
     </div>
   );
 }

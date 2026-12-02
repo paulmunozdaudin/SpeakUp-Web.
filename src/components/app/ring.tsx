@@ -10,7 +10,7 @@ export function Ring({
   size,
   thickness = 8,
   color,
-  track = "rgba(255,255,255,0.08)",
+  track = "color-mix(in srgb, var(--foreground) 10%, transparent)",
   animate = true,
   className,
   children,

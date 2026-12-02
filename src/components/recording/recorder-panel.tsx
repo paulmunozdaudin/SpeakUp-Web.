@@ -323,8 +323,8 @@ export function RecorderPanel({
               className={cn(
                 "flex h-[68px] w-[68px] shrink-0 cursor-pointer items-center justify-center rounded-full text-white disabled:opacity-50",
                 isActive
-                  ? "bg-[#ef4444] shadow-[0_0_36px_-6px_rgba(239,68,68,0.7)]"
-                  : "bg-[linear-gradient(140deg,#8b7cf8,#4f46e5)] shadow-[0_0_36px_-8px_#4f46e5]",
+                  ? "bg-[#ef4444]"
+                  : "bg-accent",
               )}
             >
               {isActive ? <span className="h-6 w-6 rounded-md bg-white" /> : <Mic className="h-7 w-7" />}
@@ -423,8 +423,8 @@ export function RecorderPanel({
             "flex h-[84px] w-[84px] cursor-pointer items-center justify-center rounded-full text-white disabled:opacity-50",
             small ? "mt-5" : "mt-8",
             isActive
-              ? "bg-[#ef4444] shadow-[0_0_50px_-6px_rgba(239,68,68,0.7)]"
-              : "bg-[linear-gradient(140deg,#8b7cf8,#4f46e5)] shadow-[0_0_50px_-8px_#4f46e5]",
+              ? "bg-[#ef4444]"
+              : "bg-accent",
           )}
         >
           {isActive ? <span className="h-7 w-7 rounded-[7px] bg-white" /> : <Mic className="h-9 w-9" />}
@@ -617,8 +617,8 @@ export function RecorderPanel({
             className={cn(
               "relative flex h-24 w-24 cursor-pointer items-center justify-center rounded-full text-white transition-all duration-300 active:scale-95 disabled:opacity-50",
               isActive
-                ? "bg-[linear-gradient(135deg,#f87171,var(--danger))] shadow-[0_20px_45px_-14px_var(--danger)]"
-                : "bg-[linear-gradient(135deg,var(--accent-hover),var(--accent))] shadow-[0_20px_45px_-14px_var(--accent)] hover:-translate-y-0.5",
+                ? "bg-danger"
+                : "bg-accent",
             )}
           >
             {isActive ? (

@@ -399,7 +399,7 @@ export default function ExamModePage() {
       {step === "setup" && (
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 -top-10 -z-10 h-[420px] bg-[radial-gradient(ellipse_at_top,var(--accent-soft),transparent_70%)]"
+          className="pointer-events-none absolute inset-x-0 -top-10 -z-10 h-[420px] hidden"
         />
       )}
       <AnimatePresence mode="wait">
@@ -444,8 +444,8 @@ export default function ExamModePage() {
                       className={cn(
                         "group relative flex h-full w-full cursor-pointer flex-col items-center gap-0 rounded-2xl border p-5 text-center text-xs font-semibold transition-all duration-200",
                         active
-                          ? "border-accent bg-[linear-gradient(165deg,color-mix(in_srgb,var(--accent)_16%,transparent),transparent_60%)] shadow-[0_18px_45px_-18px_var(--accent)]"
-                          : "border-border bg-surface hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-sm",
+                          ? "border-accent bg-accent-soft"
+                          : "border-border bg-surface hover:border-accent/40 hover:shadow-sm",
                       )}
                     >
                       {active && (
@@ -457,7 +457,7 @@ export default function ExamModePage() {
                         className={cn(
                           "mb-3.5 flex h-11 w-11 items-center justify-center rounded-2xl transition-colors",
                           active
-                            ? "bg-[linear-gradient(135deg,var(--accent-hover),var(--accent))] text-white shadow-[0_8px_20px_-6px_var(--accent)]"
+                            ? "bg-accent text-white"
                             : "bg-surface-muted text-muted group-hover:text-foreground",
                         )}
                       >
@@ -523,7 +523,7 @@ export default function ExamModePage() {
 
             <Button
               size="lg"
-              className="h-14 w-full rounded-2xl bg-[linear-gradient(135deg,var(--accent-hover),var(--accent))] text-base shadow-[0_20px_45px_-16px_var(--accent)] transition-transform hover:-translate-y-0.5 hover:shadow-[0_24px_50px_-14px_var(--accent)]"
+              className="h-14 w-full rounded-2xl bg-accent text-base transition-transform hover:"
               onClick={handleStart}
             >
               {d.examMode.startExam}

@@ -1,22 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft,
   ArrowRight,
   FileText,
-  GraduationCap,
   MessageSquare,
   Mic,
   Presentation,
   Rocket,
   ScrollText,
-  Sparkles,
   Video,
-  Zap,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type {
@@ -42,6 +38,7 @@ import { QuotaExceededNotice } from "@/components/billing/quota-exceeded-notice"
 import { FreeQuotaPill } from "@/components/billing/free-quota-pill";
 import { useDict } from "@/lib/i18n";
 import { useNativeApp } from "@/hooks/use-native-app";
+import { PracticeList } from "@/components/app/practice-list";
 import type { CapturedFrame } from "@/utils/video-frames";
 import type { PauseEvent } from "@/hooks/use-speech-recorder";
 import { reportClientError } from "@/utils/report-error";
@@ -66,7 +63,7 @@ const fieldLabel = "block text-[13px] font-semibold uppercase tracking-wide text
 const segment = (active: boolean) =>
   cn(
     "flex cursor-pointer flex-col items-center gap-2 rounded-2xl px-2 py-3.5 text-center",
-    active ? "bg-accent text-white shadow-[0_10px_26px_-12px_var(--accent)]" : "bg-surface text-muted",
+    active ? "bg-accent text-white" : "bg-surface text-muted",
   );
 
 const PICKER_ICONS: Partial<Record<PracticeMode, LucideIcon>> = {
@@ -121,9 +118,7 @@ export default function PracticePage() {
       ...(mode ? { mode } : {}),
       language,
     }));
-    // The app has its own home screen, so it never shows the section picker.
-    const inApp = document.documentElement.classList.contains("native-app");
-    if (mode || params.get("section") === "presentation" || inApp) setStep("setup");
+    if (mode || params.get("section") === "presentation") setStep("setup");
   }, []);
   const [titleError, setTitleError] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
@@ -195,12 +190,6 @@ export default function PracticePage() {
 
   return (
     <div className="relative mx-auto max-w-2xl">
-      {step !== "record" && (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 -top-10 -z-10 h-[420px] bg-[radial-gradient(ellipse_at_top,var(--accent-soft),transparent_70%)]"
-        />
-      )}
       <AnimatePresence mode="wait">
         {step === "choose" ? (
           <motion.div
@@ -209,74 +198,12 @@ export default function PracticePage() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, x: -16 }}
             transition={{ duration: 0.25, ease: "easeOut" }}
-            className="space-y-8"
+            className="mx-auto max-w-md"
           >
-            <div>
-              <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs font-medium text-muted">
-                <Sparkles className="h-3.5 w-3.5 text-accent" />
-                {d.practice.setupEyebrow}
-              </span>
-              <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-                {d.practice.chooseTitle}
-              </h1>
-              <p className="mt-2 text-[15px] text-muted">{d.practice.chooseSubtitle}</p>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={() => setStep("setup")}
-                className="group flex cursor-pointer flex-col rounded-3xl border border-border bg-surface p-6 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/50 hover:shadow-[0_18px_45px_-20px_var(--accent)]"
-              >
-                <span className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent">
-                  <Presentation className="h-6 w-6" />
-                </span>
-                <span className="text-lg font-semibold tracking-tight">
-                  {d.practice.sectionPresentationTitle}
-                </span>
-                <span className="mt-2 flex-1 text-sm leading-relaxed text-muted">
-                  {d.practice.sectionPresentationDescription}
-                </span>
-                <ArrowRight className="mt-5 h-5 w-5 text-accent transition-transform group-hover:translate-x-1" />
-              </button>
-
-              <Link
-                href="/challenges"
-                className="group relative flex flex-col overflow-hidden rounded-3xl border border-accent/50 bg-[linear-gradient(165deg,color-mix(in_srgb,var(--accent)_14%,transparent),transparent_65%)] p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-accent hover:shadow-[0_18px_45px_-18px_var(--accent)]"
-              >
-                <span className="absolute right-5 top-5 rounded-full bg-accent px-2.5 py-1 text-[11px] font-semibold text-white">
-                  {d.practice.newBadge}
-                </span>
-                <span className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,var(--accent-hover),var(--accent))] text-white shadow-[0_8px_20px_-6px_var(--accent)]">
-                  <Zap className="h-6 w-6" />
-                </span>
-                <span className="text-lg font-semibold tracking-tight">
-                  {d.practice.sectionChallengesTitle}
-                </span>
-                <span className="mt-2 flex-1 text-sm leading-relaxed text-muted">
-                  {d.practice.sectionChallengesDescription}
-                </span>
-                <ArrowRight className="mt-5 h-5 w-5 text-accent transition-transform group-hover:translate-x-1" />
-              </Link>
-            </div>
-
-            <Link
-              href="/exam"
-              className="group flex items-center gap-4 rounded-2xl border border-border bg-surface px-5 py-4 transition-colors hover:border-accent/40"
-            >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-muted group-hover:text-foreground">
-                <GraduationCap className="h-5 w-5" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold">
-                  {d.practice.sectionExamTitle}
-                </span>
-                <span className="block text-xs text-muted">
-                  {d.practice.sectionExamDescription}
-                </span>
-              </span>
-              <ArrowRight className="h-4 w-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5" />
-            </Link>
+            <h1 className="text-[34px] font-bold leading-[1.08] tracking-tight">{d.appHome.chooseTitle}</h1>
+            <p className="mt-3 text-[15px] leading-snug text-muted">{d.appHome.chooseSubtitle}</p>
+            <PracticeList className="mt-6" onPresentation={() => setStep("setup")} />
+            <FreeQuotaPill className="mt-8" />
           </motion.div>
         ) : step === "setup" ? (
           <motion.div
@@ -290,13 +217,14 @@ export default function PracticePage() {
             {native ? (
               <>
                 <div>
-                  <Link
-                    href="/home"
+                  <button
+                    type="button"
+                    onClick={() => setStep("choose")}
                     aria-label={d.appLegal.back}
-                    className="-ml-2 mb-2 flex h-10 w-10 items-center justify-center rounded-full text-muted"
+                    className="-ml-2 mb-2 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-muted"
                   >
                     <ArrowLeft className="h-5.5 w-5.5" />
-                  </Link>
+                  </button>
                   <h1 className="text-[34px] font-bold leading-none tracking-tight">
                     {d.appHome.newPractice}
                   </h1>
@@ -395,7 +323,7 @@ export default function PracticePage() {
 
                 <Button
                   size="lg"
-                  className="h-14 w-full rounded-2xl bg-[linear-gradient(135deg,var(--accent-hover),var(--accent))] text-base shadow-[0_20px_45px_-16px_var(--accent)]"
+                  className="h-14 w-full rounded-2xl bg-accent text-base"
                   onClick={handleContinue}
                 >
                   {d.practice.startPracticeCta}
@@ -417,10 +345,6 @@ export default function PracticePage() {
                 <ArrowLeft className="h-4 w-4" />
                 {d.practice.backToSections}
               </button>
-              <span className="mb-4 flex w-fit items-center gap-2 items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs font-medium text-muted">
-                <Sparkles className="h-3.5 w-3.5 text-accent" />
-                {d.practice.setupEyebrow}
-              </span>
               <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
                 {d.practice.setupTitle}
               </h1>
@@ -523,7 +447,7 @@ export default function PracticePage() {
 
             <Button
               size="lg"
-              className="h-14 w-full rounded-2xl bg-[linear-gradient(135deg,var(--accent-hover),var(--accent))] text-base shadow-[0_20px_45px_-16px_var(--accent)] transition-transform hover:-translate-y-0.5 hover:shadow-[0_24px_50px_-14px_var(--accent)]"
+              className="h-14 w-full rounded-2xl bg-accent text-base transition-transform hover:"
               onClick={handleContinue}
             >
               {d.practice.startPracticeCta}

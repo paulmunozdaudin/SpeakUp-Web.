@@ -178,7 +178,7 @@ export default function InterviewModePage() {
       {step === "setup" && (
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 -top-10 -z-10 h-[420px] bg-[radial-gradient(ellipse_at_top,var(--accent-soft),transparent_70%)]"
+          className="pointer-events-none absolute inset-x-0 -top-10 -z-10 h-[420px] hidden"
         />
       )}
       <AnimatePresence mode="wait">
@@ -234,7 +234,7 @@ export default function InterviewModePage() {
 
             <Button
               size="lg"
-              className="h-14 w-full rounded-2xl bg-[linear-gradient(135deg,var(--accent-hover),var(--accent))] text-base shadow-[0_20px_45px_-16px_var(--accent)] transition-transform hover:-translate-y-0.5 hover:shadow-[0_24px_50px_-14px_var(--accent)]"
+              className="h-14 w-full rounded-2xl bg-accent text-base transition-transform hover:"
               onClick={handleStart}
             >
               {d.interviewMode.startInterview}

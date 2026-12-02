@@ -9,9 +9,7 @@ import { toSummary } from "@/services/sessions.service";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
-import { SessionListItem } from "@/components/dashboard/session-list-item";
 import { SessionRow } from "@/components/app/session-row";
-import { useNativeApp } from "@/hooks/use-native-app";
 import { useDict } from "@/lib/i18n";
 import { cn } from "@/utils/cn";
 
@@ -19,9 +17,7 @@ type ModeFilter = PracticeMode | "all";
 
 export default function HistoryPage() {
   const d = useDict();
-  const native = useNativeApp();
-  // The app's rows have their own look; the list logic is shared.
-  const Row = native ? SessionRow : SessionListItem;
+  const Row = SessionRow;
   const { sessions, loading, error, remove } = useSessions();
   const [query, setQuery] = useState("");
   const [modeFilter, setModeFilter] = useState<ModeFilter>("all");
@@ -42,9 +38,9 @@ export default function HistoryPage() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-md space-y-6">
       <div>
-        <Link href="/dashboard" className="app-only -ml-1 mb-2 inline-flex items-center text-[13px] font-semibold text-muted">
+        <Link href="/dashboard" className="-ml-1 mb-2 inline-flex items-center text-[14px] font-medium text-muted">
           <ChevronLeft className="h-4.5 w-4.5" />
           {d.nav.dashboard}
         </Link>
@@ -117,7 +113,7 @@ export default function HistoryPage() {
           description={d.history.noResultsDescription}
         />
       ) : (
-        <div className="space-y-3">
+        <div className="divide-y divide-border">
           {filtered.map((session) => (
             <Row key={session.id} session={toSummary(session)}>
               {confirmingId === session.id ? (

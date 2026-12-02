@@ -16,6 +16,8 @@
   --success: #12823b;
   --warning: #ae5f05;
   --danger: #dc2626;
+  /* XP and levels: gold, dark enough to read on white. */
+  --xp: #b7791f;
 }
 
 .dark {
@@ -31,6 +33,7 @@
   --success: #22c55e;
   --warning: #f59e0b;
   --danger: #ef4444;
+  --xp: #facc15;
 }
 
 @theme inline {

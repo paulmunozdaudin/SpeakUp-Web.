@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ChevronLeft, Lightbulb, Share2, Zap } from "lucide-react";
+import { ChevronLeft, Share2, Zap } from "lucide-react";
 import type { PracticeSession } from "@/types";
 import { METRIC_KEYS } from "@/types";
 import { useDict } from "@/lib/i18n";
@@ -13,6 +13,7 @@ import { shareText } from "@/lib/native";
 import { motion } from "framer-motion";
 import { Ring, scoreColor } from "@/components/app/ring";
 import { XP_COLOR } from "@/components/app/xp-card";
+import { SectionTitle, SkillBars } from "@/components/app/plain";
 import { practiceAgainHref } from "@/components/results/score-header";
 import { formatDate, formatDuration } from "@/utils/format";
 import { scoreLabelKey } from "@/utils/score";
@@ -72,11 +73,29 @@ export function AppResult({
     ? { href: "/challenges", label: d.nav.challenges }
     : { href: "/dashboard", label: d.nav.dashboard };
 
+  const actions = (
+    <>
+      <Link
+        href={practiceAgainHref(session.mode, analysis)}
+        className="flex h-[54px] flex-1 items-center justify-center rounded-2xl bg-accent text-base font-semibold text-white active:opacity-80"
+      >
+        {d.results.practiceAgain}
+      </Link>
+      <button
+        type="button"
+        onClick={onSeeDetail}
+        className="h-[54px] cursor-pointer rounded-2xl bg-surface-muted px-5 text-base font-semibold active:opacity-80"
+      >
+        {a.seeDetail}
+      </button>
+    </>
+  );
+
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between text-[13px] font-semibold text-muted">
+    <div className="mx-auto max-w-md">
+      <div className="flex items-center justify-between text-[14px] font-medium text-muted">
         <Link href={back.href} className="-ml-1 inline-flex items-center">
-          <ChevronLeft className="h-4.5 w-4.5" />
+          <ChevronLeft className="h-[18px] w-[18px]" />
           {back.label}
         </Link>
         <button
@@ -95,135 +114,96 @@ export function AppResult({
         </button>
       </div>
 
-      <div className="flex flex-col items-center pb-1 pt-3 text-center">
-        <div className="flex rounded-full" style={{ boxShadow: `0 0 70px -10px ${color}73` }}>
-          <Ring value={score} size={176} thickness={13} color={color} track="#1f1f25">
-            <span className="text-[62px] font-extrabold leading-none tracking-tighter tabular-nums" style={{ color }}>
-              {score}
-            </span>
-            <span className="mt-0.5 text-[11.5px] text-muted">{a.outOf100}</span>
-          </Ring>
-        </div>
-        <h1 className="mt-4 text-2xl font-bold tracking-tight">{d.scoreLabels[scoreLabelKey(score)]}</h1>
-        <p className="mt-1 line-clamp-2 px-2 text-[13px] text-muted">
+      {/* The score */}
+      <div className="flex flex-col items-center pt-7 text-center">
+        <Ring value={score} size={176} thickness={12} color={color}>
+          <span className="text-[62px] font-bold leading-none tracking-tighter tabular-nums" style={{ color }}>
+            {score}
+          </span>
+          <span className="mt-0.5 text-[12px] text-muted">{a.outOf100}</span>
+        </Ring>
+        <h1 className="mt-5 text-[26px] font-bold leading-tight tracking-tight">{d.scoreLabels[scoreLabelKey(score)]}</h1>
+        <p className="mt-1.5 line-clamp-2 px-2 text-[14px] leading-snug text-muted">
           {isChallenge ? session.topic : `${d.modes[session.mode]} · ${session.topic}`}
         </p>
-        <p className="mt-2 text-[11.5px] text-muted">
+        <p className="mt-1.5 text-[12.5px] text-muted">
           {formatDate(session.createdAt)} · {formatDuration(session.durationSeconds)}
         </p>
       </div>
 
+      {/* What it gave: XP and where the level stands */}
       {isChallenge && !sessionsLoading && (
-        <section className="rounded-3xl border border-[#facc15]/25 bg-[linear-gradient(140deg,rgba(250,204,21,0.14),#131316_60%)] p-4">
-          <div className="flex items-center gap-3">
-            <motion.span
-              initial={{ scale: 0.4, opacity: 0 }}
+        <section className="mt-9">
+          <div className="flex items-baseline justify-between gap-3">
+            <motion.p
+              initial={{ scale: 0.6, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: "spring", stiffness: 260, damping: 14, delay: 0.5 }}
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#facc15] text-[#422006]"
+              transition={{ type: "spring", stiffness: 260, damping: 16, delay: 0.4 }}
+              className="inline-flex origin-left items-center gap-1.5 text-[30px] font-bold leading-none tabular-nums"
+              style={{ color: XP_COLOR }}
             >
               <Zap className="h-6 w-6" fill="currentColor" />
-            </motion.span>
-            <div className="min-w-0 flex-1">
-              <p className="text-[30px] font-extrabold leading-none tabular-nums" style={{ color: XP_COLOR }}>
-                {fill(d.challenges.xpEarned, { xp: earned })}
-              </p>
-              {analysis.challenge?.daily && (
-                <p className="mt-1 text-xs text-muted">{fill(a.xpDailyIncluded, { bonus: DAILY_BONUS_XP })}</p>
-              )}
-            </div>
-            <div className="shrink-0 text-right">
-              <p className="text-[11.5px] font-semibold uppercase text-muted">
-                {fill(a.levelShort, { n: progress.level.index + 1 })}
-              </p>
-              <p className="font-bold leading-tight">{d.challenges.levels[progress.level.index]}</p>
-            </div>
+              {fill(d.challenges.xpEarned, { xp: earned })}
+            </motion.p>
+            <p className="truncate text-[15px] font-semibold">
+              {fill(d.appHome.levelLine, { n: progress.level.index + 1, name: d.challenges.levels[progress.level.index] })}
+            </p>
           </div>
-          <span className="mt-3.5 block h-2.5 overflow-hidden rounded-full bg-white/10">
+          <span className="mt-3.5 block h-2 overflow-hidden rounded-full bg-foreground/10">
             <motion.span
-              className="block h-full rounded-full bg-[linear-gradient(90deg,#f59e0b,#facc15)]"
+              className="block h-full rounded-full"
+              style={{ backgroundColor: XP_COLOR }}
               initial={{ width: `${leveledUp ? 0 : Math.round(before.progress * 100)}%` }}
               animate={{ width: `${Math.max(4, Math.round(progress.level.progress * 100))}%` }}
               transition={{ duration: 1.1, ease: "easeOut", delay: 0.7 }}
             />
           </span>
-          <div className="mt-1.5 flex items-center justify-between gap-3 text-[12.5px] text-muted">
-            <span className="truncate">
-              {progress.level.next !== null && nextLevelName
-                ? fill(d.challenges.xpToNext, { xp: progress.level.next - progress.xp, level: nextLevelName })
-                : a.xpMaxLevel}
-            </span>
-            <span className="shrink-0 font-semibold tabular-nums text-foreground">
-              {progress.level.next === null
-                ? `${progress.xp} XP`
-                : fill(d.appHome.xpLine, { xp: progress.xp, next: progress.level.next })}
-            </span>
-          </div>
+          <p className="mt-2 text-[13px] text-muted">
+            {analysis.challenge?.daily && `${fill(a.xpDailyIncluded, { bonus: DAILY_BONUS_XP })} · `}
+            {progress.level.next !== null && nextLevelName
+              ? fill(d.challenges.xpToNext, { xp: progress.level.next - progress.xp, level: nextLevelName })
+              : a.xpMaxLevel}
+          </p>
           {leveledUp && (
-            <p className="mt-3 rounded-2xl bg-[#facc15] px-3.5 py-2.5 text-center text-sm font-bold text-[#422006]">
+            <p className="mt-3 text-[15px] font-bold" style={{ color: XP_COLOR }}>
               {fill(a.xpLevelUp, { n: progress.level.index + 1, name: d.challenges.levels[progress.level.index] })}
             </p>
           )}
         </section>
       )}
 
-      <div className="grid grid-cols-2 gap-2.5">
-        <div className="rounded-3xl bg-[rgba(34,197,94,0.1)] p-3.5">
-          <p className="text-[11.5px] font-bold uppercase text-[#4ade80]">{a.strongest}</p>
-          <p className="mt-1 font-bold leading-tight">{best.label}</p>
+      {/* The two things to remember */}
+      <section className="mt-8 divide-y divide-border border-y border-border">
+        <div className="flex items-center gap-3 py-3.5">
+          <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-success" />
+          <span className="flex-1 text-[14px] text-muted">{a.strongest}</span>
+          <span className="text-right text-[16px] font-semibold">{best.label}</span>
         </div>
-        <div className="rounded-3xl bg-[rgba(245,158,11,0.1)] p-3.5">
-          <p className="text-[11.5px] font-bold uppercase text-[#fbbf24]">{a.toImprove}</p>
-          <p className="mt-1 font-bold leading-tight">{worst.label}</p>
-        </div>
-      </div>
-
-      <section className="rounded-3xl bg-surface p-4">
-        <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.06em] text-muted">{a.skills}</h2>
-        <div className="space-y-[11px]">
-          {bars.map((bar) => (
-            <div key={bar.label} className="flex items-center gap-2.5 text-[13px]">
-              <span className="w-[132px] shrink-0 truncate">{bar.label}</span>
-              <span className="block h-2 flex-1 overflow-hidden rounded-full bg-[#27272a]">
-                <span
-                  className="block h-full rounded-full"
-                  style={{ width: `${Math.max(3, Math.round(bar.score))}%`, backgroundColor: bar.color }}
-                />
-              </span>
-              <b className="w-7 shrink-0 text-right tabular-nums">{Math.round(bar.score)}</b>
-            </div>
-          ))}
+        <div className="flex items-center gap-3 py-3.5">
+          <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-warning" />
+          <span className="flex-1 text-[14px] text-muted">{a.toImprove}</span>
+          <span className="text-right text-[16px] font-semibold">{worst.label}</span>
         </div>
       </section>
 
       {tip && (
-        <section className="flex items-start gap-3 rounded-3xl bg-accent-soft/70 p-4">
-          <Lightbulb className="mt-0.5 h-5 w-5 shrink-0 text-[#a5b4fc]" />
-          <div>
-            <p className="text-[11.5px] font-bold uppercase text-[#a5b4fc]">{a.tip}</p>
-            <p className="selectable mt-1 text-sm leading-relaxed">{tip}</p>
-          </div>
+        <section className="mt-9">
+          <SectionTitle>{a.tip}</SectionTitle>
+          <p className="selectable mt-2.5 border-l-2 border-accent pl-3.5 text-[15.5px] leading-relaxed">{tip}</p>
         </section>
       )}
 
-      {/* Actions stay within reach of the thumb. */}
-      <div className="fixed inset-x-0 bottom-0 z-30 bg-[linear-gradient(to_top,var(--background)_62%,transparent)] px-5 pb-[calc(env(safe-area-inset-bottom)+14px)] pt-7">
-        <div className="mx-auto flex max-w-md gap-2.5">
-          <Link
-            href={practiceAgainHref(session.mode, analysis)}
-            className="flex h-[54px] flex-1 items-center justify-center rounded-[18px] bg-[#6366f1] text-base font-semibold text-white"
-          >
-            {d.results.practiceAgain}
-          </Link>
-          <button
-            type="button"
-            onClick={onSeeDetail}
-            className="h-[54px] cursor-pointer rounded-[18px] bg-[#1c1c21] px-5 text-base font-semibold"
-          >
-            {a.seeDetail}
-          </button>
-        </div>
+      <section className="mt-9">
+        <SectionTitle>{a.skills}</SectionTitle>
+        <SkillBars className="mt-4" items={bars} />
+      </section>
+
+      {/* Actions: within reach of the thumb in the app, where this screen
+          hides the tab bar; in the flow of the page on the website. */}
+      <div className="app-only fixed inset-x-0 bottom-0 z-30 bg-[linear-gradient(to_top,var(--background)_62%,transparent)] px-5 pb-[calc(env(safe-area-inset-bottom)+14px)] pt-7">
+        <div className="mx-auto flex max-w-md gap-2.5">{actions}</div>
       </div>
+      <div className="web-only mt-10 flex gap-2.5">{actions}</div>
     </div>
   );
 }

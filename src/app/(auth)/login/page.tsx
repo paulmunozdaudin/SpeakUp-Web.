@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GoogleButton } from "@/components/auth/google-button";
 import { signIn } from "@/services/auth.service";
-import { isNativeApp } from "@/lib/native";
 import { useDict } from "@/lib/i18n";
 
 function LoginForm() {
@@ -33,7 +32,7 @@ function LoginForm() {
       setLoading(false);
       return;
     }
-    router.push(searchParams.get("next") ?? (isNativeApp() ? "/home" : "/dashboard"));
+    router.push(searchParams.get("next") ?? "/home");
     router.refresh();
   }
 

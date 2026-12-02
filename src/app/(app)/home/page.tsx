@@ -1,52 +1,32 @@
 "use client";
 
 import Link from "next/link";
-import {
-  BookOpen,
-  Briefcase,
-  Eye,
-  Flame,
-  Gauge,
-  GraduationCap,
-  HeartPulse,
-  ListOrdered,
-  MessageSquareOff,
-  Presentation,
-  Timer,
-  Zap,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { ChevronRight, Flame, Mic, RotateCcw, Zap } from "lucide-react";
 import { useMounted } from "@/hooks/use-mounted";
 import { useOnboarding } from "@/hooks/use-onboarding";
 import { useSessions } from "@/hooks/use-sessions";
 import { useUser } from "@/hooks/use-user";
-import { GOAL_PRACTICE, type FocusArea } from "@/lib/onboarding";
+import { GOAL_PRACTICE } from "@/lib/onboarding";
 import { useDict, useLocale } from "@/lib/i18n";
-import { computeChallengeProgress, fill } from "@/lib/challenges";
-import { FOCUS_CHALLENGE, FOCUS_COLORS, focusInsight, weekActivity, EMPTY_WEEK } from "@/lib/app-progress";
-import { DailyHero } from "@/components/app/daily-hero";
-import { XpCard } from "@/components/app/xp-card";
+import { computeChallengeProgress, DAILY_BONUS_XP, dailyChallenge, fill } from "@/lib/challenges";
+import { weekActivity, EMPTY_WEEK } from "@/lib/app-progress";
+import { ListRow, PracticeList } from "@/components/app/practice-list";
+import { XP_COLOR } from "@/components/app/xp-card";
 import { FreeQuotaPill } from "@/components/billing/free-quota-pill";
-import { Ring, scoreColor } from "@/components/app/ring";
-import { WeekStrip } from "@/components/app/week-strip";
-import { Skeleton } from "@/components/ui/skeleton";
+import { scoreColor } from "@/components/app/ring";
+import { hapticTap } from "@/lib/native";
+import { cn } from "@/utils/cn";
 
 const LOCALE_TAGS = { es: "es-ES", fr: "fr-FR", en: "en-US" } as const;
 
-const FOCUS_ICONS: Record<FocusArea, LucideIcon> = {
-  fillers: MessageSquareOff,
-  pace: Gauge,
-  nerves: HeartPulse,
-  clarity: Eye,
-  structure: ListOrdered,
-  blanks: Timer,
-};
+const SECTION_TITLE = "text-[13px] font-semibold uppercase tracking-[0.06em] text-muted";
 
 /**
- * The app's home screen (the native shell opens here instead of the
- * marketing landing). It answers two questions at a glance — how am I
- * doing, and what do I do today: the week so far, today's challenge, one
- * tap to every way of practising, what to focus on, level and last score.
+ * Home, on the website and in the app. It answers one question — what do
+ * I do now? — with one thing: today's one-minute challenge and a single
+ * button to start talking. Everything else is a plain list underneath:
+ * the other ways of practising, then (once there is something to show)
+ * how it is going. No cards: type, one button, and lines.
  */
 export default function HomePage() {
   const d = useDict();
@@ -63,23 +43,17 @@ export default function HomePage() {
   const fullName = plan?.name || (user?.user_metadata?.full_name as string | undefined);
   const firstName = fullName?.trim().split(" ")[0];
   const recommended = plan?.goal ? GOAL_PRACTICE[plan.goal] : null;
-  const focus = focusInsight(sessions, plan);
   const last = sessions[0];
+  const isNew = !loading && sessions.length === 0;
 
-  // Only the device knows today's date (and its time zone).
-  const today = mounted
-    ? new Date().toLocaleDateString(LOCALE_TAGS[locale], { weekday: "long", day: "numeric", month: "long" })
-    : "";
-
-  const shortcuts: { id: string; href: string; icon: LucideIcon; label: string; color: string }[] = [
-    { id: "presentation", href: "/practice?section=presentation", icon: Presentation, label: h.tilePresentation, color: "#8b7cf8" },
-    { id: "interview", href: "/interview", icon: Briefcase, label: h.tileInterview, color: "#38bdf8" },
-    { id: "challenges", href: "/challenges", icon: Zap, label: h.tileChallenges, color: "#fbbf24" },
-    { id: "reading", href: "/challenges/play?type=reading", icon: BookOpen, label: a.readAloud, color: "#34d399" },
-    { id: "exam", href: "/exam", icon: GraduationCap, label: a.exams, color: "#f472b6" },
-  ];
-  // What fits the user's goal comes first.
-  shortcuts.sort((x, y) => Number(y.id === recommended) - Number(x.id === recommended));
+  // Which challenge is "today's" depends on the device's date, and this page
+  // is prerendered when the site is built — so it is filled in once mounted.
+  const daily = mounted ? dailyChallenge() : null;
+  const done = !loading && progress.dailyDone;
+  const week = mounted ? weekActivity(sessions) : EMPTY_WEEK;
+  const daysDone = week.filter((day) => day.done).length;
+  const { level, xp } = progress;
+  const nextLevelName = level.next === null ? null : c.levels[level.index + 1];
 
   function relativeDay(iso: string): string {
     const then = new Date(iso);
@@ -90,140 +64,119 @@ export default function HomePage() {
     return then.toLocaleDateString(LOCALE_TAGS[locale], { day: "numeric", month: "short" });
   }
 
-  const FocusIcon = focus ? FOCUS_ICONS[focus.area] : null;
-
   return (
-    <div className="relative space-y-[18px]">
-      {/* A soft glow behind the top of the screen sets it apart from the rest. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -inset-x-4 -top-24 -z-10 h-[420px] bg-[radial-gradient(ellipse_120%_70%_at_50%_0%,#1e1b4b_0%,transparent_72%)]"
-      />
-
-      <header className="flex items-center justify-between gap-3">
-        <Link href="/profile" className="flex min-w-0 items-center gap-3">
-          <span className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full bg-[linear-gradient(140deg,#8b7cf8,#4f46e5)] text-[19px] font-bold text-white">
-            {(firstName ?? "E").charAt(0).toUpperCase()}
-          </span>
-          <span className="min-w-0">
-            <span className="block h-4 truncate text-[11.5px] font-medium text-muted first-letter:uppercase">
-              {today}
-            </span>
-            <span className="block truncate text-[21px] font-bold leading-tight tracking-tight">
-              {firstName ? fill(d.onboarding.hello, { name: firstName }) : a.hello}
-            </span>
-          </span>
+    <div className="mx-auto max-w-md">
+      <header className="flex h-7 items-center justify-between gap-3">
+        <Link href="/profile" className="truncate text-[15px] font-medium text-muted">
+          {firstName ? fill(d.onboarding.hello, { name: firstName }) : a.hello}
         </Link>
         {!loading && stats.currentStreakDays > 0 && (
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#f97316]/15 px-3 py-1.5 text-[13px] font-semibold text-[#fb923c]">
-            <Flame className="h-4 w-4" />
+          <span className="inline-flex shrink-0 items-center gap-1 text-[15px] font-semibold text-[#f97316]">
+            <Flame className="h-[18px] w-[18px]" />
             {stats.currentStreakDays} {stats.currentStreakDays === 1 ? d.dashboard.day : d.dashboard.days}
           </span>
         )}
       </header>
 
-      <WeekStrip days={mounted ? weekActivity(sessions) : EMPTY_WEEK} />
+      {/* The one thing to do. */}
+      <section className="pt-9 text-center">
+        <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-accent">{h.todayEyebrow}</p>
+        <h1 className="mt-3 min-h-[37px] text-[34px] font-bold leading-[1.08] tracking-tight">
+          {daily ? c.types[daily.type].name : ""}
+        </h1>
+        <p className="mx-auto mt-3 min-h-[44px] max-w-[19rem] text-[16px] leading-snug text-muted">
+          {daily ? c.types[daily.type].description : ""}
+        </p>
+        <Link
+          href={daily ? `/challenges/play?type=${daily.type}${done ? "" : "&daily=1"}` : "/challenges"}
+          onClick={() => void hapticTap()}
+          className="group mt-8 inline-flex flex-col items-center"
+        >
+          <span className="flex h-[112px] w-[112px] items-center justify-center rounded-full bg-accent text-white transition-transform duration-150 group-active:scale-95">
+            {done ? <RotateCcw className="h-10 w-10" strokeWidth={1.9} /> : <Mic className="h-12 w-12" strokeWidth={1.8} />}
+          </span>
+          <span className="mt-4 text-[17px] font-semibold">{done ? h.againLabel : h.startLabel}</span>
+        </Link>
+        <p className="mx-auto mt-1 max-w-[19rem] text-[13.5px] leading-snug text-muted">
+          {done ? h.doneNote : isNew ? h.howItWorks : fill(h.bonusNote, { n: DAILY_BONUS_XP })}
+        </p>
+      </section>
 
-      <DailyHero done={progress.dailyDone} loading={loading} />
+      {/* Every other way of practising. */}
+      <section className="mt-12">
+        <h2 className={SECTION_TITLE}>{h.orPractice}</h2>
+        <PracticeList recommended={recommended} className="mt-1" />
+      </section>
 
-      {/* Every way of practising, one tap away. */}
-      <nav className="-mx-4 flex gap-2.5 overflow-x-auto px-4 pt-0.5">
-        {shortcuts.map((item) => (
-          <Link key={item.id} href={item.href} className="flex w-[74px] shrink-0 flex-col items-center gap-1.5 text-center">
-            <span
-              className="flex h-[58px] w-[58px] items-center justify-center rounded-[20px]"
-              style={{
-                backgroundColor: `color-mix(in srgb, ${item.color} 18%, transparent)`,
-                color: item.color,
-                // The one that fits the user's goal is outlined.
-                boxShadow: item.id === recommended ? `inset 0 0 0 2px ${item.color}` : undefined,
-              }}
-            >
-              <item.icon className="h-6 w-6" />
-            </span>
-            <span className="text-[11.5px] font-semibold leading-tight">{item.label}</span>
-          </Link>
-        ))}
-      </nav>
-
-      {/* Free plan: what is left this week */}
-      <FreeQuotaPill />
-
-      {/* Level and XP: the scoreboard */}
-      {loading ? <Skeleton className="h-[104px] rounded-3xl" /> : <XpCard progress={progress} href="/challenges" />}
-
-      {/* What to work on, and the latest score */}
-      {!loading && (
-        <div className="grid grid-cols-2 gap-2.5">
-          {focus && FocusIcon ? (
-            <Link
-              href={`/challenges/play?type=${FOCUS_CHALLENGE[focus.area]}`}
-              className="flex flex-col rounded-3xl bg-surface p-3.5"
-            >
-              <span className="flex items-center gap-2">
-                <span
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px]"
-                  style={{
-                    backgroundColor: `color-mix(in srgb, ${FOCUS_COLORS[focus.area]} 16%, transparent)`,
-                    color: FOCUS_COLORS[focus.area],
-                  }}
-                >
-                  <FocusIcon className="h-4.5 w-4.5" />
-                </span>
-                <span
-                  className="text-[11.5px] font-bold uppercase tracking-[0.05em]"
-                  style={{ color: FOCUS_COLORS[focus.area] }}
-                >
-                  {a.focusLabel}
-                </span>
-              </span>
-              <span className="mt-2 block truncate font-bold">{d.onboarding.focus[focus.area]}</span>
-              <span className="mt-0.5 block text-[11.5px] leading-snug text-muted">
-                {focus.value === null
-                  ? a.focusNoData
-                  : fill(a.focusLines[focus.area], {
-                      n: focus.value.toLocaleString(LOCALE_TAGS[locale], { maximumFractionDigits: 1 }),
-                    })}
-              </span>
-            </Link>
-          ) : (
-            <Link href="/welcome?edit=1" className="flex flex-col rounded-3xl bg-surface p-3.5">
-              <span className="text-[11.5px] font-bold uppercase tracking-[0.05em] text-[#a5b4fc]">{a.focusLabel}</span>
-              <span className="mt-2 block font-bold">{a.definePlan}</span>
-              <span className="mt-0.5 block text-[11.5px] leading-snug text-muted">{a.definePlanHint}</span>
-            </Link>
-          )}
-          <Link
-            href={last ? `/results/${last.id}` : "/challenges"}
-            className="flex flex-col rounded-3xl bg-surface p-3.5"
-          >
-            <span className="text-[11.5px] font-bold uppercase tracking-[0.05em] text-muted">{a.lastScore}</span>
-            <span className="mt-2 flex items-center gap-3">
-              {last ? (
-                <Ring value={last.analysis.overallScore} size={50} thickness={5} color={scoreColor(last.analysis.overallScore)}>
-                  <span className="text-[15px] font-extrabold tabular-nums" style={{ color: scoreColor(last.analysis.overallScore) }}>
+      {/* How it is going — only once there is something to show. */}
+      {!loading && last && (
+        <section className="mt-10">
+          <h2 className={SECTION_TITLE}>{h.progressTitle}</h2>
+          <div className="mt-1 divide-y divide-border">
+            <ListRow
+              href={`/results/${last.id}`}
+              title={h.lastScore}
+              hint={`${last.analysis.challenge ? c.types[last.analysis.challenge.type].name : d.modes[last.mode]} · ${relativeDay(last.createdAt)}`}
+              trailing={
+                <span className="flex shrink-0 items-center gap-1.5">
+                  <span
+                    className="text-[24px] font-bold tabular-nums leading-none"
+                    style={{ color: scoreColor(last.analysis.overallScore) }}
+                  >
                     {Math.round(last.analysis.overallScore)}
                   </span>
-                </Ring>
-              ) : (
-                <Ring value={0} size={50} thickness={5} color="#3f3f46">
-                  <span className="text-[15px] font-extrabold text-muted">–</span>
-                </Ring>
-              )}
-              <span className="min-w-0">
-                <span className={`block text-[13px] font-semibold leading-tight ${last ? "truncate" : ""}`}>
-                  {last
-                    ? last.analysis.challenge
-                      ? c.types[last.analysis.challenge.type].name
-                      : d.modes[last.mode]
-                    : a.noScoreYet}
+                  <ChevronRight className="h-5 w-5 text-muted/60" />
                 </span>
-                {last && <span className="block text-[11.5px] text-muted">{relativeDay(last.createdAt)}</span>}
+              }
+            />
+            <Link href="/challenges" className="block py-3.5 active:opacity-60">
+              <span className="flex items-baseline justify-between gap-3">
+                <span className="truncate text-[16px] font-semibold leading-tight">
+                  {fill(h.levelLine, { n: level.index + 1, name: c.levels[level.index] })}
+                </span>
+                <span
+                  className="inline-flex shrink-0 items-center gap-1 text-[16px] font-bold tabular-nums"
+                  style={{ color: XP_COLOR }}
+                >
+                  <Zap className="h-4 w-4" fill="currentColor" />
+                  {xp} XP
+                </span>
               </span>
-            </span>
-          </Link>
-        </div>
+              <span className="mt-2.5 block h-1.5 overflow-hidden rounded-full bg-foreground/10">
+                <span
+                  className="block h-full rounded-full"
+                  style={{ width: `${Math.max(3, Math.round(level.progress * 100))}%`, backgroundColor: XP_COLOR }}
+                />
+              </span>
+              <span className="mt-1.5 block text-[13px] text-muted">
+                {level.next !== null && nextLevelName
+                  ? fill(c.xpToNext, { xp: level.next - xp, level: nextLevelName })
+                  : a.xpMaxLevel}
+              </span>
+            </Link>
+            <ListRow
+              href="/dashboard"
+              title={h.weekRow}
+              hint={fill(h.weekDays, { n: daysDone })}
+              trailing={
+                <span className="flex shrink-0 items-center gap-1.5" aria-hidden>
+                  {week.map((day, index) => (
+                    <span
+                      key={index}
+                      className={cn(
+                        "h-2.5 w-2.5 rounded-full",
+                        day.done ? "bg-[#f97316]" : day.today ? "bg-foreground/40" : "bg-foreground/12",
+                      )}
+                    />
+                  ))}
+                </span>
+              }
+            />
+          </div>
+        </section>
       )}
+
+      <FreeQuotaPill className="mt-8" />
     </div>
   );
 }

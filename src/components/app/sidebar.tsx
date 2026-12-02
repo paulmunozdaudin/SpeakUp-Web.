@@ -32,14 +32,17 @@ export function Sidebar() {
   const router = useRouter();
   const { user } = useUser();
 
-  // Exam prep stays in the desktop sidebar but is left out of the 5-slot
-  // mobile bar — it's still one tap away from the /practice section picker.
+  // The same five places on a phone as in the app: home, challenges,
+  // practise, progress, profile. Exam prep and the history stay in the
+  // desktop sidebar; on a phone they are one tap away from Practise and
+  // from Progress.
   const navItems = [
-    { href: "/practice", label: d.nav.practice, icon: Mic },
+    { href: "/home", label: d.common.home, icon: Home },
     { href: "/challenges", label: d.nav.challenges, icon: Zap },
+    { href: "/practice", label: d.nav.practice, icon: Mic },
     { href: "/exam", label: d.nav.examMode, icon: GraduationCap, mobile: false },
     { href: "/dashboard", label: d.nav.dashboard, icon: LayoutDashboard },
-    { href: "/history", label: d.nav.history, icon: History },
+    { href: "/history", label: d.nav.history, icon: History, mobile: false },
     { href: "/profile", label: d.nav.profile, icon: User },
   ];
 
@@ -59,7 +62,7 @@ export function Sidebar() {
   const appTabs = [
     { href: "/home", label: d.common.home, icon: Home, active: isAt("/home") },
     { href: "/challenges", label: d.nav.challenges, icon: Zap, active: isAt("/challenges") },
-    { href: "/practice?section=presentation", label: d.appHome.newPractice, icon: Mic, record: true },
+    { href: "/practice", label: d.nav.practice, icon: Mic, record: true, active: isAt("/practice") || isAt("/interview") || isAt("/exam") },
     { href: "/dashboard", label: d.nav.dashboard, icon: BarChart3, active: isAt("/dashboard") || isAt("/history") },
     { href: "/profile", label: d.nav.profile, icon: User, active: isAt("/profile") || isAt("/settings") },
   ];
@@ -69,7 +72,7 @@ export function Sidebar() {
       {/* Mobile top bar — just the logo, so there's always a way back home.
           Padded for the notch/status bar (matters as an installed PWA). */}
       <header className="web-only fixed inset-x-0 top-0 z-40 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-end border-b border-border bg-surface/90 px-4 pb-2.5 backdrop-blur-xl md:hidden">
-        <Logo href="/" />
+        <Logo href="/home" />
       </header>
 
       {/* Desktop sidebar */}
@@ -118,7 +121,8 @@ export function Sidebar() {
         </div>
       </aside>
 
-      {/* Native app tab bar: four destinations around a record button. */}
+      {/* Native app tab bar: four destinations around Practise, which is the
+          one that stands out — a plain disc, labelled like the others. */}
       <nav className="app-only app-tabbar fixed inset-x-0 bottom-0 z-40 border-t border-white/5 bg-[#0c0c10]/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-2xl">
         <div className="mx-auto flex h-[58px] max-w-md items-center px-2">
           {appTabs.map((tab) =>
@@ -128,11 +132,12 @@ export function Sidebar() {
                 href={tab.href}
                 aria-label={tab.label}
                 onClick={() => void hapticTap()}
-                className="flex flex-1 justify-center"
+                className="flex flex-1 flex-col items-center gap-1 text-[10.5px] font-medium text-white"
               >
-                <span className="-mt-7 flex h-[62px] w-[62px] items-center justify-center rounded-full bg-[linear-gradient(140deg,#8b7cf8,#4f46e5)] text-white shadow-[0_10px_30px_-6px_#4f46e5] ring-[5px] ring-[#09090b]">
-                  <tab.icon className="h-7 w-7" />
+                <span className="-mt-5 flex h-[46px] w-[46px] items-center justify-center rounded-full bg-accent text-white ring-4 ring-[#0c0c10]">
+                  <tab.icon className="h-[23px] w-[23px]" strokeWidth={2} />
                 </span>
+                {tab.label}
               </Link>
             ) : (
               <Link

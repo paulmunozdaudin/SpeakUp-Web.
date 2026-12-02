@@ -19,41 +19,28 @@ export function FreeQuotaPill({ className }: { className?: string }) {
   if (!quota) return null;
   const out = quota.left === 0;
 
+  // A quiet line, not a box: it informs, it does not compete with the
+  // screen's main action. It only stands out once the free ones are used up.
   return (
     <Link
       href={out ? "/premium?limit=1" : "/premium"}
       className={cn(
-        "flex items-center gap-3 rounded-2xl px-3.5 py-2.5",
-        out ? "bg-[#facc15]/15" : "bg-surface",
+        "flex items-center gap-2.5 text-[13px] leading-snug text-muted active:opacity-60",
+        out && "rounded-xl bg-[#facc15]/12 px-3.5 py-3 text-foreground",
         className,
       )}
     >
-      <span
-        className={cn(
-          "flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px]",
-          out ? "bg-[#facc15] text-[#422006]" : "bg-[#facc15]/15 text-[#eab308]",
-        )}
-      >
-        <Crown className="h-4 w-4" />
-      </span>
+      <Crown className="h-4 w-4 shrink-0 text-[#eab308]" />
       <span className="min-w-0 flex-1">
-        <span className="block text-[13.5px] font-semibold leading-tight">
+        <span className={cn(out && "font-semibold")}>
           {out ? a.freeLeftNone : quota.left === 1 ? a.freeLeftOne : fill(a.freeLeftMany, { n: quota.left })}
         </span>
-        <span className="mt-0.5 block text-[11.5px] text-muted">
+        {" · "}
+        <span className="font-medium text-foreground underline decoration-foreground/25 underline-offset-2">
           {out ? a.freeDaily : a.freeUnlock}
         </span>
       </span>
-      {/* How many are left, as dots. */}
-      <span className="flex shrink-0 items-center gap-1" aria-hidden>
-        {Array.from({ length: quota.limit }, (_, index) => (
-          <span
-            key={index}
-            className={cn("h-2 w-2 rounded-full", index < quota.left ? "bg-[#eab308]" : "bg-white/15")}
-          />
-        ))}
-      </span>
-      <ChevronRight className="h-4.5 w-4.5 shrink-0 text-muted" />
+      <ChevronRight className="h-4 w-4 shrink-0 text-muted/60" />
     </Link>
   );
 }

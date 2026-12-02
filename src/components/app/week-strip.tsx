@@ -25,10 +25,10 @@ export function WeekStrip({ days, className }: { days: WeekDay[]; className?: st
             className={cn(
               "flex h-9 w-9 items-center justify-center rounded-full",
               day.done
-                ? "bg-[#fb923c] text-[#1c1108]"
+                ? "bg-[#f97316] text-white"
                 : day.today
-                  ? "border-2 border-dashed border-[#818cf8] text-[#818cf8]"
-                  : "bg-white/[0.05] text-transparent",
+                  ? "border-2 border-accent text-accent"
+                  : "bg-foreground/[0.06] text-transparent",
             )}
           >
             {day.done ? (

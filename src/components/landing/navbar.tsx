@@ -71,7 +71,7 @@ export function Navbar() {
               </Link>
             </>
           )}
-          <Link href="/practice">
+          <Link href="/home">
             <Button size="sm">
               <span className="sm:hidden">{d.common.start}</span>
               <span className="hidden sm:inline">
