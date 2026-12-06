@@ -456,3 +456,77 @@ export function cleanTranscript(
   if (result && !/[.!?…]$/.test(result)) result += ".";
   return result;
 }
+
+/* ── Realistic scores ─────────────────────────────────────────────────
+   Shared by every scorer (the coach, the challenge evaluator and the
+   offline fallback), so a weak take gets a weak score however it was
+   judged. */
+
+/**
+ * The average of a set of scores, pulled towards the weakest one: a talk
+ * that is good in four ways and poor in one is not a good talk. With
+ * scores 80, 80, 80 and 30 the plain average is 67.5; this gives 56.
+ */
+export function strictAverage(items: { score: number; weight?: number }[]): number {
+  if (items.length === 0) return 0;
+  const total = items.reduce((sum, item) => sum + (item.weight ?? 1), 0);
+  const mean = items.reduce((sum, item) => sum + item.score * (item.weight ?? 1), 0) / total;
+  const min = Math.min(...items.map((item) => item.score));
+  return mean - 0.3 * (mean - min);
+}
+
+export interface RealismInput {
+  stats: Pick<TranscriptStats, "wordCount" | "wordsPerMinute" | "fillerPerMinute">;
+  durationSeconds: number;
+  /** Presentations: the length the speaker aimed for. */
+  targetDurationMinutes?: number;
+  /** Long silences (over 2 s) measured from the microphone, if measured. */
+  blanks?: number;
+  /** A read-aloud text: the words aren't the speaker's, so the amount said
+   *  and the filler count don't apply the same way. */
+  reading?: boolean;
+}
+
+/**
+ * The highest score a take can get given what was measured in it — the
+ * objective problems no amount of good phrasing makes up for: saying
+ * almost nothing, filler words every few seconds, speaking far too slowly,
+ * stopping well short of the target, or going blank again and again.
+ */
+export function realismCap(input: RealismInput): number {
+  const { stats, durationSeconds, targetDurationMinutes, blanks, reading } = input;
+  let cap = 100;
+  if (!reading) {
+    if (stats.wordCount < 25) cap = Math.min(cap, 25);
+    else if (stats.wordCount < 50) cap = Math.min(cap, 40);
+    if (stats.wordsPerMinute < 60) cap = Math.min(cap, 45);
+    else if (stats.wordsPerMinute < 85) cap = Math.min(cap, 65);
+    if (stats.fillerPerMinute >= 12) cap = Math.min(cap, 40);
+    else if (stats.fillerPerMinute >= 8) cap = Math.min(cap, 55);
+    else if (stats.fillerPerMinute >= 5) cap = Math.min(cap, 70);
+  }
+  if (targetDurationMinutes && targetDurationMinutes > 0) {
+    const share = durationSeconds / (targetDurationMinutes * 60);
+    if (share < 0.4) cap = Math.min(cap, 45);
+    else if (share < 0.6) cap = Math.min(cap, 65);
+  }
+  if (blanks !== undefined) {
+    if (blanks >= 4) cap = Math.min(cap, 50);
+    else if (blanks >= 3) cap = Math.min(cap, 62);
+  }
+  return cap;
+}
+
+/** The scale every scorer is held to, with what each band means. */
+export const SCORE_SCALE = `SCORING SCALE — use the whole range, 0 to 100. Most everyday speakers land between 40 and 70; above 85 is rare.
+- 90-100: exceptional, professional level, practically flawless.
+- 75-89: good: clear and well built, only minor flaws.
+- 55-74: average: understandable, but with flaws that clearly weaken it (frequent fillers, loose structure, repetition, hesitation).
+- 35-54: weak: several serious problems at once (rambling, little substance, many fillers or restarts, barely on topic).
+- 0-34: very weak: almost nothing said, incoherent, off topic, or constant hesitation. A 20-30 is the right score for a take like that — don't soften it.
+CALIBRATION, for a one-minute take:
+- ~25: a handful of sentences, long hesitations, the topic barely touched, "eh"/"um" every few words.
+- ~45: talks the whole time but goes round in circles, no clear idea or example, many fillers.
+- ~65: one clear idea and something to back it, but hesitant and repetitive, weak ending.
+- ~85: a clear idea, a concrete example and a clean ending; fluent, precise, almost no fillers.
+Never give a middling score out of kindness: a high score has to be earned, and every score must match what is actually in the transcript.`;

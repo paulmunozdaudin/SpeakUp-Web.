@@ -7,7 +7,7 @@ import type {
   VideoMetricKey,
 } from "@/types";
 import { METRIC_KEYS, VIDEO_METRIC_KEYS } from "@/types";
-import { analyzeTranscript } from "@/services/analysis/engine";
+import { analyzeTranscript, realismCap, SCORE_SCALE, strictAverage } from "@/services/analysis/engine";
 import type { AnalysisFrame, AnalysisProvider, AnalysisRequest } from "./provider";
 import { HeuristicAnalysisProvider } from "./heuristic-provider";
 
@@ -19,7 +19,19 @@ import { HeuristicAnalysisProvider } from "./heuristic-provider";
  * — the user never sees a broken result screen.
  */
 
-const MODEL = "gpt-4o-mini";
+/** Presentations, interviews and exams are judged by the fuller model —
+ *  far more consistent scores; the smaller one if this API project can't
+ *  use it. For a challenge this analysis only backs up the challenge's own
+ *  evaluation, so the smaller one is enough there. */
+const MODELS = ["gpt-4o", "gpt-4o-mini"] as const;
+const BACKUP_MODEL = "gpt-4o-mini";
+
+/** Weight of each metric in the overall score. */
+const METRIC_WEIGHTS: Record<MetricKey, number> = {
+  clarity: 1.2, confidence: 1, structure: 1.2, pace: 1, fluency: 1,
+  fillerUsage: 1, sentenceLength: 0.8, organization: 1, persuasion: 1,
+  naturalness: 0.8, precision: 0.8, openingStrength: 0.6, closingQuality: 0.6,
+};
 
 const MODE_LABELS: Record<SpeechLanguage, Record<string, string>> = {
   fr: {
@@ -520,27 +532,32 @@ export class OpenAIAnalysisProvider implements AnalysisProvider {
           ? analyzeVideoFrames(this.apiKey, request.language, request.frames)
           : Promise.resolve(undefined);
 
-      const response = await fetch("https://api.openai.com/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${this.apiKey}`,
-        },
-        body: JSON.stringify({
-          model: MODEL,
-          response_format: { type: "json_object" },
-          temperature: 0.4,
-          max_tokens: 6000,
-          messages: [
-            { role: "system", content: systemPrompt(request.language) },
-            { role: "user", content: userPrompt(request) },
-          ],
-        }),
-        signal: AbortSignal.timeout(60_000),
-      });
+      let response: Response | null = null;
+      for (const model of request.mode === "challenge" ? [BACKUP_MODEL] : MODELS) {
+        response = await fetch("https://api.openai.com/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${this.apiKey}`,
+          },
+          body: JSON.stringify({
+            model,
+            response_format: { type: "json_object" },
+            temperature: 0.3,
+            max_tokens: 6000,
+            messages: [
+              { role: "system", content: `${systemPrompt(request.language)}\n\n${SCORE_SCALE}` },
+              { role: "user", content: userPrompt(request) },
+            ],
+          }),
+          signal: AbortSignal.timeout(60_000),
+        });
+        if (response.ok || ![400, 403, 404].includes(response.status)) break;
+        console.error("[openai-provider]", model, "unavailable:", response.status);
+      }
 
-      if (!response.ok) {
-        throw new Error(`OpenAI API responded ${response.status}`);
+      if (!response || !response.ok) {
+        throw new Error(`OpenAI API responded ${response?.status}`);
       }
 
       const payload = await response.json();
@@ -569,6 +586,23 @@ export class OpenAIAnalysisProvider implements AnalysisProvider {
 
       const video = await videoPromise;
 
+      // The overall score can't sit above what the metrics support (the
+      // weakest pulling it down), nor above the cap set by what was
+      // measured: almost nothing said, constant fillers, far too slow,
+      // stopping well short of the target.
+      const supported = strictAverage(
+        METRIC_KEYS.map((key) => ({ score: metrics[key].score, weight: METRIC_WEIGHTS[key] })),
+      );
+      const cap = realismCap({
+        stats,
+        durationSeconds: request.durationSeconds,
+        targetDurationMinutes: request.mode === "challenge" ? undefined : request.targetDurationMinutes,
+      });
+      const overallScore = Math.max(
+        0,
+        Math.min(100, Math.round(Math.min(parsed.overallScore, supported + 3, cap))),
+      );
+
       return {
         version: 2,
         provider: "openai",
@@ -576,7 +610,7 @@ export class OpenAIAnalysisProvider implements AnalysisProvider {
         analysisMode: request.analysisMode,
         factCheck: sanitizeFactCheck(parsed.factCheck),
         video,
-        overallScore: Math.max(0, Math.min(100, Math.round(parsed.overallScore))),
+        overallScore,
         metrics,
         wordCount: stats.wordCount,
         wordsPerMinute: stats.wordsPerMinute,

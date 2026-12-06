@@ -7,7 +7,14 @@ import type {
   SpeechLanguage,
 } from "@/types";
 import { CHALLENGE_DIMENSIONS } from "@/types";
-import { analyzeTranscript, countPhrase, FILLERS } from "@/services/analysis/engine";
+import {
+  analyzeTranscript,
+  countFiller,
+  FILLERS,
+  realismCap,
+  SCORE_SCALE,
+  strictAverage,
+} from "@/services/analysis/engine";
 import { en, es, fr } from "@/lib/i18n/translations";
 
 const DICTS = { en, es, fr };
@@ -106,6 +113,12 @@ const FALLBACK_METRIC: Record<ChallengeDimension, MetricKey> = {
 };
 
 const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
+
+/** Tried in order: the fuller model, then the smaller one. */
+const JUDGE_MODELS = ["gpt-4o", "gpt-4o-mini"] as const;
+
+/** An off-topic take can't score above this, however fluent it was. */
+const OFF_TOPIC_CAP = 30;
 
 function words(text: string): string[] {
   return text
@@ -265,6 +278,8 @@ const FALLBACK_TIP: Record<SpeechLanguage, Record<ChallengeType, string>> = {
 
 interface LlmShape {
   dimensions: Record<string, { score: number; feedback: string }>;
+  /** The take didn't address the topic (or the text) at all. */
+  offTopic?: boolean;
   summary: string;
   strengths: string[];
   improvements: string[];
@@ -295,8 +310,9 @@ async function judgeWithOpenAI(
   measuredFacts: string,
 ): Promise<LlmShape | null> {
   const keys = CHALLENGE_DIMENSIONS[input.type];
-  const system = `You are a demanding but encouraging speaking coach scoring a short communication challenge. ${RUBRIC[input.type]}
-Quote or paraphrase what the speaker actually said to justify each score. Be honest: weak performances get low scores. Write every text field in ${LANGUAGE_NAME[input.language]}, addressing the speaker directly. Respond ONLY with valid JSON.`;
+  const system = `You are a demanding, honest speaking coach scoring a short communication challenge — the kind of coach whose scores people trust because they are not inflated. ${RUBRIC[input.type]}
+${SCORE_SCALE}
+Score each dimension on its own evidence, and quote or paraphrase what the speaker actually said to justify it. The feedback can be encouraging; the scores must be accurate. Write every text field in ${LANGUAGE_NAME[input.language]}, addressing the speaker directly. Respond ONLY with valid JSON.`;
   const user = `CHALLENGE TOPIC / TEXT TITLE: ${input.prompt}
 ${input.sourceText ? `TEXT TO READ ALOUD:\n"""\n${input.sourceText}\n"""\n` : ""}DURATION: ${Math.round(input.durationSeconds)} s
 MEASURED FACTS (ground truth, do not contradict):
@@ -313,26 +329,34 @@ Return this JSON:
   "summary": "2 sentences: the overall verdict for THIS challenge",
   "strengths": ["2 specific strengths"],
   "improvements": ["2 specific things to improve"],
-  "nextTip": "one concrete thing to try in the next challenge"
+  "nextTip": "one concrete thing to try in the next challenge",
+  "offTopic": true or false — true only if the take doesn't address the topic (or doesn't read the text) at all
 }`;
 
   try {
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({
-        model: "gpt-4o-mini",
-        response_format: { type: "json_object" },
-        temperature: 0.4,
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: user },
-        ],
-      }),
-      signal: AbortSignal.timeout(40_000),
-    });
-    if (!response.ok) {
-      console.error("[challenge-evaluator] OpenAI responded", response.status);
+    // The fuller model judges far more consistently; the smaller one only
+    // if this API project can't use it.
+    let response: Response | null = null;
+    for (const model of JUDGE_MODELS) {
+      response = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+        body: JSON.stringify({
+          model,
+          response_format: { type: "json_object" },
+          temperature: 0.2,
+          messages: [
+            { role: "system", content: system },
+            { role: "user", content: user },
+          ],
+        }),
+        signal: AbortSignal.timeout(40_000),
+      });
+      if (response.ok || ![400, 403, 404].includes(response.status)) break;
+      console.error("[challenge-evaluator]", model, "unavailable:", response.status);
+    }
+    if (!response || !response.ok) {
+      console.error("[challenge-evaluator] OpenAI responded", response?.status);
       return null;
     }
     const payload = await response.json();
@@ -368,7 +392,7 @@ export async function evaluateChallenge(
   if (reading) {
     const addedText = reading.inserted.join(" ");
     fillerTop = FILLERS[language]
-      .map((word) => ({ word, count: countPhrase(addedText, word) }))
+      .map((word) => ({ word, count: countFiller(addedText, word, language) }))
       .filter((hit) => hit.count > 0)
       .sort((a, b) => b.count - a.count);
     fillerTotal = fillerTop.reduce((sum, hit) => sum + hit.count, 0);
@@ -425,9 +449,23 @@ export async function evaluateChallenge(
     return { key, score: clamp(metric.score), feedback: metric.feedback };
   });
 
+  // The weakest dimension pulls the score down, and objective problems
+  // (almost nothing said, constant fillers, too slow, repeated blanks, an
+  // off-topic take, a text barely read) cap it.
   const weights = WEIGHTS[type] ?? {};
+  let cap = realismCap({
+    stats: { ...stats, fillerPerMinute },
+    durationSeconds: input.durationSeconds,
+    blanks: input.blanks,
+    reading: type === "reading",
+  });
+  if (llm?.offTopic === true) cap = Math.min(cap, OFF_TOPIC_CAP);
+  if (reading) cap = Math.min(cap, reading.accuracy + 15);
   const score = clamp(
-    dimensions.reduce((sum, d) => sum + d.score * (weights[d.key] ?? 1 / dimensions.length), 0),
+    Math.min(
+      cap,
+      strictAverage(dimensions.map((d) => ({ score: d.score, weight: weights[d.key] ?? 1 / dimensions.length }))),
+    ),
   );
 
   const evaluation: ChallengeEvaluation = {

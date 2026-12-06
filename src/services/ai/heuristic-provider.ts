@@ -8,7 +8,9 @@ import {
   analyzeTranscript,
   cleanTranscript,
   clampScore,
+  realismCap,
   shortQuote,
+  strictAverage,
   type TranscriptStats,
 } from "@/services/analysis/engine";
 import type { AnalysisProvider, AnalysisRequest } from "./provider";
@@ -405,7 +407,7 @@ export class HeuristicAnalysisProvider implements AnalysisProvider {
       96 - Math.abs(s.avgSentenceLength - 16) * 2.2 - s.longSentenceCount * 6,
     );
     const structure = clampScore(
-      34 + (s.hasIntro ? 22 : 0) + (s.hasBody ? 22 : 0) + (s.hasConclusion ? 22 : 0),
+      22 + (s.hasIntro ? 26 : 0) + (s.hasBody ? 26 : 0) + (s.hasConclusion ? 26 : 0),
     );
     const organization = clampScore(
       structure * 0.5 + Math.min(40, s.connectorCount * 9) + 8,
@@ -414,9 +416,9 @@ export class HeuristicAnalysisProvider implements AnalysisProvider {
     const clarity = clampScore(
       sentenceLength * 0.45 + fillerUsage * 0.3 + s.uniqueWordRatio * 100 * 0.25,
     );
-    const confidence = clampScore(88 - s.hedgeCount * 7 - s.fillerPerMinute * 3);
+    const confidence = clampScore(84 - s.hedgeCount * 8 - s.fillerPerMinute * 4);
     const persuasion = clampScore(
-      48 + Math.min(34, s.evidenceCount * 7) + (s.questionCount > 0 ? 8 : 0) + (s.hasConclusion ? 8 : 0),
+      36 + Math.min(40, s.evidenceCount * 8) + (s.questionCount > 0 ? 8 : 0) + (s.hasConclusion ? 10 : 0),
     );
     const naturalness = clampScore(
       86 - s.longSentenceCount * 7 - (s.repeatedWords[0]?.count ?? 0) * 2.5,
@@ -425,12 +427,12 @@ export class HeuristicAnalysisProvider implements AnalysisProvider {
       50 + s.uniqueWordRatio * 80 - (s.repeatedWords[0]?.count ?? 0) * 3,
     );
     const openingStrength = clampScore(
-      (s.hasIntro ? 74 : 48) +
+      (s.hasIntro ? 72 : 36) +
         (/[?¿]/.test(s.firstSentence) ? 10 : 0) +
         (/\d/.test(s.firstSentence) ? 10 : 0),
     );
     const closingQuality = clampScore(
-      (s.hasConclusion ? 78 : 42) + (/\d/.test(s.lastSentence) ? 6 : 0),
+      (s.hasConclusion ? 76 : 32) + (/\d/.test(s.lastSentence) ? 6 : 0),
     );
 
     const metrics: Record<MetricKey, MetricScore> = {
@@ -454,12 +456,17 @@ export class HeuristicAnalysisProvider implements AnalysisProvider {
       fillerUsage: 1, sentenceLength: 0.8, organization: 1, persuasion: 1,
       naturalness: 0.8, precision: 0.8, openingStrength: 0.6, closingQuality: 0.6,
     };
-    const totalWeight = Object.values(weights).reduce((a, b) => a + b, 0);
+    // Same rules as the coach: the weakest metric pulls the score down,
+    // and what was measured caps it.
     const overallScore = Math.round(
-      (Object.keys(metrics) as MetricKey[]).reduce(
-        (sum, key) => sum + metrics[key].score * weights[key],
-        0,
-      ) / totalWeight,
+      Math.min(
+        strictAverage((Object.keys(metrics) as MetricKey[]).map((key) => ({ score: metrics[key].score, weight: weights[key] }))),
+        realismCap({
+          stats: s,
+          durationSeconds,
+          targetDurationMinutes: request.mode === "challenge" ? undefined : request.targetDurationMinutes,
+        }),
+      ),
     );
 
     /* Highlights & weaknesses: best/worst dimensions with their evidence. */
