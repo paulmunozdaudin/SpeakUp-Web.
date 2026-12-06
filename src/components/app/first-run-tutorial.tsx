@@ -11,7 +11,7 @@ import { cn } from "@/utils/cn";
 
 const SEEN_KEY = "eloq-tutorial-seen";
 
-/** Whether the first-run tutorial was already shown (or skipped) here. */
+/** Whether the first-run tutorial was already shown here. */
 export function tutorialSeen(): boolean {
   try {
     return window.localStorage.getItem(SEEN_KEY) === "1";
@@ -32,7 +32,8 @@ const STEP_ICONS: LucideIcon[] = [Sparkles, Mic, Timer, Gauge];
 
 /**
  * The first thing a new user sees on Home: four short screens on how a
- * challenge works, ending on the button that starts their first one.
+ * challenge works, ending on the button that starts their first one —
+ * with no way to skip it, so every new user gets to their first score.
  * Shown once (and again from Settings → "See the tutorial again").
  */
 export function FirstRunTutorial({ startHref, onClose }: { startHref: string; onClose: () => void }) {
@@ -41,11 +42,6 @@ export function FirstRunTutorial({ startHref, onClose }: { startHref: string; on
   const [step, setStep] = useState(0);
   const last = step === t.steps.length - 1;
   const Icon = STEP_ICONS[step] ?? Sparkles;
-
-  function close() {
-    markSeen();
-    onClose();
-  }
 
   function next() {
     void hapticTap();
@@ -65,16 +61,6 @@ export function FirstRunTutorial({ startHref, onClose }: { startHref: string; on
       aria-label={t.steps[0].title}
       className="fixed inset-0 z-[60] flex flex-col bg-background px-6 pb-[calc(env(safe-area-inset-bottom)+20px)] pt-[calc(env(safe-area-inset-top)+14px)]"
     >
-      <div className="mx-auto flex w-full max-w-md justify-end">
-        <button
-          type="button"
-          onClick={close}
-          className="h-9 cursor-pointer px-1 text-[15px] font-medium text-muted"
-        >
-          {t.skip}
-        </button>
-      </div>
-
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center text-center">
         <AnimatePresence mode="wait">
           <motion.div

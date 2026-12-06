@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Crown, Infinity as InfinityIcon, ListChecks, Undo2, X } from "lucide-react";
+import { Check, Crown, Infinity as InfinityIcon, ListChecks, Settings, Undo2, X } from "lucide-react";
 import { useImmersive } from "@/hooks/use-immersive";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { usePremium } from "@/hooks/use-premium";
+import { useFreeQuota } from "@/hooks/use-free-quota";
 import { useUser } from "@/hooks/use-user";
 import { useWebPlans } from "@/hooks/use-web-plans";
 import { useDict, useLocale } from "@/lib/i18n";
@@ -41,6 +42,11 @@ export default function PremiumPage() {
   useImmersive(native);
   const { user, loading: userLoading } = useUser();
   const premium = usePremium();
+  // Free practice used: there is nowhere to go back to (see PaywallGate),
+  // so the close button gives way to Settings — account, sign-in to
+  // restore a plan bought elsewhere, legal.
+  const quota = useFreeQuota();
+  const hardLocked = quota !== null && quota.left === 0;
 
   // On the website only the plans with a checkout behind them are offered.
   const { plans: webPlans, selected, setSelected } = useWebPlans(!native);
@@ -139,14 +145,24 @@ export default function PremiumPage() {
         aria-hidden
         className="pointer-events-none absolute -inset-x-4 -top-24 -z-10 h-[460px] bg-[radial-gradient(ellipse_110%_70%_at_50%_0%,color-mix(in_srgb,#facc15_16%,transparent)_0%,transparent_70%)]"
       />
-      <button
-        type="button"
-        onClick={close}
-        aria-label={m.close}
-        className="-ml-1 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-surface text-muted"
-      >
-        <X className="h-5 w-5" />
-      </button>
+      {hardLocked ? (
+        <Link
+          href="/settings"
+          aria-label={d.appUi.settings}
+          className="-ml-1 flex h-9 w-9 items-center justify-center rounded-full bg-surface text-muted"
+        >
+          <Settings className="h-5 w-5" />
+        </Link>
+      ) : (
+        <button
+          type="button"
+          onClick={close}
+          aria-label={m.close}
+          className="-ml-1 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-surface text-muted"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      )}
 
       <div className="-mt-7 text-center">
         <span className="mx-auto flex h-[60px] w-[60px] items-center justify-center rounded-[20px] bg-[linear-gradient(140deg,#fde047,#f59e0b)] text-[#422006] shadow-[0_18px_50px_-14px_#f59e0b]">

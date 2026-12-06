@@ -6,6 +6,7 @@ import { Crown, Flame, Lock, Medal, Mic, Settings, Target, Timer, UserPlus } fro
 import type { LucideIcon } from "lucide-react";
 import { useMounted } from "@/hooks/use-mounted";
 import { useOnboarding } from "@/hooks/use-onboarding";
+import { onboardingGoals } from "@/lib/onboarding";
 import { usePremium } from "@/hooks/use-premium";
 import { useSessions } from "@/hooks/use-sessions";
 import { useUser } from "@/hooks/use-user";
@@ -56,7 +57,7 @@ export function AppProfile() {
     stats.totalSessions >= 50,
   ];
 
-  const planSummary = [plan?.goal ? o.goals[plan.goal] : null, ...(plan?.focus ?? []).map((area) => o.focus[area])]
+  const planSummary = [...onboardingGoals(plan).map((g) => o.goals[g]), ...(plan?.focus ?? []).map((area) => o.focus[area])]
     .filter(Boolean)
     .join(" · ");
 

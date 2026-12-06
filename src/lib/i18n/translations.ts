@@ -894,7 +894,7 @@ export const en = {
     skip: "Skip",
     continue: "Continue",
     goalTitle: "Why do you want to speak better?",
-    goalSubtitle: "We'll adapt Eloq to it.",
+    goalSubtitle: "Pick as many as you like.",
     goals: {
       work: "Presentations at work",
       interview: "Job interviews",
@@ -1987,7 +1987,7 @@ export const es: Dictionary = {
     skip: "Saltar",
     continue: "Continuar",
     goalTitle: "¿Para qué quieres hablar mejor?",
-    goalSubtitle: "Adaptaremos Eloq a ello.",
+    goalSubtitle: "Elige todas las que quieras.",
     goals: {
       work: "Presentaciones en el trabajo",
       interview: "Entrevistas de trabajo",
@@ -3073,7 +3073,7 @@ export const fr: Dictionary = {
     skip: "Passer",
     continue: "Continuer",
     goalTitle: "Pourquoi veux-tu mieux parler ?",
-    goalSubtitle: "Nous adapterons Eloq à ton objectif.",
+    goalSubtitle: "Choisis-en autant que tu veux.",
     goals: {
       work: "Présentations au travail",
       interview: "Entretiens d'embauche",

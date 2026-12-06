@@ -18,12 +18,22 @@ export type FocusArea = (typeof FOCUS_AREAS)[number];
 
 export interface OnboardingAnswers {
   name?: string;
+  /** The main goal: the first one picked (what Home recommends from). */
   goal?: Goal;
+  /** Every goal picked — several are allowed. */
+  goals?: Goal[];
   feeling?: Feeling;
   focus?: FocusArea[];
   /** True when the questions were skipped rather than answered. */
   skipped?: boolean;
   completedAt: string;
+}
+
+/** All the goals in some answers, including ones saved when only one
+ *  could be picked. */
+export function onboardingGoals(answers: Pick<OnboardingAnswers, "goal" | "goals"> | null | undefined): Goal[] {
+  if (!answers) return [];
+  return answers.goals?.length ? answers.goals : answers.goal ? [answers.goal] : [];
 }
 
 const STORAGE_KEY = "eloq-onboarding";

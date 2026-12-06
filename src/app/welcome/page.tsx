@@ -31,6 +31,7 @@ import {
   FOCUS_AREAS,
   getOnboarding,
   GOALS,
+  onboardingGoals,
   saveOnboarding,
   type Feeling,
   type FocusArea,
@@ -123,7 +124,8 @@ export default function WelcomePage() {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [step, setStep] = useState<Step>("hello");
-  const [goal, setGoal] = useState<Goal | undefined>();
+  const [goals, setGoals] = useState<Goal[]>([]);
+  const goal = goals[0];
   const [feeling, setFeeling] = useState<Feeling | undefined>();
   const [focus, setFocus] = useState<FocusArea[]>([]);
   const [name, setName] = useState("");
@@ -141,7 +143,7 @@ export default function WelcomePage() {
     /* eslint-disable react-hooks/set-state-in-effect */
     setEditing(true);
     setStep("goal");
-    setGoal(saved?.goal);
+    setGoals(onboardingGoals(saved));
     setFeeling(saved?.feeling);
     setFocus(saved?.focus ?? []);
     setName(saved?.name ?? "");
@@ -152,7 +154,7 @@ export default function WelcomePage() {
   const totalSteps = editing ? QUESTIONS.length : QUESTIONS.length + 1;
   const progressIndex = step === "account" ? QUESTIONS.length : questionIndex;
 
-  const answers = () => ({ name: name.trim() || undefined, goal, feeling, focus });
+  const answers = () => ({ name: name.trim() || undefined, goal, goals, feeling, focus });
 
   function next() {
     void hapticTap();
@@ -275,10 +277,11 @@ export default function WelcomePage() {
                   key={value}
                   {...GOAL_STYLE[value]}
                   label={o.goals[value]}
-                  selected={goal === value}
+                  selected={goals.includes(value)}
                   onSelect={() => {
                     void hapticTap();
-                    setGoal(value);
+                    // Several goals can be picked; the first one stays the main one.
+                    setGoals((list) => (list.includes(value) ? list.filter((g) => g !== value) : [...list, value]));
                   }}
                 />
               ))}
@@ -404,12 +407,12 @@ export default function WelcomePage() {
                 </h1>
                 <p className="mt-1.5 text-[17px] text-muted">{o.doneSubtitle}</p>
 
-                {(goal || focus.length > 0) && (
+                {(goals.length > 0 || focus.length > 0) && (
                   <div className="mt-7 space-y-4 rounded-3xl bg-surface p-5">
                     {goal && (
                       <div>
                         <p className="text-xs font-semibold uppercase tracking-wide text-muted">{o.planGoal}</p>
-                        <p className="mt-1 text-[16px] font-semibold">{o.goals[goal]}</p>
+                        <p className="mt-1 text-[16px] font-semibold">{goals.map((g) => o.goals[g]).join(" · ")}</p>
                       </div>
                     )}
                     {focus.length > 0 && (

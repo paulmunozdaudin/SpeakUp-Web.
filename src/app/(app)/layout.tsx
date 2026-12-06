@@ -1,5 +1,6 @@
 import { Sidebar } from "@/components/app/sidebar";
 import { AiConsentSheet } from "@/components/native/ai-consent-sheet";
+import { PaywallGate } from "@/components/billing/paywall-gate";
 
 /**
  * Shared shell for all authenticated pages.
@@ -19,6 +20,7 @@ export default function AppLayout({
         </div>
       </main>
       <AiConsentSheet />
+      <PaywallGate />
     </div>
   );
 }
