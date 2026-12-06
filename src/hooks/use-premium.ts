@@ -31,12 +31,13 @@ export function usePremium() {
   const [devicePlan, adminOn] = useSyncExternalStore(subscribe, snapshot, () => "|").split("|");
   const onDevice = devicePlan !== "";
   // Founders see the app as free users unless they opt back in (Settings).
-  const hidden = isAdminEmail(user?.email) && adminOn !== "on";
-  const onAccount = subscriptionStatus === "pro" && !hidden;
+  // and with the switch on they have Premium, whatever the database says.
+  const admin = isAdminEmail(user?.email);
+  const onAccount = admin ? adminOn === "on" : subscriptionStatus === "pro";
   return {
     isPremium: onDevice || onAccount,
     /** Where it comes from, to offer the right way to manage it. */
     source: onDevice ? ("device" as const) : onAccount ? ("account" as const) : null,
-    loading: loading && !onDevice,
+    loading: loading && !onDevice && !(admin && adminOn === "on"),
   };
 }

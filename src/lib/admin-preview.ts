@@ -5,7 +5,8 @@
  * are marked Premium by hand, which would hide the offer, the paywall and
  * the weekly limit from the very people who need to check them — so for
  * admin accounts the account's Premium is ignored unless they switch it
- * back on in Settings. Nothing changes for anyone else, and nothing is
+ * back on in Settings — and with it on they have Premium even if their
+ * account isn't marked Premium in the database. Nothing changes for anyone else, and nothing is
  * written to the database: it is a preference of this device.
  */
 
