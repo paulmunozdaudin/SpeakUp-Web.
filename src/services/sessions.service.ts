@@ -25,7 +25,7 @@ import type {
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { getLocale, DICTIONARIES } from "@/lib/i18n";
 import { accountPremiumHidden } from "@/lib/admin-preview";
-import { FREE_WEEKLY_PRACTICES } from "@/lib/plans";
+import { FREE_PRACTICES } from "@/lib/plans";
 import { getDevicePremium } from "@/lib/purchases";
 import { sessionsCache } from "@/lib/sessions-cache";
 
@@ -37,33 +37,10 @@ const GUEST_USER_ID = "guest";
  *  prompt instead of a generic error. */
 export class QuotaExceededError extends Error {}
 
-/** Free-plan practices per calendar week (Monday-Sunday) — see
- *  FREE_WEEKLY_PRACTICES for what counts. */
-const FREE_WEEKLY_SESSION_LIMIT = FREE_WEEKLY_PRACTICES;
-
-/** The challenge of the day (its first completion, which is the only one
- *  flagged `daily`) never counts toward, or is blocked by, the free limit. */
-export function isQuotaExempt(practice: { mode: PracticeMode; daily?: boolean }): boolean {
-  return practice.mode === "challenge" && practice.daily === true;
-}
-
-/** Midnight of the Monday that starts the current calendar week. */
-function startOfWeek(): Date {
-  const date = new Date();
-  const daysSinceMonday = (date.getDay() + 6) % 7;
-  date.setDate(date.getDate() - daysSinceMonday);
-  date.setHours(0, 0, 0, 0);
-  return date;
-}
-
-/** How many of this week's saved practices count against the free limit. */
+/** How many practices count against the free plan: all of them, ever
+ *  (see FREE_PRACTICES). */
 export function freePracticesUsed(sessions: PracticeSession[]): number {
-  const weekStart = startOfWeek().getTime();
-  return sessions.filter(
-    (s) =>
-      new Date(s.createdAt).getTime() >= weekStart &&
-      !isQuotaExempt({ mode: s.mode, daily: s.analysis?.challenge?.daily }),
-  ).length;
+  return sessions.length;
 }
 
 export interface CreateSessionInput {
@@ -193,7 +170,7 @@ export async function checkFreeQuota(): Promise<void> {
     if (profile?.subscription_status === "pro" && !accountPremiumHidden(email)) return;
   }
 
-  if (freePracticesUsed(await listSessions()) >= FREE_WEEKLY_SESSION_LIMIT) {
+  if (freePracticesUsed(await listSessions()) >= FREE_PRACTICES) {
     throw new QuotaExceededError(DICTIONARIES[getLocale()].billing.quotaExceeded);
   }
 }
@@ -217,7 +194,7 @@ export async function createSession(
 
   // Re-checked here (not just before the OpenAI call in analyzeAndSave) as
   // defense-in-depth against a race between two concurrent submissions.
-  if (!isQuotaExempt({ mode: input.mode, daily: input.analysis.challenge?.daily })) await checkFreeQuota();
+  await checkFreeQuota();
 
   const { data, error } = await supabase
     .from("practice_sessions")

@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { signUp } from "@/services/auth.service";
 import { useDict } from "@/lib/i18n";
-import { dailyChallenge, fill } from "@/lib/challenges";
+import { fill } from "@/lib/challenges";
 import { hapticSuccess, hapticTap } from "@/lib/native";
 import {
   FEELINGS,
@@ -433,7 +433,9 @@ export default function WelcomePage() {
                   </p>
                 )}
               </div>
-              <Link href={`/challenges/play?type=${dailyChallenge().type}&daily=1`} className="block">
+              {/* Home opens with the short tutorial, which ends on the first
+                  challenge. */}
+              <Link href="/home?tutorial=1" className="block">
                 <Button size="lg" className="h-14 w-full rounded-2xl text-base">
                   {o.firstChallenge}
                   <ArrowRight className="h-4.5 w-4.5" />

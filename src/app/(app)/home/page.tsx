@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, Flame, Mic, RotateCcw, Zap } from "lucide-react";
 import { useMounted } from "@/hooks/use-mounted";
@@ -13,6 +14,7 @@ import { weekActivity, EMPTY_WEEK } from "@/lib/app-progress";
 import { ListRow, PracticeList } from "@/components/app/practice-list";
 import { XP_COLOR } from "@/components/app/xp-card";
 import { FreeQuotaPill } from "@/components/billing/free-quota-pill";
+import { FirstRunTutorial, tutorialSeen } from "@/components/app/first-run-tutorial";
 import { scoreColor } from "@/components/app/ring";
 import { hapticTap } from "@/lib/native";
 import { cn } from "@/utils/cn";
@@ -55,6 +57,19 @@ export default function HomePage() {
   const { level, xp } = progress;
   const nextLevelName = level.next === null ? null : c.levels[level.index + 1];
 
+  const challengeHref = daily ? `/challenges/play?type=${daily.type}${done ? "" : "&daily=1"}` : "/challenges";
+
+  // The first-run tutorial: for someone who hasn't practised yet and hasn't
+  // seen it, or on request (?tutorial=1, from Settings or the welcome).
+  const [tutorialOpen, setTutorialOpen] = useState(false);
+  useEffect(() => {
+    if (!mounted || loading) return;
+    const asked = new URLSearchParams(window.location.search).get("tutorial") === "1";
+    if (asked) window.history.replaceState(null, "", "/home");
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (asked || (sessions.length === 0 && !tutorialSeen())) setTutorialOpen(true);
+  }, [mounted, loading, sessions.length]);
+
   function relativeDay(iso: string): string {
     const then = new Date(iso);
     const now = new Date();
@@ -88,7 +103,7 @@ export default function HomePage() {
           {daily ? c.types[daily.type].description : ""}
         </p>
         <Link
-          href={daily ? `/challenges/play?type=${daily.type}${done ? "" : "&daily=1"}` : "/challenges"}
+          href={challengeHref}
           onClick={() => void hapticTap()}
           className="group mt-8 inline-flex flex-col items-center"
         >
@@ -177,6 +192,10 @@ export default function HomePage() {
       )}
 
       <FreeQuotaPill className="mt-8" />
+
+      {tutorialOpen && daily && (
+        <FirstRunTutorial startHref={challengeHref} onClose={() => setTutorialOpen(false)} />
+      )}
     </div>
   );
 }

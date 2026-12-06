@@ -26,11 +26,20 @@ export const PLANS: Record<PlanId, Plan> = {
 /** The plan highlighted and preselected on the paywall. */
 export const DEFAULT_PLAN: PlanId = "yearly";
 
-/** Free practices per week. Everything counts — presentations, interviews,
- *  exams and challenges — except the first go at the challenge of the day,
- *  which stays free every day so the habit (and the streak) doesn't sit
- *  behind the paywall. */
-export const FREE_WEEKLY_PRACTICES = 2;
+/** Practices a free user can do, ever: the first one (the tutorial leads
+ *  into it). After that, practising takes Premium. Everything counts —
+ *  challenges, presentations, interviews and exams. */
+export const FREE_PRACTICES = 1;
+
+/** Results saved from this moment on show only the score to free users;
+ *  the full analysis takes Premium. Earlier results stay open, as they
+ *  were when they were made. */
+export const LOCKED_RESULTS_FROM = Date.parse("2026-12-06T21:00:00Z");
+
+/** Whether this result's full analysis is for Premium only. */
+export function isResultLockable(session: { createdAt: string }): boolean {
+  return Date.parse(session.createdAt) >= LOCKED_RESULTS_FROM;
+}
 
 export function isPlanId(value: unknown): value is PlanId {
   return typeof value === "string" && (PLAN_IDS as readonly string[]).includes(value);

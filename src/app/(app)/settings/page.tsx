@@ -10,6 +10,8 @@ import {
   ChevronRight,
   Crown,
   FileText,
+  Gauge,
+  GraduationCap,
   Globe,
   LifeBuoy,
   Moon,
@@ -392,6 +394,19 @@ export default function SettingsPage() {
       </Section>
 
       <Section title={a.help}>
+        <Link href="/settings/evaluation" className={ROW}>
+          <RowIcon icon={Gauge} color="#4f46e5" />
+          <span className="min-w-0 flex-1">
+            <span className="block">{a.howScored}</span>
+            <span className="block text-[12.5px] leading-snug text-muted">{a.howScoredHint}</span>
+          </span>
+          <ChevronRight className="h-4.5 w-4.5 shrink-0 text-muted/60" />
+        </Link>
+        <Link href="/home?tutorial=1" className={ROW}>
+          <RowIcon icon={GraduationCap} color="#14b8a6" />
+          <span className="flex-1">{a.tutorialRow}</span>
+          <ChevronRight className="h-4.5 w-4.5 shrink-0 text-muted/60" />
+        </Link>
         <Link href="/support" className={ROW}>
           <RowIcon icon={LifeBuoy} color="#ec4899" />
           <span className="flex-1">{d.appLegal.support}</span>

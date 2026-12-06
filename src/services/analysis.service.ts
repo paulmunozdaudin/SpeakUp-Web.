@@ -18,7 +18,6 @@ import type { PauseEvent } from "@/hooks/use-speech-recorder";
 import {
   checkFreeQuota,
   createSession,
-  isQuotaExempt,
 } from "./sessions.service";
 
 export interface AnalyzeInput {
@@ -50,7 +49,7 @@ export async function analyzeAndSave(
   // Checked before spending an OpenAI call — a free-plan user over quota
   // would otherwise pay for (and immediately lose) a full AI analysis
   // before createSession() rejects the insert.
-  if (!isQuotaExempt({ mode: input.mode, daily: input.challenge?.daily })) await checkFreeQuota();
+  await checkFreeQuota();
 
   const { challenge, ...request } = input;
   const response = await fetch("/api/analyze", {

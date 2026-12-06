@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Crown, Infinity as InfinityIcon, LayoutGrid, Undo2, X } from "lucide-react";
+import { Check, Crown, Infinity as InfinityIcon, ListChecks, Undo2, X } from "lucide-react";
 import { useImmersive } from "@/hooks/use-immersive";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { usePremium } from "@/hooks/use-premium";
@@ -12,7 +12,7 @@ import { useWebPlans } from "@/hooks/use-web-plans";
 import { useDict, useLocale } from "@/lib/i18n";
 import { fill } from "@/lib/challenges";
 import { hapticSuccess } from "@/lib/native";
-import { DEFAULT_PLAN, formatEuros, FREE_WEEKLY_PRACTICES, PLAN_IDS, PLANS, type PlanId } from "@/lib/plans";
+import { DEFAULT_PLAN, formatEuros, PLAN_IDS, PLANS, type PlanId } from "@/lib/plans";
 import {
   loadStoreProducts,
   manageSubscription,
@@ -24,7 +24,7 @@ import { openBillingPortal, startProCheckout } from "@/services/billing.service"
 import { ManualPaymentNotice } from "@/components/billing/manual-payment-notice";
 import { PlanPicker, type PlanPrice } from "@/components/billing/plan-picker";
 
-const BENEFIT_ICONS = [InfinityIcon, LayoutGrid, Undo2];
+const BENEFIT_ICONS = [ListChecks, InfinityIcon, Undo2];
 
 /**
  * The Premium screen: what it gives, the three plans and one button. In
@@ -49,11 +49,13 @@ export default function PremiumPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: "error" | "info"; text: string } | null>(null);
   const [manualPayment, setManualPayment] = useState(false);
-  // Arriving here because the week's free practices ran out (?limit=1).
-  const [fromLimit, setFromLimit] = useState(false);
+  // Why they are here: the free practice is used (?limit=1), or they just
+  // saw their score and the full analysis is locked (?from=result).
+  const [reason, setReason] = useState<"limit" | "result" | null>(null);
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setFromLimit(new URLSearchParams(window.location.search).get("limit") === "1");
+    setReason(params.get("from") === "result" ? "result" : params.get("limit") === "1" ? "limit" : null);
   }, []);
 
   useEffect(() => {
@@ -159,9 +161,9 @@ export default function PremiumPage() {
         </p>
       </div>
 
-      {fromLimit && !premium.isPremium && (
+      {reason && !premium.isPremium && (
         <p className="mt-4 rounded-2xl bg-[#facc15]/15 px-4 py-2.5 text-center text-[13.5px] font-semibold text-[var(--xp)]">
-          {fill(d.appUi.limitReached, { limit: FREE_WEEKLY_PRACTICES })}
+          {reason === "result" ? d.appUi.resultLockedBanner : d.appUi.limitReached}
         </p>
       )}
 

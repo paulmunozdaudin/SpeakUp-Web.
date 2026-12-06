@@ -82,12 +82,10 @@ export default function ChallengePlayPage() {
   const Icon = CHALLENGE_ICONS[type];
   const typeCopy = c.types[type];
 
-  /** Whether a challenge may start. The challenge of the day (first go) is
-   *  always free; anything else needs a free practice left this week —
-   *  checked before recording, never after. Out of them: the Premium
-   *  screen. */
-  async function canStart(daily: boolean): Promise<boolean> {
-    if (daily && !dailyDoneToday(sessions)) return true;
+  /** Whether a challenge may start: Premium, or the free practice still
+   *  to do — checked before recording, never after. Otherwise: the
+   *  Premium screen. */
+  async function canStart(): Promise<boolean> {
     try {
       await checkFreeQuota();
       return true;
@@ -103,15 +101,13 @@ export default function ChallengePlayPage() {
   async function begin() {
     if (!pick || starting) return;
     setStarting(true);
-    const ok = await canStart(isDaily);
+    const ok = await canStart();
     setStarting(false);
     if (ok) setStep("record");
   }
 
   async function anotherOne() {
     if (!pick) return;
-    // Another topic is no longer the challenge of the day.
-    if (isDaily && !(await canStart(false))) return;
     setPick(randomChallenge(type, pick.index));
     // Off the daily one now, so no bonus for this take.
     setIsDaily(false);

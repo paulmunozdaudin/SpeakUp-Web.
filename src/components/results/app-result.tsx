@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ChevronLeft, Share2, Zap } from "lucide-react";
+import { ChevronLeft, Lock, Share2, Zap } from "lucide-react";
 import type { PracticeSession } from "@/types";
 import { METRIC_KEYS } from "@/types";
 import { useDict } from "@/lib/i18n";
@@ -22,13 +22,18 @@ import { scoreLabelKey } from "@/utils/score";
  * The result as the app shows it first: the score, what went best, what
  * to improve and the skills as bars — readable in a couple of seconds. The
  * full report stays one tap away ("See details").
+ *
+ * `locked` (free plan): the score, its label and the XP are shown; the
+ * analysis itself is blurred out behind the way to unlock it.
  */
 export function AppResult({
   session,
   onSeeDetail,
+  locked = false,
 }: {
   session: PracticeSession;
   onSeeDetail: () => void;
+  locked?: boolean;
 }) {
   const d = useDict();
   const a = d.appUi;
@@ -73,7 +78,15 @@ export function AppResult({
     ? { href: "/challenges", label: d.nav.challenges }
     : { href: "/dashboard", label: d.nav.dashboard };
 
-  const actions = (
+  const actions = locked ? (
+    <Link
+      href="/premium?from=result"
+      className="flex h-[54px] flex-1 items-center justify-center gap-2 rounded-2xl bg-accent text-base font-semibold text-white active:opacity-80"
+    >
+      <Lock className="h-[18px] w-[18px]" />
+      {a.resultLockedCta}
+    </Link>
+  ) : (
     <>
       <Link
         href={practiceAgainHref(session.mode, analysis)}
@@ -172,6 +185,10 @@ export function AppResult({
         </section>
       )}
 
+      {locked ? (
+        <LockedAnalysis labels={bars.map((bar) => bar.label)} />
+      ) : (
+      <>
       {/* The two things to remember */}
       <section className="mt-8 divide-y divide-border border-y border-border">
         <div className="flex items-center gap-3 py-3.5">
@@ -197,6 +214,8 @@ export function AppResult({
         <SectionTitle>{a.skills}</SectionTitle>
         <SkillBars className="mt-4" items={bars} />
       </section>
+      </>
+      )}
 
       {/* Actions: within reach of the thumb in the app, where this screen
           hides the tab bar; in the flow of the page on the website. */}
@@ -205,5 +224,57 @@ export function AppResult({
       </div>
       <div className="web-only mt-10 flex gap-2.5">{actions}</div>
     </div>
+  );
+}
+
+/** Stand-in widths for the blurred bars — never the real scores, which
+ *  stay out of the page while the analysis is locked. */
+const PLACEHOLDER = [72, 46, 64, 55, 81, 59];
+
+/**
+ * What a free user sees where the analysis would be: its outline, blurred
+ * (made-up content, not the real one), and what unlocking gives.
+ */
+function LockedAnalysis({ labels }: { labels: string[] }) {
+  const d = useDict();
+  const a = d.appUi;
+  return (
+    <section className="relative mt-8">
+      <div aria-hidden className="pointer-events-none select-none opacity-60 blur-[6px]">
+        <div className="divide-y divide-border border-y border-border">
+          <div className="flex items-center gap-3 py-3.5">
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-success" />
+            <span className="flex-1 text-[14px] text-muted">{a.strongest}</span>
+            <span className="h-4 w-24 rounded bg-foreground/25" />
+          </div>
+          <div className="flex items-center gap-3 py-3.5">
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-warning" />
+            <span className="flex-1 text-[14px] text-muted">{a.toImprove}</span>
+            <span className="h-4 w-20 rounded bg-foreground/25" />
+          </div>
+        </div>
+        <div className="mt-8 space-y-2 border-l-2 border-accent pl-3.5">
+          <span className="block h-3.5 w-full rounded bg-foreground/20" />
+          <span className="block h-3.5 w-11/12 rounded bg-foreground/20" />
+          <span className="block h-3.5 w-2/3 rounded bg-foreground/20" />
+        </div>
+        <SkillBars
+          className="mt-8"
+          items={labels.map((label, index) => ({
+            label,
+            score: PLACEHOLDER[index % PLACEHOLDER.length],
+            color: BAR_PALETTE[index % BAR_PALETTE.length],
+          }))}
+        />
+      </div>
+
+      <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
+        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent text-white shadow-[0_12px_40px_-12px_var(--accent)]">
+          <Lock className="h-5 w-5" />
+        </span>
+        <p className="mt-3 text-[19px] font-bold leading-tight tracking-tight">{a.resultLockedTitle}</p>
+        <p className="mt-1.5 max-w-[19rem] text-[14px] leading-snug text-muted">{a.resultLockedText}</p>
+      </div>
+    </section>
   );
 }

@@ -28,6 +28,8 @@ import { hapticSuccess } from "@/lib/native";
 import { AppResult } from "@/components/results/app-result";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { useImmersive } from "@/hooks/use-immersive";
+import { usePremium } from "@/hooks/use-premium";
+import { isResultLockable } from "@/lib/plans";
 
 type TabKey = "overview" | "metrics" | "transcript" | "improved" | "questions";
 
@@ -46,6 +48,7 @@ export default function ResultsPage({
   const [detailOpen, setDetailOpen] = useState(false);
   const detailRef = useRef<HTMLDivElement>(null);
   useImmersive(native && !loading && session !== null);
+  const premium = usePremium();
 
   useEffect(() => {
     if (detailOpen) detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -79,6 +82,15 @@ export default function ResultsPage({
       </div>
     );
   }
+
+  // Free plan: newer results show the score only (see isResultLockable).
+  // Until the plan is known nothing is shown either way, so a Premium user
+  // never sees a flash of the locked view, nor a free user the analysis.
+  const lockable = session !== null && isResultLockable(session);
+  if (lockable && premium.loading) {
+    return <Skeleton className="mx-auto h-72 max-w-md" />;
+  }
+  const locked = lockable && !premium.isPremium;
 
   if (!session) {
     return (
@@ -204,13 +216,14 @@ export default function ResultsPage({
     <div className="mx-auto max-w-2xl space-y-4">
       <AppResult
         session={session}
+        locked={locked}
         onSeeDetail={() => {
           if (detailOpen) detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
           else setDetailOpen(true);
         }}
       />
-      {examExtras}
-      {detailOpen && (
+      {!locked && examExtras}
+      {detailOpen && !locked && (
         <div ref={detailRef} className="scroll-mt-[calc(env(safe-area-inset-top)+4.5rem)] space-y-4 pt-3">
           <h2 className="text-xl font-bold tracking-tight">{d.appUi.detail}</h2>
           <p className="selectable text-sm leading-relaxed text-muted">{analysis.summary}</p>
