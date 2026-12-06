@@ -46,6 +46,8 @@ interface RecorderPanelProps {
 /** Grace period after Stop, so the recognizer's last async result lands
  *  before we read the final transcript and hand off to analysis. */
 const STOP_GRACE_MS = 500;
+/** How much each bar of the level meter reacts: highest in the middle. */
+const LEVEL_SHAPE = [0.45, 0.65, 0.85, 1, 1.1, 1, 0.85, 0.65, 0.45];
 
 function wordCount(text: string): number {
   return text.trim().split(/\s+/).filter(Boolean).length;
@@ -200,20 +202,20 @@ export function RecorderPanel({
     const elapsed = recorder.elapsedSeconds;
     let cancelled = false;
     const timer = setTimeout(async () => {
-      const audio = recorder.getAudioBlob();
+      const segments = recorder.getAudioSegments();
       let serverTranscript: string | null = null;
-      if (audio) {
+      if (segments.length) {
         setTranscribing(true);
-        serverTranscript = await transcribeRecording(audio, language);
+        serverTranscript = await transcribeRecording(segments, language);
         if (cancelled) return;
         setTranscribing(false);
       }
       const transcript = pickTranscript(serverTranscript, latestTranscriptRef.current);
+      const audioInfo = segments.length
+        ? `${segments.length}×${segments[0].blob.type} ${segments.reduce((sum, seg) => sum + seg.speechSeconds, 0).toFixed(1)}s speech`
+        : "none";
       if (!transcript) {
-        reportClientError(
-          "empty-transcript",
-          `live=${recorder.liveActive} audio=${audio ? `${audio.size}B ${audio.type}` : "none"} ${elapsed}s`,
-        );
+        reportClientError("empty-transcript", `live=${recorder.liveActive} audio=${audioInfo} ${elapsed}s`);
         setEmptyTake(true);
         recorder.reset();
         return;
@@ -373,12 +375,16 @@ export function RecorderPanel({
           <span className={cn("text-muted", small ? "text-[11.5px]" : "mt-1 text-[13px]")}>
             {fill(d.appUi.ofTarget, { t: formatDuration(targetSeconds) })}
           </span>
-          <span
-            aria-hidden
-            className={cn("voice-bars flex items-center gap-1", small ? "mt-1.5 h-4" : "mt-3 h-[30px]", isRecording && "is-live")}
-          >
-            {Array.from({ length: 9 }, (_, index) => (
-              <i key={index} />
+          {/* What the microphone is hearing, for real: still when nothing
+              is heard, taller the louder the voice. */}
+          <span aria-hidden className={cn("voice-bars flex items-center gap-1", small ? "mt-1.5 h-4" : "mt-3 h-[30px]")}>
+            {LEVEL_SHAPE.map((weight, index) => (
+              <i
+                key={index}
+                style={{
+                  transform: `scaleY(${isRecording ? Math.max(0.18, Math.min(1, recorder.level * weight * 1.6)) : 0.18})`,
+                }}
+              />
             ))}
           </span>
         </Ring>

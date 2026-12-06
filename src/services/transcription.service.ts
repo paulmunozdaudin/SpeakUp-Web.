@@ -1,44 +1,74 @@
 "use client";
 
 import type { SpeechLanguage } from "@/types";
+import type { AudioSegment } from "@/lib/pcm-capture";
 import { reportClientError } from "@/utils/report-error";
 
 /** Keep in sync with MAX_AUDIO_BYTES in /api/transcribe. */
 const MAX_UPLOAD_BYTES = 4_400_000;
+/** Segments transcribed at the same time. */
+const CONCURRENCY = 3;
 
-/**
- * Transcribes the recorded audio server-side (/api/transcribe). Returns
- * null — never throws — when it can't, so callers always fall back to the
- * browser's live transcript instead of failing the session.
- */
-export async function transcribeRecording(
-  audio: Blob,
-  language: SpeechLanguage,
-): Promise<string | null> {
-  if (audio.size === 0) return null;
-  if (audio.size > MAX_UPLOAD_BYTES) {
-    reportClientError("transcription", `too large: ${audio.size} bytes (${audio.type})`);
+async function transcribeOne(segment: AudioSegment, language: SpeechLanguage): Promise<string | null> {
+  const { blob, speechSeconds, seconds } = segment;
+  if (blob.size === 0) return null;
+  if (blob.size > MAX_UPLOAD_BYTES) {
+    reportClientError("transcription", `too large: ${blob.size} bytes (${blob.type})`);
     return null;
   }
-  try {
-    const response = await fetch(`/api/transcribe?lang=${language}`, {
-      method: "POST",
-      headers: { "Content-Type": audio.type || "audio/webm" },
-      body: audio,
-    });
-    const body = (await response.json().catch(() => null)) as
-      | { transcript?: string; attempts?: unknown }
-      | null;
-    if (!response.ok || typeof body?.transcript !== "string") {
+  // One retry: a dropped connection on one segment shouldn't lose a take.
+  for (let tryNumber = 0; tryNumber < 2; tryNumber++) {
+    try {
+      const response = await fetch(`/api/transcribe?lang=${language}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": blob.type || "audio/webm",
+          "x-speech-seconds": String(speechSeconds),
+        },
+        body: blob,
+      });
+      const body = (await response.json().catch(() => null)) as
+        | { transcript?: string; attempts?: unknown }
+        | null;
+      if (response.ok && typeof body?.transcript === "string") return body.transcript.trim();
       reportClientError(
         "transcription",
-        `${response.status} ${audio.type} ${audio.size}B ${JSON.stringify(body?.attempts ?? null)}`,
+        `${response.status} ${blob.type} ${blob.size}B ${seconds}s ${JSON.stringify(body?.attempts ?? null)}`,
       );
-      return null;
+      if (response.status === 400 || response.status === 413) return null;
+    } catch (e) {
+      reportClientError("transcription", e instanceof Error ? e.message : String(e));
     }
-    return body.transcript.trim();
-  } catch (e) {
-    reportClientError("transcription", e instanceof Error ? e.message : String(e));
-    return null;
   }
+  return null;
+}
+
+/**
+ * Transcribes the recorded audio server-side (/api/transcribe), segment by
+ * segment, and joins the pieces in order. Returns null — never throws —
+ * when nothing could be transcribed, so callers fall back to the browser's
+ * live transcript instead of failing the session.
+ */
+export async function transcribeRecording(
+  segments: AudioSegment[],
+  language: SpeechLanguage,
+): Promise<string | null> {
+  if (segments.length === 0) return null;
+  const results: (string | null)[] = new Array(segments.length).fill(null);
+  let next = 0;
+  async function worker() {
+    while (next < segments.length) {
+      const index = next++;
+      results[index] = await transcribeOne(segments[index], language);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, segments.length) }, worker));
+  const failed = results.filter((text) => text === null).length;
+  if (failed === segments.length) return null;
+  if (failed) reportClientError("transcription", `${failed}/${segments.length} segments failed`);
+  return results
+    .filter((text): text is string => Boolean(text))
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
 }

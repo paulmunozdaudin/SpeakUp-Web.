@@ -190,25 +190,12 @@ html.native-app,
   width: 5px;
   height: 100%;
   border-radius: 3px;
-  background: #8b7cf8;
-  transform: scaleY(0.25);
+  background: var(--accent);
+  transform: scaleY(0.18);
   transform-origin: center;
-}
-.voice-bars.is-live i {
-  animation: voice-bar 0.9s ease-in-out infinite;
-}
-.voice-bars i:nth-child(2n) { animation-duration: 0.7s; animation-delay: -0.2s; }
-.voice-bars i:nth-child(3n) { animation-duration: 1.1s; animation-delay: -0.5s; background: #a996fb; }
-.voice-bars i:nth-child(4n) { animation-duration: 0.8s; animation-delay: -0.35s; }
-@keyframes voice-bar {
-  0%, 100% { transform: scaleY(0.25); }
-  50% { transform: scaleY(1); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .voice-bars.is-live i {
-    animation: none;
-    transform: scaleY(0.6);
-  }
+  /* Driven by the real microphone level (recorder-panel), ten times a
+     second: a short ease keeps it smooth without lagging the voice. */
+  transition: transform 0.12s ease-out;
 }
 
 /* ── Loading screen of the native app (components/native/app-intro) ──── */

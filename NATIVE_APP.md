@@ -10,18 +10,20 @@ The site detects the shell before first paint (`nativeInitScript` in
 `src/lib/native.ts`) and adds `html.native-app`:
 
 - The marketing landing is skipped; the app opens on its own home screen
-  (`/home`), has its own tab bar with a record button, and is always dark.
-- The main tabs have their own app components, chosen with `useNativeApp()`:
-  home, Challenges (`AppChallenges`), Progress (`AppProgress`), Profile
-  (`AppProfile`) plus a Settings screen (`/settings`: language, daily
-  reminder, vibration, AI permission, legal, help, sign out, delete
-  account). Results open as a summary (`AppResult`) with the full report on
+  (`/home`) and has its own tab bar. It starts dark; Settings → Appearance
+  switches to light or to the device's setting (`ThemeProvider`; the
+  StatusBar plugin keeps the clock readable on either).
+- The website and the app share the same screens (home, Challenges,
+  Progress, Profile, results); a Settings screen (`/settings`: appearance,
+  language, daily reminder, vibration, AI permission, legal, help, sign
+  out, delete account) holds everything that can be changed. Results open as a summary (`AppResult`) with the full report on
   demand, and recording takes the whole screen (the tab bar hides, see
   `useImmersive`). Shared pieces live in `src/components/app/`.
 - A loading screen (`AppIntro`: the logo breathing over the tagline) plays
   once per launch. It takes over from the native launch image, which the
   SplashScreen plugin keeps up until the site has painted it, and it
-  carries on across the launch redirect (`/` → `/home`) without restarting. The first launch ever goes to `/welcome`: three questions,
+  carries on across the launch redirect (`/` → `/home`) without restarting.
+  The first launch ever goes to `/welcome`: three questions,
   optional account creation and a plan summary. The answers live on the
   device (`src/lib/onboarding.ts`), travel with the sign-up, personalise the
   home screen and can be edited from the profile.
@@ -31,7 +33,15 @@ The site detects the shell before first paint (`nativeInitScript` in
   zoom when a field is focused. Add the `selectable` class to text users
   should be able to copy.
 - Native features: daily reminder (local notification), haptics, share sheet,
-  account deletion from Profile → Settings.
+  account deletion from Profile → Settings, and the screen kept on while
+  recording (KeepAwake plugin; the browser's Wake Lock where it is missing).
+- Recording does not use MediaRecorder for the audio that is transcribed:
+  iOS 26's MediaRecorder can truncate or corrupt files. The microphone's
+  samples are captured with the Web Audio API and written as 16 kHz WAV
+  segments of about a minute (`src/lib/pcm-capture.ts`), transcribed one by
+  one (`src/services/transcription.service.ts`). If a transcript comes back
+  too short for the speech measured in it, the server retries with the next
+  model and keeps the fuller one (`src/services/ai/transcription.ts`).
 
 ## Run it on an iPhone (on a Mac with Xcode)
 

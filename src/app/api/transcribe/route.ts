@@ -12,7 +12,9 @@ const SUPPORTED_LANGUAGES = new Set(["es", "en", "fr"]);
 
 /**
  * POST /api/transcribe?lang=es
- * Body: the raw recorded audio (Content-Type = the recorder's MIME type).
+ * Body: the raw recorded audio (Content-Type = its MIME type; a WAV
+ * segment of up to a minute from the app's own capture, or a MediaRecorder
+ * file). Optional header x-speech-seconds: seconds of actual speech in it.
  * Returns { transcript } — or, on failure, { error, attempts } with
  * OpenAI's status/code per model tried, so the real cause is visible to
  * the client's error reporter and in the server logs.
@@ -32,9 +34,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Recording is too large." }, { status: 413 });
   }
 
+  // How long someone was speaking in this audio, as the client measured it
+  // — lets the server notice a transcript that came back incomplete.
+  const speech = Number(request.headers.get("x-speech-seconds"));
+  const speechSeconds = Number.isFinite(speech) && speech > 0 ? speech : undefined;
+
   try {
     const audio = new Blob([buffer], { type: mime });
-    const { text } = await transcribe(audio, mime, language);
+    const { text } = await transcribe(audio, mime, language, speechSeconds);
     return NextResponse.json({ transcript: text });
   } catch (err) {
     const attempts = err instanceof TranscriptionError ? err.attempts : [];

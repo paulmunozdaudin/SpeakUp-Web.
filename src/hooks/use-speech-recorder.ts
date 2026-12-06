@@ -4,6 +4,10 @@ import { ensureAiConsent } from "@/lib/ai-consent";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SpeechLanguage } from "@/types";
 import { isIOS } from "@/utils/platform";
+import { PcmCapture, type AudioSegment } from "@/lib/pcm-capture";
+import { allowScreenOff, keepScreenOn } from "@/lib/keep-awake";
+
+export type { AudioSegment } from "@/lib/pcm-capture";
 
 export type RecorderStatus =
   | "idle"
@@ -51,9 +55,12 @@ interface UseSpeechRecorderResult {
    *  (unsupported browser, iOS, or the speech service failed mid-way) —
    *  the recorded audio is then transcribed server-side after Stop. */
   liveActive: boolean;
-  /** The recorded audio, once `status` is "stopped" (null if the browser
-   *  couldn't record it). */
-  getAudioBlob: () => Blob | null;
+  /** How loud the microphone is right now, 0–1 — for an honest meter. */
+  level: number;
+  /** The recorded audio, once `status` is "stopped": WAV segments of about
+   *  a minute each (or one MediaRecorder file on engines that can't
+   *  capture samples). Empty if nothing could be recorded. */
+  getAudioSegments: () => AudioSegment[];
   start: () => Promise<void>;
   pause: () => void;
   resume: () => void;
@@ -96,8 +103,9 @@ function pickAudioMimeType(): string | undefined {
 
 /**
  * Records the microphone two ways at once:
- *  - the raw audio, via MediaRecorder (works in every modern browser),
- *    which is transcribed server-side after Stop — the reliable source;
+ *  - the raw audio, captured as samples and turned into WAV segments
+ *    (lib/pcm-capture; MediaRecorder only where that isn't possible), which
+ *    is transcribed server-side after Stop — the reliable source;
  *  - a live transcript via the browser's SpeechRecognition API (Chrome,
  *    Edge, Android) for on-screen feedback while speaking, and as the
  *    fallback if server transcription fails.
@@ -122,7 +130,10 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
   });
   const [canRecordAudio] = useState(() => {
     if (typeof window === "undefined") return true;
-    return Boolean(window.MediaRecorder && navigator.mediaDevices?.getUserMedia);
+    return Boolean(
+      typeof navigator.mediaDevices?.getUserMedia === "function" &&
+        (window.AudioContext || window.webkitAudioContext || window.MediaRecorder),
+    );
   });
   const isSupported = liveSupported || canRecordAudio;
   const [liveActive, setLiveActive] = useState(true);
@@ -130,7 +141,10 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const audioBlobRef = useRef<Blob | null>(null);
+  const pcmRef = useRef<PcmCapture | null>(null);
+  const segmentsRef = useRef<AudioSegment[]>([]);
   const stoppingRef = useRef(false);
+  const [level, setLevel] = useState(0);
 
   const recognitionRef = useRef<SpeechRecognition | null>(null);
   const finalChunksRef = useRef<string[]>([]);
@@ -148,7 +162,10 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
   // Collapsing these would mean claiming "no blanks" when we simply
   // couldn't check — exactly the fabrication this app avoids elsewhere.
   const [pauses, setPauses] = useState<PauseEvent[] | null>(null);
+  /** One audio context per take: it feeds both the sample capture and the
+   *  silence monitor (iPhones allow only a few at a time). */
   const audioContextRef = useRef<AudioContext | null>(null);
+  const analyserRef = useRef<{ source: MediaStreamAudioSourceNode; analyser: AnalyserNode } | null>(null);
   const audioMonitorTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const audioMonitorActiveRef = useRef(false);
   const pauseEventsRef = useRef<PauseEvent[]>([]);
@@ -219,9 +236,43 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
       audioMonitorTimerRef.current = null;
     }
     flushPendingPause(currentMonitorElapsed());
+    try {
+      analyserRef.current?.source.disconnect();
+    } catch {
+      // Already disconnected.
+    }
+    analyserRef.current = null;
+    setLevel(0);
+  }, [flushPendingPause, currentMonitorElapsed]);
+
+  /** Ends the take's audio graph: the capture and the context itself. */
+  const closeAudio = useCallback(() => {
+    pcmRef.current?.dispose();
+    pcmRef.current = null;
     audioContextRef.current?.close().catch(() => {});
     audioContextRef.current = null;
-  }, [flushPendingPause, currentMonitorElapsed]);
+  }, []);
+
+  /** The take's audio context, created on the tap that starts recording —
+   *  iPhones only let audio run when it starts from a tap. */
+  const ensureAudioContext = useCallback((): AudioContext | null => {
+    if (audioContextRef.current) return audioContextRef.current;
+    try {
+      const AudioContextCtor = window.AudioContext ?? window.webkitAudioContext;
+      if (!AudioContextCtor) return null;
+      const ctx = new AudioContextCtor();
+      void ctx.resume().catch(() => {});
+      // A call, Siri or another app can interrupt the audio; pick it back
+      // up as soon as we are allowed to.
+      ctx.onstatechange = () => {
+        if (ctx.state !== "running" && ctx.state !== "closed") void ctx.resume().catch(() => {});
+      };
+      audioContextRef.current = ctx;
+      return ctx;
+    } catch {
+      return null;
+    }
+  }, []);
 
   /** Measures real mic volume via the Web Audio API to detect long silences
    *  — entirely separate from SpeechRecognition, which has no concept of
@@ -232,14 +283,13 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
   const startAudioMonitor = useCallback(
     (stream: MediaStream, resumeFromElapsed: number) => {
       try {
-        const AudioContextCtor = window.AudioContext ?? window.webkitAudioContext;
-        if (!AudioContextCtor) return;
-        const ctx = new AudioContextCtor();
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
         const source = ctx.createMediaStreamSource(stream);
         const analyser = ctx.createAnalyser();
         analyser.fftSize = 2048;
         source.connect(analyser);
-        audioContextRef.current = ctx;
+        analyserRef.current = { source, analyser };
         audioMonitorActiveRef.current = true;
 
         monitorBaseElapsedRef.current = resumeFromElapsed;
@@ -256,6 +306,8 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
           }
           const rms = Math.sqrt(sumSquares / data.length);
           const now = currentMonitorElapsed();
+          // Normal speech near the phone sits around 0.05–0.2.
+          setLevel(Math.min(1, rms * 7));
 
           if (rms < SILENCE_RMS_THRESHOLD) {
             if (pauseStartElapsedRef.current === null) {
@@ -277,7 +329,7 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
         // doesn't run; never invent pause data to fill the gap.
       }
     },
-    [currentMonitorElapsed, flushPendingPause],
+    [currentMonitorElapsed, flushPendingPause, ensureAudioContext],
   );
 
   const armSilenceWarning = useCallback(() => {
@@ -320,7 +372,7 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
    *  a real error. */
   const failPermanently = useCallback((code: RecorderErrorCode) => {
     const recorder = mediaRecorderRef.current;
-    if (recorder && recorder.state !== "inactive") {
+    if (pcmRef.current || (recorder && recorder.state !== "inactive")) {
       switchToAudioOnly();
       return;
     }
@@ -330,6 +382,7 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
     clearSilenceTimer();
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
+    void allowScreenOff();
     setStatus("error");
     // Brave always fails the speech service with "network", regardless of
     // actual connectivity — swap in the Brave-specific message instead of
@@ -446,6 +499,9 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
     // In the native app, nothing is recorded until the user has agreed to
     // their practice being sent to the AI service.
     if (!ensureAiConsent()) return;
+    // Created right away, on the tap — after the microphone prompt it may
+    // be too late for iOS to let it run.
+    ensureAudioContext();
     setError(null);
     setTranscript("");
     setInterimTranscript("");
@@ -456,6 +512,7 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
     pauseEventsRef.current = [];
     audioMonitorActiveRef.current = false;
     audioBlobRef.current = null;
+    segmentsRef.current = [];
     stoppingRef.current = false;
     setPauses(null);
     setElapsedSeconds(0);
@@ -471,8 +528,16 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
     try {
       // Explicit permission prompt up front, and keep the stream so we can
       // show a real "mic is live" state and release it cleanly on stop.
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: 1,
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
     } catch (e) {
+      closeAudio();
       setStatus("error");
       setError(
         e instanceof DOMException && e.name === "NotAllowedError"
@@ -482,7 +547,12 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
       return;
     }
     streamRef.current = stream;
-    const recordingAudio = startAudioRecording(stream);
+    // The audio we transcribe: raw samples turned into WAV by us, so no
+    // browser recorder bug can cut or corrupt it. MediaRecorder only where
+    // samples can't be captured.
+    const ctx = ensureAudioContext();
+    pcmRef.current = ctx ? await PcmCapture.start(ctx, stream) : null;
+    const recordingAudio = pcmRef.current !== null || startAudioRecording(stream);
 
     // iOS's speech engine is unreliable and can fight MediaRecorder for the
     // mic, so iPhones/iPads go audio-only from the start.
@@ -501,6 +571,7 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
     }
 
     if (!live && !recordingAudio) {
+      closeAudio();
       setStatus("error");
       setError("not-supported");
       stream.getTracks().forEach((t) => t.stop());
@@ -514,7 +585,17 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
     startTimer();
     armSilenceWarning();
     startAudioMonitor(stream, 0);
-  }, [buildRecognition, isSupported, startAudioRecording, startTimer, armSilenceWarning, startAudioMonitor]);
+    void keepScreenOn();
+  }, [
+    buildRecognition,
+    isSupported,
+    startAudioRecording,
+    startTimer,
+    armSilenceWarning,
+    startAudioMonitor,
+    ensureAudioContext,
+    closeAudio,
+  ]);
 
   const pause = useCallback(() => {
     if (status !== "recording") return;
@@ -523,6 +604,7 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
     clearSilenceTimer();
     recognitionRef.current?.stop();
     if (mediaRecorderRef.current?.state === "recording") mediaRecorderRef.current.pause();
+    pcmRef.current?.pause();
     clearTimer();
     stopAudioMonitor();
     setInterimTranscript("");
@@ -533,6 +615,7 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
   const resume = useCallback(() => {
     if (status !== "paused") return;
     if (mediaRecorderRef.current?.state === "paused") mediaRecorderRef.current.resume();
+    pcmRef.current?.resume();
     if (liveActiveRef.current) {
       const recognition = buildRecognition();
       if (!recognition) {
@@ -548,7 +631,7 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
         }
       }
     }
-    if (!mediaRecorderRef.current && !liveActiveRef.current) return;
+    if (!mediaRecorderRef.current && !pcmRef.current && !liveActiveRef.current) return;
     startTimer();
     armSilenceWarning();
     if (streamRef.current) startAudioMonitor(streamRef.current, elapsedSeconds);
@@ -598,9 +681,17 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
     setInterimTranscript("");
     setIsSilentTooLong(false);
 
+    void allowScreenOff();
+    // The samples are complete the moment we stop listening: no waiting
+    // for a recorder to flush its last chunk.
+    if (pcmRef.current) {
+      segmentsRef.current = pcmRef.current.finish();
+      pcmRef.current = null;
+    }
     const recorder = mediaRecorderRef.current;
     const finish = () => {
       releaseStream();
+      closeAudio();
       setStatus("stopped");
     };
     if (!recorder || recorder.state === "inactive") {
@@ -621,9 +712,13 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
     } catch {
       finish();
     }
-  }, [clearTimer, clearRestartTimer, clearSilenceTimer, stopAudioMonitor, releaseStream]);
+  }, [clearTimer, clearRestartTimer, clearSilenceTimer, stopAudioMonitor, releaseStream, closeAudio]);
 
-  const getAudioBlob = useCallback(() => audioBlobRef.current, []);
+  const getAudioSegments = useCallback((): AudioSegment[] => {
+    if (segmentsRef.current.length) return segmentsRef.current;
+    const blob = audioBlobRef.current;
+    return blob ? [{ blob, seconds: elapsedSeconds, speechSeconds: elapsedSeconds }] : [];
+  }, [elapsedSeconds]);
 
   const reset = useCallback(() => {
     shouldRunRef.current = false;
@@ -634,6 +729,9 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
     clearTimer();
     stopAudioMonitor();
     discardAudioRecording();
+    closeAudio();
+    segmentsRef.current = [];
+    void allowScreenOff();
     releaseStream();
     stoppingRef.current = false;
     liveActiveRef.current = true;
@@ -650,7 +748,7 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
     setElapsedSeconds(0);
     setError(null);
     setStatus("idle");
-  }, [clearTimer, clearRestartTimer, clearSilenceTimer, stopAudioMonitor, discardAudioRecording, releaseStream]);
+  }, [clearTimer, clearRestartTimer, clearSilenceTimer, stopAudioMonitor, discardAudioRecording, releaseStream, closeAudio]);
 
   useEffect(() => {
     return () => {
@@ -661,6 +759,9 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
       clearTimer();
       stopAudioMonitor();
       discardAudioRecording();
+      pcmRef.current?.dispose();
+      audioContextRef.current?.close().catch(() => {});
+      void allowScreenOff();
       streamRef.current?.getTracks().forEach((t) => t.stop());
     };
   }, [clearTimer, clearRestartTimer, clearSilenceTimer, stopAudioMonitor, discardAudioRecording]);
@@ -675,7 +776,8 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
     isSilentTooLong,
     pauses,
     liveActive,
-    getAudioBlob,
+    level,
+    getAudioSegments,
     start,
     pause,
     resume,
