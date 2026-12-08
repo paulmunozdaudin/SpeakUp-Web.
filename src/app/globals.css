@@ -346,3 +346,8 @@ html[data-intro-lang="en"] #app-intro .intro-tagline span[lang="en"] {
     transform: scaleX(1);
   }
 }
+
+/* Horizontal carousels: swipeable without a visible scrollbar. */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Crown, Infinity as InfinityIcon, ListChecks, Settings, Undo2, X } from "lucide-react";
+import { Crown, Settings, Users, X } from "lucide-react";
 import { useImmersive } from "@/hooks/use-immersive";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { usePremium } from "@/hooks/use-premium";
@@ -24,8 +24,12 @@ import {
 import { openBillingPortal, startProCheckout } from "@/services/billing.service";
 import { ManualPaymentNotice } from "@/components/billing/manual-payment-notice";
 import { PlanPicker, type PlanPrice } from "@/components/billing/plan-picker";
+import { PremiumCarousel } from "@/components/billing/premium-carousel";
+import { TrialOffer } from "@/components/billing/trial-offer";
+import { AskParentsSheet } from "@/components/billing/ask-parents-sheet";
+import { PAYWALL_COPY } from "@/lib/paywall-copy";
+import { scheduleTrialReminder } from "@/lib/reminders";
 
-const BENEFIT_ICONS = [ListChecks, InfinityIcon, Undo2];
 
 /**
  * The Premium screen: what it gives, the three plans and one button. In
@@ -58,11 +62,20 @@ export default function PremiumPage() {
   // Why they are here: the free practice is used (?limit=1), or they just
   // saw their score and the full analysis is locked (?from=result).
   const [reason, setReason] = useState<"limit" | "result" | null>(null);
+  // Development only: ?previewTrial shows the free-trial screens in a
+  // browser, where the App Store (and its trial) isn't available.
+  const [previewTrial, setPreviewTrial] = useState(false);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    /* eslint-disable react-hooks/set-state-in-effect */
     setReason(params.get("from") === "result" ? "result" : params.get("limit") === "1" ? "limit" : null);
+    setPreviewTrial(process.env.NODE_ENV !== "production" && params.has("previewTrial"));
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
+  const p = PAYWALL_COPY[locale];
+  const [view, setView] = useState<"plans" | "trial">("plans");
+  const [trialSeen, setTrialSeen] = useState(false);
+  const [parentsOpen, setParentsOpen] = useState(false);
 
   useEffect(() => {
     if (!native) return;
@@ -92,27 +105,55 @@ export default function PremiumPage() {
       prices[plan] = { price: PLANS[plan].price, priceString: formatEuros(PLANS[plan].price, locale) };
     }
   }
+  if (previewTrial && prices.yearly) prices.yearly = { ...prices.yearly, trialDays: 3 };
+  const trialDays = prices.yearly?.trialDays;
+  const canAskParents = native || previewTrial;
+
+  // With a free trial on offer, someone who just saw their score (or ran
+  // out of free practice) sees it first; anyone closing the plans sees it
+  // once before leaving.
+  useEffect(() => {
+    if (!trialDays || premium.isPremium || trialSeen) return;
+    if (reason || hardLocked) {
+      /* eslint-disable react-hooks/set-state-in-effect */
+      setView("trial");
+      setTrialSeen(true);
+      setSelected("yearly");
+      /* eslint-enable react-hooks/set-state-in-effect */
+    }
+  }, [trialDays, premium.isPremium, trialSeen, reason, hardLocked, setSelected]);
+
   const storeLoading = native && store === undefined;
   const storeMissing = native && store === null;
   const chosen = prices[selected];
 
   function close() {
+    if (trialDays && !trialSeen && !premium.isPremium) {
+      setTrialSeen(true);
+      setSelected("yearly");
+      setView("trial");
+      return;
+    }
     if (window.history.length > 1) router.back();
     else router.push(native ? "/home" : "/profile");
   }
 
-  async function handleContinue() {
+  async function handleContinue(plan: PlanId = selected) {
     setMessage(null);
     setManualPayment(false);
     setBusy(true);
     if (native) {
-      const outcome = await purchasePlan(selected);
-      if (outcome === "purchased") void hapticSuccess();
+      const trial = prices[plan]?.trialDays;
+      const outcome = await purchasePlan(plan);
+      if (outcome === "purchased") {
+        void hapticSuccess();
+        if (trial) void scheduleTrialReminder(trial, { title: p.trial.reminderTitle, body: p.trial.reminderBody });
+      }
       if (outcome === "failed") setMessage({ tone: "error", text: m.purchaseFailed });
       setBusy(false);
       return;
     }
-    const result = await startProCheckout(selected);
+    const result = await startProCheckout(plan);
     if (!result.ok) {
       if (result.notConfigured) setManualPayment(true);
       else setMessage({ tone: "error", text: d.billing.checkoutError });
@@ -139,8 +180,35 @@ export default function PremiumPage() {
     setBusy(false);
   }
 
+  const parentsSheet = parentsOpen && <AskParentsSheet onClose={() => setParentsOpen(false)} />;
+
+  if (view === "trial" && trialDays && prices.yearly && !premium.isPremium) {
+    return (
+      <>
+        <TrialOffer
+          trialDays={trialDays}
+          priceString={prices.yearly.priceString}
+          busy={busy || storeLoading}
+          locked={hardLocked}
+          onStart={() => {
+            setSelected("yearly");
+            void handleContinue("yearly");
+          }}
+          onAllPlans={() => setView("plans")}
+          onAskParents={() => setParentsOpen(true)}
+          onRestore={native ? handleRestore : undefined}
+          onClose={close}
+        />
+        {message && (
+          <p className="mx-auto mt-3 max-w-md rounded-2xl bg-danger/10 px-4 py-2.5 text-center text-sm text-danger">{message.text}</p>
+        )}
+        {parentsSheet}
+      </>
+    );
+  }
+
   return (
-    <div className={native && !premium.isPremium ? "relative mx-auto max-w-md pb-36" : "relative mx-auto max-w-md pb-4"}>
+    <div className={native && !premium.isPremium ? "relative mx-auto max-w-md pb-52" : "relative mx-auto max-w-md pb-4"}>
       <div
         aria-hidden
         className="pointer-events-none absolute -inset-x-4 -top-24 -z-10 h-[460px] bg-[radial-gradient(ellipse_110%_70%_at_50%_0%,color-mix(in_srgb,#facc15_16%,transparent)_0%,transparent_70%)]"
@@ -183,22 +251,7 @@ export default function PremiumPage() {
         </p>
       )}
 
-      <ul className="mt-4 space-y-3 rounded-3xl bg-surface p-3.5">
-        {m.benefits.map((benefit, index) => {
-          const Icon = BENEFIT_ICONS[index] ?? Check;
-          return (
-            <li key={benefit.title} className="flex items-start gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#facc15]/15 text-[var(--xp)]">
-                <Icon className="h-4.5 w-4.5" />
-              </span>
-              <span>
-                <span className="block text-[15px] font-semibold leading-tight">{benefit.title}</span>
-                <span className="mt-0.5 block text-[13px] leading-snug text-muted">{benefit.text}</span>
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+      <PremiumCarousel className="mt-5" />
 
       {premium.isPremium ? (
         // An account-level plan bought on the website is managed there.
@@ -243,18 +296,30 @@ export default function PremiumPage() {
                 <button
                   type="button"
                   disabled={busy || storeLoading || storeMissing || !chosen}
-                  onClick={handleContinue}
+                  onClick={() => void handleContinue()}
                   className="flex h-[54px] w-full cursor-pointer items-center justify-center rounded-[18px] bg-accent text-base font-semibold text-white shadow-[0_18px_40px_-16px_var(--accent)] disabled:opacity-50"
                 >
-                  {m.continue}
+                  {chosen?.trialDays ? fill(p.ctaTrial, { n: chosen.trialDays }) : m.continue}
+                </button>
+              )}
+              {canAskParents && (
+                <button
+                  type="button"
+                  onClick={() => setParentsOpen(true)}
+                  className="mt-2.5 flex h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-[18px] border border-border bg-background text-[15.5px] font-semibold"
+                >
+                  <Users className="h-[18px] w-[18px]" />
+                  {p.parents.button}
                 </button>
               )}
               <p className="mt-2.5 text-center text-[11.5px] leading-snug text-muted">
                 {storeMissing
                   ? m.storeUnavailable
-                  : chosen && !storeLoading
-                    ? fill(m.renews, { price: chosen.priceString, per: m.per[selected] })
-                    : ""}
+                  : chosen?.trialDays
+                    ? fill(p.trial.legal, { n: chosen.trialDays, price: chosen.priceString })
+                    : chosen && !storeLoading
+                      ? fill(m.renews, { price: chosen.priceString, per: m.per[selected] })
+                      : ""}
               </p>
             </div>
           </div>
@@ -287,6 +352,7 @@ export default function PremiumPage() {
           {d.appLegal.privacy}
         </Link>
       </div>
+      {parentsSheet}
     </div>
   );
 }

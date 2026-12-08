@@ -76,3 +76,24 @@ export async function disableReminder(): Promise<void> {
 export function formatTime(hour: number, minute: number): string {
   return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 }
+
+const TRIAL_NOTIFICATION_ID = 1002;
+
+/** After starting a free trial: one notification the day before it turns
+ *  into a paid plan (26 h before, so there is still time to cancel). Best
+ *  effort: nothing happens if notifications aren't allowed. */
+export async function scheduleTrialReminder(trialDays: number, text: { title: string; body: string }): Promise<void> {
+  if (!isNativeApp() || trialDays < 2) return;
+  try {
+    const { LocalNotifications } = await import("@capacitor/local-notifications");
+    const permission = await LocalNotifications.requestPermissions();
+    if (permission.display !== "granted") return;
+    const at = new Date(Date.now() + trialDays * 86_400_000 - 26 * 3_600_000);
+    await LocalNotifications.cancel({ notifications: [{ id: TRIAL_NOTIFICATION_ID }] });
+    await LocalNotifications.schedule({
+      notifications: [{ id: TRIAL_NOTIFICATION_ID, title: text.title, body: text.body, schedule: { at, allowWhileIdle: true } }],
+    });
+  } catch {
+    // Not available in this build: the trial simply goes on without it.
+  }
+}

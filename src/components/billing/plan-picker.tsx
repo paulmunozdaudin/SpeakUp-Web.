@@ -2,6 +2,7 @@
 
 import { Check } from "lucide-react";
 import { useDict, useLocale } from "@/lib/i18n";
+import { PAYWALL_COPY } from "@/lib/paywall-copy";
 import { fill } from "@/lib/challenges";
 import { formatEuros, PLAN_IDS, pricePerWeek, savingVsWeekly, type PlanId } from "@/lib/plans";
 import { cn } from "@/utils/cn";
@@ -10,6 +11,8 @@ export interface PlanPrice {
   price: number;
   /** As it should be shown, currency included. */
   priceString: string;
+  /** Free-trial days this person can still get on the plan. */
+  trialDays?: number;
 }
 
 /**
@@ -31,6 +34,7 @@ export function PlanPicker({
   const d = useDict();
   const m = d.premium;
   const { locale } = useLocale();
+  const p = PAYWALL_COPY[locale];
   const weekly = prices.weekly?.price ?? 0;
   const offered = PLAN_IDS.filter((plan) => prices[plan]);
   const best = offered.reduce<PlanId | null>(
@@ -80,10 +84,16 @@ export function PlanPicker({
                   </span>
                 )}
               </span>
-              {plan !== "weekly" && (
-                <span className="mt-0.5 block text-[12.5px] text-muted">
-                  {fill(m.perWeek, { price: formatEuros(pricePerWeek(price.price, plan), locale) })}
+              {price.trialDays ? (
+                <span className="mt-0.5 block text-[12.5px] font-semibold text-accent">
+                  {fill(p.trialPlanHint, { n: price.trialDays })}
                 </span>
+              ) : (
+                plan !== "weekly" && (
+                  <span className="mt-0.5 block text-[12.5px] text-muted">
+                    {fill(m.perWeek, { price: formatEuros(pricePerWeek(price.price, plan), locale) })}
+                  </span>
+                )
               )}
             </span>
             <span className="shrink-0 text-right">

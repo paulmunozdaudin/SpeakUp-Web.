@@ -28,6 +28,34 @@ export interface DevicePremium {
 export interface StoreProduct {
   price: number;
   priceString: string;
+  /** Length of the free trial this Apple ID can still get on this plan
+   *  (an introductory offer set up in App Store Connect); absent when there
+   *  is none or it was already used. */
+  trialDays?: number;
+}
+
+const DAYS_PER_UNIT = { day: 1, week: 7, month: 30, year: 365 } as const;
+/** StoreKit's numeric units, for builds that don't send unitString. */
+const UNIT_NAMES = ["day", "week", "month", "year"] as const;
+
+interface IntroOffer {
+  price: number;
+  paymentMode: number;
+  numberOfPeriods: number;
+  subscriptionPeriod: { numberOfUnits: number; unit: number; unitString?: string };
+}
+
+/** Days of free trial in an introductory offer, or undefined when the
+ *  offer isn't a free trial (or there's none). */
+function freeTrialDays(offer: IntroOffer | null | undefined, ineligible: boolean): number | undefined {
+  // paymentMode 2 = free trial (StoreKit); a price of 0 means the same.
+  if (!offer || ineligible || (offer.paymentMode !== 2 && offer.price !== 0)) return undefined;
+  const unit = (offer.subscriptionPeriod.unitString ?? UNIT_NAMES[offer.subscriptionPeriod.unit]) as
+    | keyof typeof DAYS_PER_UNIT
+    | undefined;
+  if (!unit || !(unit in DAYS_PER_UNIT)) return undefined;
+  const days = offer.subscriptionPeriod.numberOfUnits * DAYS_PER_UNIT[unit] * Math.max(1, offer.numberOfPeriods);
+  return days > 0 ? days : undefined;
 }
 
 function write(value: DevicePremium | null) {
@@ -73,7 +101,10 @@ export async function loadStoreProducts(): Promise<Partial<Record<PlanId, StoreP
     const result: Partial<Record<PlanId, StoreProduct>> = {};
     for (const product of products) {
       const plan = planForAppleProduct(product.identifier);
-      if (plan) result[plan] = { price: product.price, priceString: product.priceString };
+      if (!plan) continue;
+      // introEligibility 1 = this Apple ID already used its trial.
+      const trialDays = freeTrialDays(product.introductoryPrice as IntroOffer | null, product.introEligibility === 1);
+      result[plan] = { price: product.price, priceString: product.priceString, ...(trialDays ? { trialDays } : {}) };
     }
     return Object.keys(result).length > 0 ? result : null;
   } catch {
