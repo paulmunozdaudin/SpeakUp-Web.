@@ -241,6 +241,16 @@ function splitIntoSegments(samples: Float32Array): AudioSegment[] {
   const sorted = Array.from(rms).sort((a, b) => a - b);
   const loud = sorted[Math.floor(sorted.length * 0.95)] ?? 0;
   const voice = Math.min(VOICE_RMS, Math.max(0.004, loud * 0.12));
+  // Digital silence (all but zero): the capture itself failed — send
+  // nothing, so the caller falls back to the browser's recording.
+  let peak = 0;
+  for (let i = 0; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i]));
+  if (peak < 0.0005) return [];
+  // Real sound but nowhere loud enough to count as speech (a very quiet
+  // microphone): keep everything rather than throw the take away.
+  let anySpeech = false;
+  for (let f = 0; f < frames && !anySpeech; f++) if (rms[f] >= voice) anySpeech = true;
+  const keepAll = !anySpeech;
 
   const cuts: number[] = [0];
   const minFrames = Math.round(SEGMENT_MIN_SECONDS / 0.03);
@@ -270,7 +280,7 @@ function splitIntoSegments(samples: Float32Array): AudioSegment[] {
     let speechFrames = 0;
     for (let f = cuts[c]; f < cuts[c + 1]; f++) if (rms[f] >= voice) speechFrames++;
     const speechSeconds = Math.round(speechFrames * 0.03 * 10) / 10;
-    if (speechSeconds < 0.6) continue;
+    if (speechSeconds < 0.6 && !keepAll) continue;
     const pcm = new Int16Array(to - from);
     for (let i = 0; i < pcm.length; i++) {
       const s = Math.max(-1, Math.min(1, samples[from + i]));

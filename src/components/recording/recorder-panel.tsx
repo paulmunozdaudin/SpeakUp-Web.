@@ -204,18 +204,28 @@ export function RecorderPanel({
     const timer = setTimeout(async () => {
       const segments = recorder.getAudioSegments();
       let serverTranscript: string | null = null;
+      const backup = recorder.getBackupSegment();
+      if (segments.length || backup) setTranscribing(true);
       if (segments.length) {
-        setTranscribing(true);
         serverTranscript = await transcribeRecording(segments, language);
         if (cancelled) return;
-        setTranscribing(false);
       }
+      // Nothing usable from the samples: the browser's own recording of the
+      // same take, if it isn't what was just sent.
+      if (!serverTranscript?.trim() && backup && segments[0]?.blob !== backup.blob) {
+        serverTranscript = await transcribeRecording([backup], language);
+        if (cancelled) return;
+      }
+      setTranscribing(false);
       const transcript = pickTranscript(serverTranscript, latestTranscriptRef.current);
       const audioInfo = segments.length
         ? `${segments.length}×${segments[0].blob.type} ${segments.reduce((sum, seg) => sum + seg.speechSeconds, 0).toFixed(1)}s speech`
         : "none";
       if (!transcript) {
-        reportClientError("empty-transcript", `live=${recorder.liveActive} audio=${audioInfo} ${elapsed}s`);
+        reportClientError(
+          "empty-transcript",
+          `live=${recorder.liveActive} audio=${audioInfo} backup=${backup ? `${backup.blob.type} ${backup.blob.size}B` : "none"} ${elapsed}s`,
+        );
         setEmptyTake(true);
         recorder.reset();
         return;

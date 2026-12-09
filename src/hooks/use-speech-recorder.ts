@@ -61,6 +61,9 @@ interface UseSpeechRecorderResult {
    *  a minute each (or one MediaRecorder file on engines that can't
    *  capture samples). Empty if nothing could be recorded. */
   getAudioSegments: () => AudioSegment[];
+  /** The same take as recorded by the browser's own recorder, kept as a
+   *  backup in case the sample capture came out empty or unusable. */
+  getBackupSegment: () => AudioSegment | null;
   start: () => Promise<void>;
   pause: () => void;
   resume: () => void;
@@ -499,9 +502,6 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
     // In the native app, nothing is recorded until the user has agreed to
     // their practice being sent to the AI service.
     if (!ensureAiConsent()) return;
-    // Created right away, on the tap — after the microphone prompt it may
-    // be too late for iOS to let it run.
-    ensureAudioContext();
     setError(null);
     setTranscript("");
     setInterimTranscript("");
@@ -547,12 +547,18 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
       return;
     }
     streamRef.current = stream;
-    // The audio we transcribe: raw samples turned into WAV by us, so no
-    // browser recorder bug can cut or corrupt it. MediaRecorder only where
-    // samples can't be captured.
+    // The audio context is created only now, with the microphone already
+    // live: on iPhones a context made before the mic turned on can be left
+    // on the old audio route and hear nothing but silence. (While the page
+    // is capturing, iOS lets the context run without another tap.)
     const ctx = ensureAudioContext();
+    if (ctx && ctx.state !== "running") await ctx.resume().catch(() => {});
+    // The audio we transcribe: raw samples turned into WAV by us, so no
+    // browser recorder bug can cut or corrupt it — and the browser's own
+    // recorder alongside, as a backup if the samples come out empty.
     pcmRef.current = ctx ? await PcmCapture.start(ctx, stream) : null;
-    const recordingAudio = pcmRef.current !== null || startAudioRecording(stream);
+    const backupRecording = startAudioRecording(stream);
+    const recordingAudio = pcmRef.current !== null || backupRecording;
 
     // iOS's speech engine is unreliable and can fight MediaRecorder for the
     // mic, so iPhones/iPads go audio-only from the start.
@@ -714,11 +720,16 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
     }
   }, [clearTimer, clearRestartTimer, clearSilenceTimer, stopAudioMonitor, releaseStream, closeAudio]);
 
+  const getBackupSegment = useCallback((): AudioSegment | null => {
+    const blob = audioBlobRef.current;
+    return blob && blob.size > 0 ? { blob, seconds: elapsedSeconds, speechSeconds: elapsedSeconds } : null;
+  }, [elapsedSeconds]);
+
   const getAudioSegments = useCallback((): AudioSegment[] => {
     if (segmentsRef.current.length) return segmentsRef.current;
-    const blob = audioBlobRef.current;
-    return blob ? [{ blob, seconds: elapsedSeconds, speechSeconds: elapsedSeconds }] : [];
-  }, [elapsedSeconds]);
+    const backup = getBackupSegment();
+    return backup ? [backup] : [];
+  }, [getBackupSegment]);
 
   const reset = useCallback(() => {
     shouldRunRef.current = false;
@@ -778,6 +789,7 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
     liveActive,
     level,
     getAudioSegments,
+    getBackupSegment,
     start,
     pause,
     resume,
