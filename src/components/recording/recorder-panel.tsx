@@ -44,6 +44,9 @@ interface RecorderPanelProps {
   compact?: boolean;
   /** Told whenever recording starts, pauses or stops. */
   onRecordingChange?: (recording: boolean) => void;
+  /** Kept up to date with the microphone level (0–1), for screens that
+   *  react to the voice without re-rendering on every change. */
+  levelRef?: React.MutableRefObject<number>;
 }
 
 /** Grace period after Stop, so the recognizer's last async result lands
@@ -140,6 +143,7 @@ export function RecorderPanel({
   stages,
   compact,
   onRecordingChange,
+  levelRef,
 }: RecorderPanelProps) {
   const d = useDict();
   const native = useNativeApp();
@@ -149,6 +153,9 @@ export function RecorderPanel({
     onRecordingChange?.(recorder.status === "recording");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recorder.status]);
+  useEffect(() => {
+    if (levelRef) levelRef.current = recorder.level;
+  }, [recorder.level, levelRef]);
   const isVideoMode = analysisMode === "video";
   const transcriptBoxRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLVideoElement>(null);

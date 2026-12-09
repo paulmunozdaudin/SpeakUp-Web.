@@ -110,6 +110,7 @@ export default function ChallengePlayPage() {
   // "Look at me": eye contact counted while the take is being recorded.
   const eyeStatsRef = useRef<EyeContactStats>({ ...EMPTY_EYE_STATS });
   const [recordingNow, setRecordingNow] = useState(false);
+  const micLevelRef = useRef(0);
   const isEyeContact = type === "eyeContact";
   useEffect(() => {
     eyeStatsRef.current = { ...EMPTY_EYE_STATS, questions: [] };
@@ -404,7 +405,7 @@ export default function ChallengePlayPage() {
 
             {isEyeContact && (
               <div className="mt-4">
-                <HologramStage recording={recordingNow} statsRef={eyeStatsRef} character={character} size={172} />
+                <HologramStage key={recorderKey} recording={recordingNow} statsRef={eyeStatsRef} character={character} levelRef={micLevelRef} size={172} />
               </div>
             )}
 
@@ -438,6 +439,7 @@ export default function ChallengePlayPage() {
               stages={stages}
               compact={!!text || isEyeContact}
               onRecordingChange={setRecordingNow}
+              levelRef={micLevelRef}
             />
 
             {error && (
@@ -472,7 +474,7 @@ export default function ChallengePlayPage() {
               </button>
             </div>
 
-            {isEyeContact && <HologramStage recording={recordingNow} statsRef={eyeStatsRef} character={character} />}
+            {isEyeContact && <HologramStage key={recorderKey} recording={recordingNow} statsRef={eyeStatsRef} character={character} levelRef={micLevelRef} />}
 
             {pick && (
               <motion.div
@@ -504,6 +506,7 @@ export default function ChallengePlayPage() {
               onFinish={handleFinish}
               disabled={analyzing}
               onRecordingChange={setRecordingNow}
+              levelRef={micLevelRef}
             />
 
             {error && (

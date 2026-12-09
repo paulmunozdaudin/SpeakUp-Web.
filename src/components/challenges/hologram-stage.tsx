@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Eye, EyeOff, MessageCircleQuestion, PenLine, ScanFace, ShieldCheck, Watch } from "lucide-react";
+import { Eye, EyeOff, MessageCircleQuestion, PenLine, ScanFace, ShieldCheck, Sparkles, Watch } from "lucide-react";
 import { useLocale } from "@/lib/i18n";
 import { useGazeTracker } from "@/hooks/use-gaze-tracker";
 import { HologramFace } from "./hologram-face";
@@ -27,6 +27,15 @@ const QUESTION_SHOWN_MS = 5500;
 /** The investor gets bored below this connection, after a few seconds. */
 const BORED_BELOW = 0.6;
 const HURRY_AT = 45;
+/** How convinced the investor gets, in points per second: up while you
+ *  talk to her with your eyes on her, a little while you pause looking at
+ *  her, down when you look away or go quiet for long. */
+const CONVINCE_TALKING = 6.5;
+const CONVINCE_PAUSING = 1.5;
+const UNCONVINCE_SILENT = 2;
+const UNCONVINCE_AWAY = 5;
+const SPEAKING_LEVEL = 0.12;
+const LONG_SILENCE_S = 2.5;
 
 /** A soft two-note chime, so a question is noticed without looking down. */
 function chime() {
@@ -97,11 +106,14 @@ export function HologramStage({
   statsRef,
   character = "audience",
   size = 230,
+  levelRef,
 }: {
   recording: boolean;
   statsRef: React.MutableRefObject<EyeContactStats>;
   character?: CharacterId;
   size?: number;
+  /** The microphone level, so the investor knows when you're talking. */
+  levelRef?: React.MutableRefObject<number>;
 }) {
   const { locale } = useLocale();
   const t = COPY[locale];
@@ -154,6 +166,32 @@ export function HologramStage({
     return () => clearInterval(timer);
   }, [recording]);
 
+  // How convinced the investor is (0–100), from your eyes and your voice.
+  const [convinced, setConvinced] = useState(30);
+  const sampleRef = useRef(sample);
+  useEffect(() => {
+    sampleRef.current = sample;
+  }, [sample]);
+  const silentFor = useRef(0);
+  useEffect(() => {
+    if (character !== "investor" || !recording || status !== "ready") return;
+    const STEP = 0.25;
+    const timer = setInterval(() => {
+      const talking = (levelRef?.current ?? 0) > SPEAKING_LEVEL;
+      silentFor.current = talking ? 0 : silentFor.current + STEP;
+      const looking = sampleRef.current.looking;
+      const rate = !looking
+        ? -UNCONVINCE_AWAY
+        : talking
+          ? CONVINCE_TALKING
+          : silentFor.current > LONG_SILENCE_S
+            ? -UNCONVINCE_SILENT
+            : CONVINCE_PAUSING;
+      setConvinced((value) => Math.max(0, Math.min(100, value + rate * STEP)));
+    }, STEP * 1000);
+    return () => clearInterval(timer);
+  }, [character, recording, status, levelRef]);
+
   // The recruiter's questions.
   const [question, setQuestion] = useState<{ text: string } | null>(null);
   const [talking, setTalking] = useState(false);
@@ -193,7 +231,8 @@ export function HologramStage({
   }, [lookAways, character]);
 
   const ready = status === "ready";
-  const bored = character === "investor" && recording && elapsed > 8 && connection < BORED_BELOW;
+  const isInvestor = character === "investor" && !!who.meter;
+  const bored = isInvestor && recording && elapsed > 8 && convinced < 25 && connection < BORED_BELOW + 0.2;
   const hurry = character === "investor" && recording && elapsed >= HURRY_AT;
   const attention = !ready ? 0.55 : sample.looking ? 1 : sample.face ? 0.22 : 0.1;
   const mood = !ready ? 0.1 : sample.looking ? look.moodLooking : look.moodAway;
@@ -221,17 +260,27 @@ export function HologramStage({
               ? who.hurry
               : bored && who.bored
                 ? who.bored
-                : sample.looking
-                  ? who.looking
-                  : sample.face
+                : !sample.looking
+                  ? sample.face
                     ? who.away
-                    : t.noFace;
+                    : t.noFace
+                  : isInvestor && who.meter && recording
+                    ? convinced >= 90
+                      ? who.meter.won
+                      : convinced >= 65
+                        ? who.meter.high
+                        : convinced >= 40
+                          ? who.meter.mid
+                          : who.meter.low
+                    : who.looking;
   const warn = ready && (!sample.looking || noted || bored || hurry);
   const MessageIcon = !ready
     ? null
     : noted
       ? PenLine
-      : bored
+      : isInvestor && recording && sample.looking && convinced >= 65
+        ? Sparkles
+        : bored
         ? Watch
         : sample.looking
           ? Eye
@@ -239,7 +288,19 @@ export function HologramStage({
             ? EyeOff
             : ScanFace;
   const ring = size + 34;
-  const barColor = connection >= 0.7 ? "#22d3ee" : connection >= 0.45 ? "#f59e0b" : "#ef4444";
+  // The investor's ring is how convinced she is; everyone else's, eye contact.
+  const ringValue = isInvestor ? convinced / 100 : connection;
+  const barColor = isInvestor
+    ? convinced >= 65
+      ? "#facc15"
+      : convinced >= 40
+        ? "#f59e0b"
+        : "#ef4444"
+    : connection >= 0.7
+      ? "#22d3ee"
+      : connection >= 0.45
+        ? "#f59e0b"
+        : "#ef4444";
   const radius = ring / 2 - 4;
   const circumference = 2 * Math.PI * radius;
 
@@ -279,7 +340,7 @@ export function HologramStage({
                 strokeWidth={4}
                 strokeLinecap="round"
                 strokeDasharray={circumference}
-                strokeDashoffset={circumference * (1 - connection)}
+                strokeDashoffset={circumference * (1 - ringValue)}
                 style={{ transition: "stroke-dashoffset 0.3s ease, stroke 0.3s ease" }}
               />
             )}
@@ -303,8 +364,13 @@ export function HologramStage({
         {ready && (
           <>
             <span className="text-[13px] font-semibold uppercase tracking-[0.08em]" style={{ color: barColor }}>
-              {t.connection} {Math.round(connection * 100)}%
+              {isInvestor && who.meter ? `${who.meter.label} ${Math.round(convinced)}%` : `${t.connection} ${Math.round(connection * 100)}%`}
             </span>
+            {isInvestor && (
+              <span className="text-[11.5px] text-white/55">
+                {t.connection} {Math.round(connection * 100)}%
+              </span>
+            )}
             {character === "audience" && (
               <span className="block h-1.5 w-full overflow-hidden rounded-full bg-white/10">
                 <span

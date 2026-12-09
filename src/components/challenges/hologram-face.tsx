@@ -81,7 +81,7 @@ function buildFace(shape: HologramShape): { surface: Point[]; eyes: { x: number;
     const cols = Math.max(6, Math.round(w * 62));
     for (let c = 0; c <= cols; c++) {
       const theta = (-0.62 + (c / cols) * 1.24) * Math.PI; // ±112°
-      let x = Math.sin(theta) * w;
+      const x = Math.sin(theta) * w;
       let z = Math.cos(theta) * w * 0.86;
       let b = 0;
       if (z > 0) {

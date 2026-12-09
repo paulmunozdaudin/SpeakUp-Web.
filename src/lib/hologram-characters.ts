@@ -76,6 +76,8 @@ export interface CharacterCopy {
   hurry?: string;
   /** recruiter: the questions it asks during the take. */
   questions?: string[];
+  /** investor: the ring becomes how convinced she is. */
+  meter?: { label: string; low: string; mid: string; high: string; won: string };
 }
 
 type Copy = Record<CharacterId, CharacterCopy> & { pickTitle: string; questionLabel: string };
@@ -120,6 +122,13 @@ const es: Copy = {
     away: "Se está distrayendo. Vuelve a mirarla",
     bored: "Está mirando el reloj: engánchala",
     hurry: "Quedan 15 segundos: cierra con fuerza",
+    meter: {
+      label: "Convencida",
+      low: "Aún no le convence. Mírala y háblale",
+      mid: "Le empieza a interesar",
+      high: "La estás convenciendo",
+      won: "¡La tienes convencida!",
+    },
   },
   recruiter: {
     name: "El reclutador",
@@ -183,6 +192,13 @@ const en: Copy = {
     away: "She's getting distracted. Look back at her",
     bored: "She's checking her watch: hook her",
     hurry: "15 seconds left: finish strong",
+    meter: {
+      label: "Convinced",
+      low: "Not convinced yet. Look at her and talk",
+      mid: "She's getting interested",
+      high: "You're convincing her",
+      won: "You've convinced her!",
+    },
   },
   recruiter: {
     name: "The recruiter",
@@ -246,6 +262,13 @@ const fr: Copy = {
     away: "Elle se déconcentre. Regarde-la à nouveau",
     bored: "Elle regarde sa montre : accroche-la",
     hurry: "Plus que 15 secondes : termine en force",
+    meter: {
+      label: "Convaincue",
+      low: "Pas encore convaincue. Regarde-la et parle-lui",
+      mid: "Elle commence à s'intéresser",
+      high: "Tu es en train de la convaincre",
+      won: "Tu l'as convaincue !",
+    },
   },
   recruiter: {
     name: "Le recruteur",
