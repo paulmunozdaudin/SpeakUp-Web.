@@ -77,14 +77,24 @@ export interface CharacterCopy {
   /** recruiter: the questions it asks during the take. */
   questions?: string[];
   /** investor: the ring becomes how convinced she is. */
-  meter?: { label: string; low: string; mid: string; high: string; won: string; reacts: string };
+  meter?: {
+    label: string;
+    low: string;
+    mid: string;
+    high: string;
+    won: string;
+    reacts: string;
+    /** Shown as a mark out of 10 instead of a percentage. */
+    outOf10?: boolean;
+  };
 }
 
-type Copy = Record<CharacterId, CharacterCopy> & { pickTitle: string; questionLabel: string };
+type Copy = Record<CharacterId, CharacterCopy> & { pickTitle: string; questionLabel: string; saysLabel: string };
 
 const es: Copy = {
   pickTitle: "¿A quién quieres convencer?",
   questionLabel: "Te pregunta",
+  saysLabel: "Te dice",
   audience: {
     name: "El público",
     tagline: "Tres caras que te escuchan. Para empezar.",
@@ -106,6 +116,15 @@ const es: Copy = {
     looking: "Te está evaluando. Sostén su mirada",
     away: "Has apartado la mirada. Vuelve a él",
     noted: "Lo ha anotado",
+    meter: {
+      label: "Nota",
+      low: "Suspenso por ahora: concreta más",
+      mid: "Aprobado justo",
+      high: "Buena exposición",
+      won: "¡Sobresaliente!",
+      reacts: "Te dice",
+      outOf10: true,
+    },
   },
   investor: {
     name: "La inversora",
@@ -150,12 +169,21 @@ const es: Copy = {
       "¿Qué aprendiste de eso?",
       "¿Y cuál fue el resultado?",
     ],
+    meter: {
+      label: "Te contrataría",
+      low: "Aún no le convences",
+      mid: "Le empieza a interesar tu perfil",
+      high: "Le estás convenciendo",
+      won: "¡Te contrataría!",
+      reacts: "Te pregunta",
+    },
   },
 };
 
 const en: Copy = {
   pickTitle: "Who do you want to convince?",
   questionLabel: "Asks you",
+  saysLabel: "Says",
   audience: {
     name: "The audience",
     tagline: "Three faces listening. A good place to start.",
@@ -177,6 +205,15 @@ const en: Copy = {
     looking: "He's assessing you. Hold his gaze",
     away: "You looked away. Come back to him",
     noted: "He noted it",
+    meter: {
+      label: "Mark",
+      low: "Failing for now: be more specific",
+      mid: "Just passing",
+      high: "Good answer",
+      won: "Outstanding!",
+      reacts: "He says",
+      outOf10: true,
+    },
   },
   investor: {
     name: "The investor",
@@ -221,12 +258,21 @@ const en: Copy = {
       "What did you learn from it?",
       "And what was the result?",
     ],
+    meter: {
+      label: "Would hire you",
+      low: "Not convinced yet",
+      mid: "Your profile is starting to interest him",
+      high: "You're convincing him",
+      won: "He'd hire you!",
+      reacts: "Asks you",
+    },
   },
 };
 
 const fr: Copy = {
   pickTitle: "Qui veux-tu convaincre ?",
   questionLabel: "Te demande",
+  saysLabel: "Te dit",
   audience: {
     name: "Le public",
     tagline: "Trois visages qui t'écoutent. Pour commencer.",
@@ -248,6 +294,15 @@ const fr: Copy = {
     looking: "Il t'évalue. Soutiens son regard",
     away: "Tu as détourné les yeux. Reviens vers lui",
     noted: "Il l'a noté",
+    meter: {
+      label: "Note",
+      low: "Insuffisant pour l'instant : sois plus précis",
+      mid: "Tout juste la moyenne",
+      high: "Bonne présentation",
+      won: "Excellent !",
+      reacts: "Il te dit",
+      outOf10: true,
+    },
   },
   investor: {
     name: "L'investisseuse",
@@ -292,6 +347,14 @@ const fr: Copy = {
       "Qu'est-ce que tu en as appris ?",
       "Et quel a été le résultat ?",
     ],
+    meter: {
+      label: "T'embaucherait",
+      low: "Pas encore convaincu",
+      mid: "Ton profil commence à l'intéresser",
+      high: "Tu es en train de le convaincre",
+      won: "Il t'embaucherait !",
+      reacts: "Te demande",
+    },
   },
 };
 

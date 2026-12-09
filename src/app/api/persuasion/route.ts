@@ -6,16 +6,32 @@ export const maxDuration = 20;
 const LANGUAGE_NAME = { es: "Spanish", en: "English", fr: "French (use 'tu')" } as const;
 type Language = keyof typeof LANGUAGE_NAME;
 
+/** Who is listening, and what convinces them (0–100). */
+const JUDGES = {
+  investor:
+    "You are a demanding angel investor listening to a one-minute pitch, live. How convinced are you, 0-100? Low for vague claims, rambling, no clear problem or value, no evidence; high only for a clear problem, a concrete solution, why it wins, some proof (numbers, examples, traction) and a confident ask.",
+  examiner:
+    "You are a strict oral examiner listening to a student's one-minute answer, live. What mark does the answer deserve so far, 0-100 (where 50 is a bare pass)? Low for vague, inaccurate or disorganised answers, padding and repetition; high only for a clear thesis, accurate and specific content, a logical structure, examples or evidence and precise vocabulary.",
+  recruiter:
+    "You are an experienced recruiter in a job interview, listening to a candidate's one-minute answer, live. How likely are you to hire them on this answer so far, 0-100? Low for generic clichés, no examples, rambling or not answering the question; high only for a relevant answer with a concrete example (situation, what they did, the result), self-awareness and genuine motivation.",
+} as const;
+
+const REACTIONS = {
+  investor: "a pointed follow-up question when something's missing, or a brief sign of interest when it's good.",
+  examiner: "a dry examiner's remark or a precise question about what is missing or inaccurate.",
+  recruiter: "a natural follow-up interview question about what they just said (ask for a concrete example, the result, or why), or a brief acknowledgement when it's good.",
+} as const;
+
 /**
  * POST /api/persuasion
- * Body: { language, topic, transcript, seconds }
- * For the "Look at me" investor: how convinced she is by what has been
- * said so far (0–100), and a short reaction in her voice. Live and rough
+ * Body: { language, topic, transcript, seconds, character }
+ * For the "Look at me" investor, examiner and recruiter: how convinced
+ * they are by what has been said so far (0–100), and a short reaction. Live and rough
  * by design — the take's real score comes from the full analysis.
  */
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as
-    | { language?: string; topic?: string; transcript?: string; seconds?: number }
+    | { language?: string; topic?: string; transcript?: string; seconds?: number; character?: string }
     | null;
   const language = body?.language as Language;
   const transcript = typeof body?.transcript === "string" ? body.transcript.trim().slice(0, 4000) : "";
@@ -26,9 +42,10 @@ export async function POST(request: Request) {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) return NextResponse.json({ error: "Not configured." }, { status: 503 });
 
-  const system = `You are a demanding angel investor listening to a one-minute pitch, live. Judge only what has been said so far.
-How convinced are you, 0-100? Low for vague claims, rambling, no clear problem or value, no evidence; high only for a clear problem, a concrete solution, why it wins, some proof (numbers, examples, traction) and a confident ask. Early in the pitch, 20-50 is normal; above 85 must be earned. If what was said is off-topic or empty, stay low.
-Also give a short reaction you would say out loud right now (max 9 words), in ${LANGUAGE_NAME[language]}: a pointed follow-up question when something's missing, or a brief sign of interest when it's good. Respond ONLY with JSON: {"score": number, "reaction": string}`;
+  const character = body?.character === "examiner" || body?.character === "recruiter" ? body.character : "investor";
+  const system = `${JUDGES[character]}
+Judge only what has been said so far. Early on, 20-50 is normal; above 85 must be earned. If what was said is off-topic or empty, stay low.
+Also give a short reaction you would say out loud right now (max 9 words), in ${LANGUAGE_NAME[language]}: ${REACTIONS[character]} Respond ONLY with JSON: {"score": number, "reaction": string}`;
   const user = `PITCH TOPIC: ${topic}
 SECONDS INTO THE PITCH: ${Math.round(Number(body?.seconds) || 0)}
 WHAT THEY'VE SAID SO FAR (speech-to-text):
