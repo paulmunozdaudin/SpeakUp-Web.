@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen, Briefcase, ChevronRight, GraduationCap, Presentation, Zap } from "lucide-react";
+import { BookOpen, Briefcase, ChevronRight, Presentation, Zap } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useDict } from "@/lib/i18n";
 import { cn } from "@/utils/cn";
@@ -76,7 +76,6 @@ export function PracticeList({
     { id: "interview", href: "/interview", icon: Briefcase, title: h.rowInterview, hint: h.rowInterviewHint },
     { id: "challenges", href: "/challenges", icon: Zap, title: h.rowChallenges, hint: h.rowChallengesHint },
     { id: "reading", href: "/challenges/play?type=reading", icon: BookOpen, title: h.rowReading, hint: h.rowReadingHint },
-    { id: "exam", href: "/exam", icon: GraduationCap, title: h.rowExam, hint: h.rowExamHint },
   ];
   rows.sort((x, y) => Number(y.id === recommended) - Number(x.id === recommended));
 

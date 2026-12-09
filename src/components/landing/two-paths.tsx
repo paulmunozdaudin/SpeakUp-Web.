@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowRight, GraduationCap, Presentation, Zap } from "lucide-react";
+import { ArrowRight, Presentation, Zap } from "lucide-react";
 import { useDict } from "@/lib/i18n";
 import { cn } from "@/utils/cn";
 
 /**
  * The section chooser shown right under the hero: daily communication
  * challenges and full presentation practice side by side, as equals — the
- * two ways to get better — with the French oral exams as a smaller strip
+ * two ways to get better
  * underneath. Mirrors the picker at the top of /practice.
  */
 export function TwoPaths() {
@@ -98,35 +98,6 @@ export function TwoPaths() {
           ))}
         </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-80px" }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-          className="mx-auto mt-5 max-w-4xl"
-        >
-          <Link
-            href="/exam"
-            className="group flex items-center gap-4 rounded-2xl border border-border bg-surface px-5 py-4 transition-colors hover:border-accent/40"
-          >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-muted group-hover:text-foreground">
-              <GraduationCap className="h-5 w-5" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold">
-                {d.landing.twoPathsExam.title}
-              </span>
-              <span className="block text-xs text-muted">
-                {d.landing.twoPathsExam.description}
-              </span>
-            </span>
-            <span className="hidden shrink-0 items-center gap-1 text-sm font-medium text-accent sm:inline-flex">
-              {d.landing.twoPathsExam.cta}
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-            </span>
-            <ArrowRight className="h-4 w-4 shrink-0 text-muted sm:hidden" />
-          </Link>
-        </motion.div>
       </div>
     </section>
   );

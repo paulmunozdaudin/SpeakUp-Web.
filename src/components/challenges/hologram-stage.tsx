@@ -5,7 +5,7 @@ import { Eye, EyeOff, MessageCircleQuestion, PenLine, ScanFace, ShieldCheck, Wat
 import { useLocale } from "@/lib/i18n";
 import { useGazeTracker } from "@/hooks/use-gaze-tracker";
 import { HologramFace } from "./hologram-face";
-import { CHARACTER_COPY, CHARACTER_LOOKS, type CharacterId } from "@/lib/hologram-characters";
+import { AUDIENCE_LOOKS, CHARACTER_COPY, CHARACTER_LOOKS, type CharacterId } from "@/lib/hologram-characters";
 import { cn } from "@/utils/cn";
 
 /** What "Look at me" measures while the take is being recorded. */
@@ -256,13 +256,13 @@ export function HologramStage({
         // Three faces: the audience in a row, the middle one in front.
         <div className="relative flex items-end justify-center" style={{ height: size * 0.82 }}>
           <div className="-mr-6 opacity-80">
-            <HologramFace state={{ ...faceState, lookX: faceState.lookX + 0.35 }} size={Math.round(size * 0.55)} look={look} />
+            <HologramFace state={{ ...faceState, lookX: faceState.lookX + 0.35 }} size={Math.round(size * 0.55)} look={AUDIENCE_LOOKS[0]} />
           </div>
           <div className="relative z-10">
-            <HologramFace state={faceState} size={Math.round(size * 0.78)} look={look} />
+            <HologramFace state={faceState} size={Math.round(size * 0.78)} look={AUDIENCE_LOOKS[1]} />
           </div>
           <div className="-ml-6 opacity-80">
-            <HologramFace state={{ ...faceState, lookX: faceState.lookX - 0.35 }} size={Math.round(size * 0.55)} look={look} />
+            <HologramFace state={{ ...faceState, lookX: faceState.lookX - 0.35 }} size={Math.round(size * 0.55)} look={AUDIENCE_LOOKS[2]} />
           </div>
         </div>
       ) : (

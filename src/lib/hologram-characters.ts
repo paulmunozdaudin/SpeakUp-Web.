@@ -1,4 +1,5 @@
 import type { Locale } from "@/lib/i18n";
+import type { HologramLook, HologramShape } from "@/components/challenges/hologram-face";
 
 /**
  * The people you can face in "Look at me". Each one looks and behaves
@@ -8,21 +9,58 @@ import type { Locale } from "@/lib/i18n";
 export const CHARACTER_IDS = ["audience", "examiner", "investor", "recruiter"] as const;
 export type CharacterId = (typeof CHARACTER_IDS)[number];
 
-export interface CharacterLook {
-  /** Base hue of the hologram (HSL degrees). */
-  hue: number;
-  accessory: "none" | "glasses" | "headset" | "tie";
+export interface CharacterLook extends HologramLook {
   /** Mood with your eyes on them, and without. */
   moodLooking: number;
   moodAway: number;
 }
 
+const shape = (s: Partial<HologramShape>): HologramShape => ({
+  width: 1,
+  height: 1,
+  jaw: 0.5,
+  nose: 1,
+  hair: "short",
+  beard: false,
+  eyeOpen: 1,
+  clothes: "sweater",
+  ...s,
+});
+
 export const CHARACTER_LOOKS: Record<CharacterId, CharacterLook> = {
-  audience: { hue: 250, accessory: "none", moodLooking: 0.6, moodAway: -0.6 },
-  examiner: { hue: 205, accessory: "glasses", moodLooking: 0.05, moodAway: -0.9 },
-  investor: { hue: 42, accessory: "tie", moodLooking: 0.35, moodAway: -0.7 },
-  recruiter: { hue: 165, accessory: "headset", moodLooking: 0.5, moodAway: -0.5 },
+  // An older man: long face, receding hair, a beard, glasses, cardigan and tie.
+  examiner: {
+    hue: 205,
+    accessory: "glasses",
+    shape: shape({ width: 0.95, height: 1.08, jaw: 0.25, nose: 1.15, hair: "receding", beard: true, eyeOpen: 0.75, clothes: "cardigan" }),
+    moodLooking: 0.05,
+    moodAway: -0.9,
+  },
+  // A woman: oval face, a bob with a swept fringe, earrings and necklace, blazer.
+  investor: {
+    hue: 42,
+    accessory: "earrings",
+    shape: shape({ width: 0.9, height: 1.02, jaw: 0.75, nose: 0.8, hair: "bob", eyeOpen: 0.95, clothes: "blazer" }),
+    moodLooking: 0.35,
+    moodAway: -0.7,
+  },
+  // A young man: rounder face, short hair with a quiff, headset, T-shirt.
+  recruiter: {
+    hue: 165,
+    accessory: "headset",
+    shape: shape({ width: 1.06, height: 0.97, jaw: 0.4, nose: 0.95, hair: "short", eyeOpen: 1.15, clothes: "tee" }),
+    moodLooking: 0.5,
+    moodAway: -0.5,
+  },
+  audience: { hue: 250, span: 60, accessory: "none", moodLooking: 0.6, moodAway: -0.6 },
 };
+
+/** The three people in the audience, each different. */
+export const AUDIENCE_LOOKS: HologramLook[] = [
+  { hue: 280, span: 30, accessory: "none", shape: shape({ width: 1.02, hair: "curly", jaw: 0.45, clothes: "sweater" }) },
+  { hue: 250, span: 50, accessory: "earrings", shape: shape({ width: 0.92, height: 1.02, hair: "long", jaw: 0.7, nose: 0.85, clothes: "tee" }) },
+  { hue: 215, span: 30, accessory: "glasses", shape: shape({ width: 1.0, hair: "short", jaw: 0.35, clothes: "sweater" }) },
+];
 
 export interface CharacterCopy {
   name: string;

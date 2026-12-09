@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
-  GraduationCap,
   History,
   Home,
   LayoutDashboard,
@@ -33,14 +32,12 @@ export function Sidebar() {
   const { user } = useUser();
 
   // The same five places on a phone as in the app: home, challenges,
-  // practise, progress, profile. Exam prep and the history stay in the
-  // desktop sidebar; on a phone they are one tap away from Practise and
-  // from Progress.
+  // practise, progress, profile. The history stays in the desktop
+  // sidebar; on a phone it is one tap away from Progress.
   const navItems = [
     { href: "/home", label: d.common.home, icon: Home },
     { href: "/challenges", label: d.nav.challenges, icon: Zap },
     { href: "/practice", label: d.nav.practice, icon: Mic },
-    { href: "/exam", label: d.nav.examMode, icon: GraduationCap, mobile: false },
     { href: "/dashboard", label: d.nav.dashboard, icon: LayoutDashboard },
     { href: "/history", label: d.nav.history, icon: History, mobile: false },
     { href: "/profile", label: d.nav.profile, icon: User },
@@ -62,7 +59,7 @@ export function Sidebar() {
   const appTabs = [
     { href: "/home", label: d.common.home, icon: Home, active: isAt("/home") },
     { href: "/challenges", label: d.nav.challenges, icon: Zap, active: isAt("/challenges") },
-    { href: "/practice", label: d.nav.practice, icon: Mic, record: true, active: isAt("/practice") || isAt("/interview") || isAt("/exam") },
+    { href: "/practice", label: d.nav.practice, icon: Mic, record: true, active: isAt("/practice") || isAt("/interview") },
     { href: "/dashboard", label: d.nav.dashboard, icon: BarChart3, active: isAt("/dashboard") || isAt("/history") },
     { href: "/profile", label: d.nav.profile, icon: User, active: isAt("/profile") || isAt("/settings") },
   ];
