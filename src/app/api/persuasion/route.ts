@@ -44,7 +44,7 @@ export async function POST(request: Request) {
 
   const character = body?.character === "examiner" || body?.character === "recruiter" ? body.character : "investor";
   const system = `${JUDGES[character]}
-Judge only what has been said so far. Early on, 20-50 is normal; above 85 must be earned. If what was said is off-topic or empty, stay low.
+Judge the quality of what has been said so far, not how much: a short but strong, concrete start can already be 60-75, a weak or vague one stays at 10-35, and above 85 must be earned. If what was said is off-topic or empty, stay low.
 Also give a short reaction you would say out loud right now (max 9 words), in ${LANGUAGE_NAME[language]}: ${REACTIONS[character]} Respond ONLY with JSON: {"score": number, "reaction": string}`;
   const user = `PITCH TOPIC: ${topic}
 SECONDS INTO THE PITCH: ${Math.round(Number(body?.seconds) || 0)}
