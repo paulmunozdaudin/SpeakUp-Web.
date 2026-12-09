@@ -77,7 +77,7 @@ export interface CharacterCopy {
   /** recruiter: the questions it asks during the take. */
   questions?: string[];
   /** investor: the ring becomes how convinced she is. */
-  meter?: { label: string; low: string; mid: string; high: string; won: string };
+  meter?: { label: string; low: string; mid: string; high: string; won: string; reacts: string };
 }
 
 type Copy = Record<CharacterId, CharacterCopy> & { pickTitle: string; questionLabel: string };
@@ -128,6 +128,7 @@ const es: Copy = {
       mid: "Le empieza a interesar",
       high: "La estás convenciendo",
       won: "¡La tienes convencida!",
+      reacts: "Te dice",
     },
   },
   recruiter: {
@@ -198,6 +199,7 @@ const en: Copy = {
       mid: "She's getting interested",
       high: "You're convincing her",
       won: "You've convinced her!",
+      reacts: "She says",
     },
   },
   recruiter: {
@@ -268,6 +270,7 @@ const fr: Copy = {
       mid: "Elle commence à s'intéresser",
       high: "Tu es en train de la convaincre",
       won: "Tu l'as convaincue !",
+      reacts: "Elle te dit",
     },
   },
   recruiter: {

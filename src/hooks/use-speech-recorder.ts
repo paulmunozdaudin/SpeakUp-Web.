@@ -64,6 +64,8 @@ interface UseSpeechRecorderResult {
   /** The same take as recorded by the browser's own recorder, kept as a
    *  backup in case the sample capture came out empty or unusable. */
   getBackupSegment: () => AudioSegment | null;
+  /** The audio since the last call, while still recording (live use). */
+  takeLiveChunk: () => AudioSegment | null;
   start: () => Promise<void>;
   pause: () => void;
   resume: () => void;
@@ -725,6 +727,8 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
     return blob && blob.size > 0 ? { blob, seconds: elapsedSeconds, speechSeconds: elapsedSeconds } : null;
   }, [elapsedSeconds]);
 
+  const takeLiveChunk = useCallback((): AudioSegment | null => pcmRef.current?.takeChunk() ?? null, []);
+
   const getAudioSegments = useCallback((): AudioSegment[] => {
     if (segmentsRef.current.length) return segmentsRef.current;
     const backup = getBackupSegment();
@@ -790,6 +794,7 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
     level,
     getAudioSegments,
     getBackupSegment,
+    takeLiveChunk,
     start,
     pause,
     resume,

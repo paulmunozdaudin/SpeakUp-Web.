@@ -113,6 +113,8 @@ export class PcmCapture {
   /** 16 kHz samples, in blocks as they arrive. */
   private blocks: Float32Array[] = [];
   private total = 0;
+  /** Where the last live chunk ended (in 16 kHz samples). */
+  private chunkStart = 0;
   private recording = false;
   /** Level of the latest block (0–1), for the on-screen meter. */
   level = 0;
@@ -193,6 +195,30 @@ export class PcmCapture {
 
   resume() {
     this.recording = true;
+  }
+
+  /** The audio since the previous call, as a WAV, while recording goes
+   *  on — for live reactions. Null when it holds next to no speech. */
+  takeChunk(): AudioSegment | null {
+    const from = this.chunkStart;
+    const to = this.total;
+    if (to - from < PCM_RATE) return null;
+    this.chunkStart = to;
+    const chunk = new Float32Array(to - from);
+    let offset = 0;
+    let written = 0;
+    for (const block of this.blocks) {
+      const end = offset + block.length;
+      if (end > from) {
+        const start = Math.max(0, from - offset);
+        const part = block.subarray(start);
+        chunk.set(part, written);
+        written += part.length;
+      }
+      offset = end;
+    }
+    const segment = splitIntoSegments(chunk.subarray(0, written))[0];
+    return segment && segment.speechSeconds >= 0.6 ? segment : null;
   }
 
   /** Stops capturing and returns the take as WAV segments. */

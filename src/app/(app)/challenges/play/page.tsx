@@ -38,6 +38,7 @@ import { AnalyzingOverlay } from "@/components/recording/analyzing-overlay";
 import { analyzeAndSave } from "@/services/analysis.service";
 import { checkFreeQuota, QuotaExceededError } from "@/services/sessions.service";
 import type { PauseEvent } from "@/hooks/use-speech-recorder";
+import type { AudioSegment } from "@/lib/pcm-capture";
 import { reportClientError } from "@/utils/report-error";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { useImmersive } from "@/hooks/use-immersive";
@@ -111,6 +112,7 @@ export default function ChallengePlayPage() {
   const eyeStatsRef = useRef<EyeContactStats>({ ...EMPTY_EYE_STATS });
   const [recordingNow, setRecordingNow] = useState(false);
   const micLevelRef = useRef(0);
+  const liveChunkRef = useRef<(() => AudioSegment | null) | null>(null);
   const isEyeContact = type === "eyeContact";
   useEffect(() => {
     eyeStatsRef.current = { ...EMPTY_EYE_STATS, questions: [] };
@@ -405,7 +407,7 @@ export default function ChallengePlayPage() {
 
             {isEyeContact && (
               <div className="mt-4">
-                <HologramStage key={recorderKey} recording={recordingNow} statsRef={eyeStatsRef} character={character} levelRef={micLevelRef} size={172} />
+                <HologramStage key={recorderKey} recording={recordingNow} statsRef={eyeStatsRef} character={character} levelRef={micLevelRef} language={language} topic={pick ? promptFor(pick) : undefined} liveChunkRef={liveChunkRef} size={172} />
               </div>
             )}
 
@@ -440,6 +442,7 @@ export default function ChallengePlayPage() {
               compact={!!text || isEyeContact}
               onRecordingChange={setRecordingNow}
               levelRef={micLevelRef}
+              liveChunkRef={liveChunkRef}
             />
 
             {error && (
@@ -474,7 +477,7 @@ export default function ChallengePlayPage() {
               </button>
             </div>
 
-            {isEyeContact && <HologramStage key={recorderKey} recording={recordingNow} statsRef={eyeStatsRef} character={character} levelRef={micLevelRef} />}
+            {isEyeContact && <HologramStage key={recorderKey} recording={recordingNow} statsRef={eyeStatsRef} character={character} levelRef={micLevelRef} language={language} topic={pick ? promptFor(pick) : undefined} liveChunkRef={liveChunkRef} />}
 
             {pick && (
               <motion.div
@@ -507,6 +510,7 @@ export default function ChallengePlayPage() {
               disabled={analyzing}
               onRecordingChange={setRecordingNow}
               levelRef={micLevelRef}
+              liveChunkRef={liveChunkRef}
             />
 
             {error && (

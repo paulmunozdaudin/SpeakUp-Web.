@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Eye, EyeOff, MessageCircleQuestion, PenLine, ScanFace, ShieldCheck, Sparkles, Watch } from "lucide-react";
 import { useLocale } from "@/lib/i18n";
+import type { SpeechLanguage } from "@/types";
+import type { AudioSegment } from "@/lib/pcm-capture";
+import { transcribeRecording } from "@/services/transcription.service";
 import { useGazeTracker } from "@/hooks/use-gaze-tracker";
 import { HologramFace } from "./hologram-face";
 import { AUDIENCE_LOOKS, CHARACTER_COPY, CHARACTER_LOOKS, type CharacterId } from "@/lib/hologram-characters";
@@ -36,6 +39,10 @@ const UNCONVINCE_SILENT = 2;
 const UNCONVINCE_AWAY = 5;
 const SPEAKING_LEVEL = 0.12;
 const LONG_SILENCE_S = 2.5;
+/** Every this many seconds the investor weighs what you've said so far. */
+const JUDGE_EVERY_S = 9;
+/** Before her first verdict, the eyes-and-voice meter stays below this. */
+const PRE_VERDICT_CAP = 45;
 
 /** A soft two-note chime, so a question is noticed without looking down. */
 function chime() {
@@ -107,6 +114,9 @@ export function HologramStage({
   character = "audience",
   size = 230,
   levelRef,
+  language,
+  topic,
+  liveChunkRef,
 }: {
   recording: boolean;
   statsRef: React.MutableRefObject<EyeContactStats>;
@@ -114,6 +124,11 @@ export function HologramStage({
   size?: number;
   /** The microphone level, so the investor knows when you're talking. */
   levelRef?: React.MutableRefObject<number>;
+  /** Investor: what you're arguing, in which language, and a way to get
+   *  the audio recorded since the last look — so she can judge it live. */
+  language?: SpeechLanguage;
+  topic?: string;
+  liveChunkRef?: React.MutableRefObject<(() => AudioSegment | null) | null>;
 }) {
   const { locale } = useLocale();
   const t = COPY[locale];
@@ -166,6 +181,7 @@ export function HologramStage({
     return () => clearInterval(timer);
   }, [recording]);
 
+  const [talking, setTalking] = useState(false);
   // How convinced the investor is (0–100), from your eyes and your voice.
   const [convinced, setConvinced] = useState(30);
   const sampleRef = useRef(sample);
@@ -192,9 +208,61 @@ export function HologramStage({
     return () => clearInterval(timer);
   }, [character, recording, status, levelRef]);
 
+  // The investor's verdict on what you've said so far, every few seconds:
+  // the new audio is turned into text and weighed (live, roughly — the
+  // real score comes from the full analysis at the end).
+  const [verdict, setVerdict] = useState<number | null>(null);
+  const [reaction, setReaction] = useState<string | null>(null);
+  const saidSoFar = useRef("");
+  const judging = useRef(false);
+  const elapsedRef = useRef(0);
+  useEffect(() => {
+    elapsedRef.current = elapsed;
+  }, [elapsed]);
+  useEffect(() => {
+    if (character !== "investor" || !recording || !language || !liveChunkRef) return;
+    const timer = setInterval(async () => {
+      if (judging.current) return;
+      const chunk = liveChunkRef.current?.();
+      if (!chunk) return;
+      judging.current = true;
+      try {
+        const text = await transcribeRecording([chunk], language);
+        if (text?.trim()) {
+          saidSoFar.current = `${saidSoFar.current} ${text}`.trim();
+          const response = await fetch("/api/persuasion", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ language, topic, transcript: saidSoFar.current, seconds: elapsedRef.current }),
+          });
+          const data = (await response.json().catch(() => null)) as { score?: number; reaction?: string } | null;
+          if (response.ok && typeof data?.score === "number") {
+            setVerdict(data.score);
+            if (data.reaction) setReaction(data.reaction);
+          }
+        }
+      } catch {
+        // No verdict this time: the meter keeps following eyes and voice.
+      } finally {
+        judging.current = false;
+      }
+    }, JUDGE_EVERY_S * 1000);
+    return () => clearInterval(timer);
+  }, [character, recording, language, topic, liveChunkRef]);
+  useEffect(() => {
+    if (!reaction) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setTalking(true);
+    const stopTalking = setTimeout(() => setTalking(false), 1600);
+    const hide = setTimeout(() => setReaction(null), 5000);
+    return () => {
+      clearTimeout(stopTalking);
+      clearTimeout(hide);
+    };
+  }, [reaction]);
+
   // The recruiter's questions.
   const [question, setQuestion] = useState<{ text: string } | null>(null);
-  const [talking, setTalking] = useState(false);
   const asked = useRef(0);
   useEffect(() => {
     if (character !== "recruiter" || !who.questions) return;
@@ -232,7 +300,13 @@ export function HologramStage({
 
   const ready = status === "ready";
   const isInvestor = character === "investor" && !!who.meter;
-  const bored = isInvestor && recording && elapsed > 8 && convinced < 25 && connection < BORED_BELOW + 0.2;
+  // What the ring shows: her verdict on what you say, minus what she loses
+  // when you don't look at her; before her first verdict, eyes and voice
+  // alone, kept modest.
+  const gazePenalty = !recording ? 0 : (sample.looking ? 0 : 10) + (connection < 0.5 ? (0.5 - connection) * 30 : 0);
+  const shownConvinced =
+    verdict !== null ? Math.max(0, Math.min(100, verdict - gazePenalty)) : Math.min(PRE_VERDICT_CAP, convinced);
+  const bored = isInvestor && recording && elapsed > 8 && shownConvinced < 25 && connection < BORED_BELOW + 0.2;
   const hurry = character === "investor" && recording && elapsed >= HURRY_AT;
   const attention = !ready ? 0.55 : sample.looking ? 1 : sample.face ? 0.22 : 0.1;
   const mood = !ready ? 0.1 : sample.looking ? look.moodLooking : look.moodAway;
@@ -265,11 +339,11 @@ export function HologramStage({
                     ? who.away
                     : t.noFace
                   : isInvestor && who.meter && recording
-                    ? convinced >= 90
+                    ? shownConvinced >= 90
                       ? who.meter.won
-                      : convinced >= 65
+                      : shownConvinced >= 65
                         ? who.meter.high
-                        : convinced >= 40
+                        : shownConvinced >= 40
                           ? who.meter.mid
                           : who.meter.low
                     : who.looking;
@@ -278,7 +352,7 @@ export function HologramStage({
     ? null
     : noted
       ? PenLine
-      : isInvestor && recording && sample.looking && convinced >= 65
+      : isInvestor && recording && sample.looking && shownConvinced >= 65
         ? Sparkles
         : bored
         ? Watch
@@ -289,11 +363,11 @@ export function HologramStage({
             : ScanFace;
   const ring = size + 34;
   // The investor's ring is how convinced she is; everyone else's, eye contact.
-  const ringValue = isInvestor ? convinced / 100 : connection;
+  const ringValue = isInvestor ? shownConvinced / 100 : connection;
   const barColor = isInvestor
-    ? convinced >= 65
+    ? shownConvinced >= 65
       ? "#facc15"
-      : convinced >= 40
+      : shownConvinced >= 40
         ? "#f59e0b"
         : "#ef4444"
     : connection >= 0.7
@@ -348,13 +422,13 @@ export function HologramStage({
           <div className="absolute inset-[17px]">
             <HologramFace state={faceState} size={size} look={look} />
           </div>
-          {question && (
-            <div className="absolute inset-x-2 top-2 z-10 rounded-2xl border border-white/15 bg-white/10 px-3 py-2 text-left backdrop-blur-md">
+          {(question || reaction) && (
+            <div className="absolute inset-x-3 bottom-1 z-10 rounded-2xl border border-white/15 bg-black/55 px-3 py-2 text-left backdrop-blur-md">
               <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: `hsl(${look.hue}, 90%, 72%)` }}>
                 <MessageCircleQuestion className="h-3.5 w-3.5" />
-                {questionLabel}
+                {question ? questionLabel : who.meter?.reacts}
               </p>
-              <p className="mt-0.5 text-[16px] font-semibold leading-snug">{question.text}</p>
+              <p className="mt-0.5 text-[15px] font-semibold leading-snug">{question ? question.text : reaction}</p>
             </div>
           )}
         </div>
@@ -364,7 +438,7 @@ export function HologramStage({
         {ready && (
           <>
             <span className="text-[13px] font-semibold uppercase tracking-[0.08em]" style={{ color: barColor }}>
-              {isInvestor && who.meter ? `${who.meter.label} ${Math.round(convinced)}%` : `${t.connection} ${Math.round(connection * 100)}%`}
+              {isInvestor && who.meter ? `${who.meter.label} ${Math.round(shownConvinced)}%` : `${t.connection} ${Math.round(connection * 100)}%`}
             </span>
             {isInvestor && (
               <span className="text-[11.5px] text-white/55">

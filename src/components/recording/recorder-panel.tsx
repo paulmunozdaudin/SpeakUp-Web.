@@ -47,6 +47,8 @@ interface RecorderPanelProps {
   /** Kept up to date with the microphone level (0–1), for screens that
    *  react to the voice without re-rendering on every change. */
   levelRef?: React.MutableRefObject<number>;
+  /** Filled with a way to take the audio recorded since the last call. */
+  liveChunkRef?: React.MutableRefObject<(() => AudioSegment | null) | null>;
 }
 
 /** Grace period after Stop, so the recognizer's last async result lands
@@ -144,6 +146,7 @@ export function RecorderPanel({
   compact,
   onRecordingChange,
   levelRef,
+  liveChunkRef,
 }: RecorderPanelProps) {
   const d = useDict();
   const native = useNativeApp();
@@ -156,6 +159,9 @@ export function RecorderPanel({
   useEffect(() => {
     if (levelRef) levelRef.current = recorder.level;
   }, [recorder.level, levelRef]);
+  useEffect(() => {
+    if (liveChunkRef) liveChunkRef.current = recorder.takeLiveChunk;
+  }, [liveChunkRef, recorder.takeLiveChunk]);
   const isVideoMode = analysisMode === "video";
   const transcriptBoxRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLVideoElement>(null);
