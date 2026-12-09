@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Eye, EyeOff, ScanFace, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, MessageCircleQuestion, PenLine, ScanFace, ShieldCheck, Watch } from "lucide-react";
 import { useLocale } from "@/lib/i18n";
 import { useGazeTracker } from "@/hooks/use-gaze-tracker";
 import { HologramFace } from "./hologram-face";
+import { CHARACTER_COPY, CHARACTER_LOOKS, type CharacterId } from "@/lib/hologram-characters";
 import { cn } from "@/utils/cn";
 
 /** What "Look at me" measures while the take is being recorded. */
@@ -13,9 +14,42 @@ export interface EyeContactStats {
   trackedMs: number;
   lookingMs: number;
   lookAways: number;
+  /** The recruiter's questions asked during the take, in order. */
+  questions: string[];
 }
 
-export const EMPTY_EYE_STATS: EyeContactStats = { trackedMs: 0, lookingMs: 0, lookAways: 0 };
+export const EMPTY_EYE_STATS: EyeContactStats = { trackedMs: 0, lookingMs: 0, lookAways: 0, questions: [] };
+
+/** When the recruiter asks (seconds into the take), and for how long the
+ *  question stays on screen. */
+const QUESTION_AT = [18, 38];
+const QUESTION_SHOWN_MS = 5500;
+/** The investor gets bored below this connection, after a few seconds. */
+const BORED_BELOW = 0.6;
+const HURRY_AT = 45;
+
+/** A soft two-note chime, so a question is noticed without looking down. */
+function chime() {
+  try {
+    const AudioCtor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtor) return;
+    const ctx = new AudioCtor();
+    [660, 880].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime + i * 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + i * 0.12 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.12 + 0.3);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(ctx.currentTime + i * 0.12);
+      osc.stop(ctx.currentTime + i * 0.12 + 0.32);
+    });
+    setTimeout(() => void ctx.close().catch(() => {}), 800);
+  } catch {
+    // No sound: the question is still on screen.
+  }
+}
 
 /** A glance away shorter than this doesn't count as looking away. */
 const LOOK_AWAY_MS = 700;
@@ -61,16 +95,22 @@ const COPY = {
 export function HologramStage({
   recording,
   statsRef,
+  character = "audience",
   size = 230,
 }: {
   recording: boolean;
   statsRef: React.MutableRefObject<EyeContactStats>;
+  character?: CharacterId;
   size?: number;
 }) {
   const { locale } = useLocale();
   const t = COPY[locale];
+  const who = CHARACTER_COPY[locale][character];
+  const questionLabel = CHARACTER_COPY[locale].questionLabel;
+  const look = CHARACTER_LOOKS[character];
   const { status, sample } = useGazeTracker(true);
   const [connection, setConnection] = useState(1);
+  const [lookAways, setLookAways] = useState(0);
   const last = useRef<{ at: number; looking: boolean; awaySince: number | null; counted: boolean }>({
     at: 0,
     looking: true,
@@ -103,11 +143,70 @@ export function HologramStage({
     prev.looking = sample.looking;
     const s = statsRef.current;
     setConnection(s.trackedMs > 1500 ? s.lookingMs / s.trackedMs : sample.looking ? 1 : 0);
+    setLookAways(s.lookAways);
   }, [sample, recording, statsRef, status]);
 
+  // Time into the take (only while recording), for the characters' moves.
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    if (!recording) return;
+    const timer = setInterval(() => setElapsed((e) => e + 0.25), 250);
+    return () => clearInterval(timer);
+  }, [recording]);
+
+  // The recruiter's questions.
+  const [question, setQuestion] = useState<{ text: string } | null>(null);
+  const [talking, setTalking] = useState(false);
+  const asked = useRef(0);
+  useEffect(() => {
+    if (character !== "recruiter" || !who.questions) return;
+    const index = asked.current;
+    if (index >= QUESTION_AT.length || elapsed < QUESTION_AT[index]) return;
+    asked.current += 1;
+    const text = who.questions[(statsRef.current.questions.length + Math.floor(Math.random() * who.questions.length)) % who.questions.length];
+    statsRef.current.questions.push(text);
+     
+    setQuestion({ text });
+    setTalking(true);
+    chime();
+  }, [elapsed, character, who.questions, statsRef]);
+  useEffect(() => {
+    if (!question) return;
+    const stopTalking = setTimeout(() => setTalking(false), 1800);
+    const timer = setTimeout(() => setQuestion(null), QUESTION_SHOWN_MS);
+    return () => {
+      clearTimeout(stopTalking);
+      clearTimeout(timer);
+    };
+  }, [question]);
+
+  // The examiner notes each look-away for a moment.
+  const [noted, setNoted] = useState(false);
+  const seenAways = useRef(0);
+  useEffect(() => {
+    if (character !== "examiner" || lookAways <= seenAways.current) return;
+    seenAways.current = lookAways;
+     
+    setNoted(true);
+    const timer = setTimeout(() => setNoted(false), 2200);
+    return () => clearTimeout(timer);
+  }, [lookAways, character]);
+
   const ready = status === "ready";
+  const bored = character === "investor" && recording && elapsed > 8 && connection < BORED_BELOW;
+  const hurry = character === "investor" && recording && elapsed >= HURRY_AT;
   const attention = !ready ? 0.55 : sample.looking ? 1 : sample.face ? 0.22 : 0.1;
-  const mood = !ready ? 0.1 : sample.looking ? 0.6 : -0.7;
+  const mood = !ready ? 0.1 : sample.looking ? look.moodLooking : look.moodAway;
+  const faceState = {
+    attention,
+    mood,
+    lookX: ready ? sample.x : 0,
+    lookY: ready ? sample.y : 0,
+    // Bored: its eyes drop to the watch.
+    gazeX: bored ? 0.7 : 0,
+    gazeY: bored ? -0.8 : 0,
+    talking,
+  };
 
   const message =
     status === "loading"
@@ -116,12 +215,31 @@ export function HologramStage({
         ? t.denied
         : status === "unavailable"
           ? t.unavailable
-          : sample.looking
-            ? t.looking
-            : sample.face
-              ? t.away
-              : t.noFace;
+          : noted && who.noted
+            ? who.noted
+            : hurry && who.hurry
+              ? who.hurry
+              : bored && who.bored
+                ? who.bored
+                : sample.looking
+                  ? who.looking
+                  : sample.face
+                    ? who.away
+                    : t.noFace;
+  const warn = ready && (!sample.looking || noted || bored || hurry);
+  const MessageIcon = !ready
+    ? null
+    : noted
+      ? PenLine
+      : bored
+        ? Watch
+        : sample.looking
+          ? Eye
+          : sample.face
+            ? EyeOff
+            : ScanFace;
   const ring = size + 34;
+  const barColor = connection >= 0.7 ? "#22d3ee" : connection >= 0.45 ? "#f59e0b" : "#ef4444";
   const radius = ring / 2 - 4;
   const circumference = 2 * Math.PI * radius;
 
@@ -131,44 +249,81 @@ export function HologramStage({
         aria-hidden
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_55%_at_50%_42%,rgba(79,70,229,0.28),transparent_70%)]"
       />
-      <div className="relative" style={{ width: ring, height: ring }}>
-        <svg width={ring} height={ring} className="absolute inset-0 -rotate-90" aria-hidden>
-          <circle cx={ring / 2} cy={ring / 2} r={radius} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={4} />
-          {ready && (
-            <circle
-              cx={ring / 2}
-              cy={ring / 2}
-              r={radius}
-              fill="none"
-              stroke={connection >= 0.7 ? "#22d3ee" : connection >= 0.45 ? "#f59e0b" : "#ef4444"}
-              strokeWidth={4}
-              strokeLinecap="round"
-              strokeDasharray={circumference}
-              strokeDashoffset={circumference * (1 - connection)}
-              style={{ transition: "stroke-dashoffset 0.3s ease, stroke 0.3s ease" }}
-            />
-          )}
-        </svg>
-        <div className="absolute inset-[17px]">
-          <HologramFace state={{ attention, mood, lookX: ready ? sample.x : 0, lookY: ready ? sample.y : 0 }} size={size} />
+      <p className="relative mb-1 text-[12px] font-semibold uppercase tracking-[0.1em]" style={{ color: `hsl(${look.hue}, 90%, 72%)` }}>
+        {who.name}
+      </p>
+      {character === "audience" ? (
+        // Three faces: the audience in a row, the middle one in front.
+        <div className="relative flex items-end justify-center" style={{ height: size * 0.82 }}>
+          <div className="-mr-6 opacity-80">
+            <HologramFace state={{ ...faceState, lookX: faceState.lookX + 0.35 }} size={Math.round(size * 0.55)} look={look} />
+          </div>
+          <div className="relative z-10">
+            <HologramFace state={faceState} size={Math.round(size * 0.78)} look={look} />
+          </div>
+          <div className="-ml-6 opacity-80">
+            <HologramFace state={{ ...faceState, lookX: faceState.lookX - 0.35 }} size={Math.round(size * 0.55)} look={look} />
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="relative" style={{ width: ring, height: ring }}>
+          <svg width={ring} height={ring} className="absolute inset-0 -rotate-90" aria-hidden>
+            <circle cx={ring / 2} cy={ring / 2} r={radius} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={4} />
+            {ready && (
+              <circle
+                cx={ring / 2}
+                cy={ring / 2}
+                r={radius}
+                fill="none"
+                stroke={barColor}
+                strokeWidth={4}
+                strokeLinecap="round"
+                strokeDasharray={circumference}
+                strokeDashoffset={circumference * (1 - connection)}
+                style={{ transition: "stroke-dashoffset 0.3s ease, stroke 0.3s ease" }}
+              />
+            )}
+          </svg>
+          <div className="absolute inset-[17px]">
+            <HologramFace state={faceState} size={size} look={look} />
+          </div>
+          {question && (
+            <div className="absolute inset-x-2 top-2 z-10 rounded-2xl border border-white/15 bg-white/10 px-3 py-2 text-left backdrop-blur-md">
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: `hsl(${look.hue}, 90%, 72%)` }}>
+                <MessageCircleQuestion className="h-3.5 w-3.5" />
+                {questionLabel}
+              </p>
+              <p className="mt-0.5 text-[16px] font-semibold leading-snug">{question.text}</p>
+            </div>
+          )}
+        </div>
+      )}
 
-      <div className="relative mt-1 flex items-center gap-3">
+      <div className="relative mt-2 flex w-full max-w-[260px] flex-col items-center gap-1.5">
         {ready && (
-          <span className="text-[13px] font-semibold uppercase tracking-[0.08em] text-cyan-300/90">
-            {t.connection} {Math.round(connection * 100)}%
-          </span>
+          <>
+            <span className="text-[13px] font-semibold uppercase tracking-[0.08em]" style={{ color: barColor }}>
+              {t.connection} {Math.round(connection * 100)}%
+            </span>
+            {character === "audience" && (
+              <span className="block h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                <span
+                  className="block h-full rounded-full transition-all duration-300"
+                  style={{ width: `${Math.round(connection * 100)}%`, backgroundColor: barColor }}
+                />
+              </span>
+            )}
+          </>
         )}
       </div>
       <p
         className={cn(
           "relative mt-1.5 flex items-center gap-1.5 text-center text-[15px] font-semibold",
-          ready && !sample.looking ? "text-amber-300" : "text-white",
+          warn ? "text-amber-300" : "text-white",
         )}
         aria-live="polite"
       >
-        {ready ? sample.looking ? <Eye className="h-4 w-4" /> : sample.face ? <EyeOff className="h-4 w-4" /> : <ScanFace className="h-4 w-4" /> : null}
+        {MessageIcon && <MessageIcon className="h-4 w-4 shrink-0" />}
         {message}
       </p>
       <p className="relative mt-2 flex items-start gap-1.5 text-left text-[11.5px] leading-snug text-white/50">

@@ -65,9 +65,30 @@ export interface HologramState {
   /** Where the speaker's face is, -1..1, so the head turns towards it. */
   lookX: number;
   lookY: number;
+  /** Where its own eyes look: 0,0 is straight at the speaker. */
+  gazeX?: number;
+  gazeY?: number;
+  /** Mouth moving, as when it asks something. */
+  talking?: boolean;
 }
 
-export function HologramFace({ state, size = 260 }: { state: HologramState; size?: number }) {
+export interface HologramLook {
+  /** Base hue (HSL degrees). */
+  hue: number;
+  accessory: "none" | "glasses" | "headset" | "tie";
+}
+
+const DEFAULT_LOOK: HologramLook = { hue: 250, accessory: "none" };
+
+export function HologramFace({
+  state,
+  size = 260,
+  look = DEFAULT_LOOK,
+}: {
+  state: HologramState;
+  size?: number;
+  look?: HologramLook;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const target = useRef(state);
   // The animation loop reads the latest targets from here.
@@ -87,7 +108,12 @@ export function HologramFace({ state, size = 260 }: { state: HologramState; size
 
     const { surface, eyes } = buildFace();
     // Smoothed values, eased towards the targets every frame.
-    const cur = { attention: 0.6, mood: 0, yaw: 0, pitch: 0 };
+    const cur = { attention: 0.6, mood: 0, yaw: 0, pitch: 0, gx: 0, gy: 0, mouth: 0 };
+    const H = look.hue;
+    // The default violet-to-cyan sweeps a wide range; the others stay
+    // close to their own colour.
+    const span = look.accessory === "none" ? 60 : 22;
+    const eyeHue = look.accessory === "none" ? H - 60 : H;
     let blinkUntil = 0;
     let nextBlink = performance.now() + 2500;
     let frame = 0;
@@ -101,6 +127,10 @@ export function HologramFace({ state, size = 260 }: { state: HologramState; size
       const ease = (a: number, b: number, k: number) => a + (b - a) * k;
       cur.attention = ease(cur.attention, goal.attention, 0.06);
       cur.mood = ease(cur.mood, goal.mood, 0.05);
+      cur.gx = ease(cur.gx, goal.gazeX ?? 0, 0.08);
+      cur.gy = ease(cur.gy, goal.gazeY ?? 0, 0.08);
+      const mouthGoal = goal.talking && !reduceMotion ? 0.5 + 0.5 * Math.sin(t * 15) : 0;
+      cur.mouth = ease(cur.mouth, mouthGoal, 0.35);
       // Turns towards the speaker, plus a slow idle drift.
       const drift = reduceMotion ? 0 : Math.sin(t * 0.6) * 0.06;
       cur.yaw = ease(cur.yaw, goal.lookX * 0.45 + drift, 0.07);
@@ -120,8 +150,8 @@ export function HologramFace({ state, size = 260 }: { state: HologramState; size
 
       // Glow behind the head.
       const glow = ctx.createRadialGradient(cx, cy, R * 0.1, cx, cy, R * 1.5);
-      glow.addColorStop(0, `rgba(99, 102, 241, ${0.22 * att + 0.04})`);
-      glow.addColorStop(1, "rgba(99, 102, 241, 0)");
+      glow.addColorStop(0, `hsla(${H}, 85%, 60%, ${0.22 * att + 0.04})`);
+      glow.addColorStop(1, `hsla(${H}, 85%, 60%, 0)`);
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, size, size);
 
@@ -157,44 +187,93 @@ export function HologramFace({ state, size = 260 }: { state: HologramState; size
         const band = Math.exp(-(((1 - (p.y + 1) / 2.1) - scan) ** 2) / 0.004);
         const flicker = reduceMotion ? 1 : 0.85 + Math.random() * 0.15;
         const a = (0.16 + depth * 0.62 + p.b * 0.45 + band * 0.5) * (0.25 + att * 0.75) * flicker;
-        const hue = 255 - depth * 60 - band * 20; // violet at the edges, cyan in front
+        const hue = H + 5 - depth * span - band * 20;
         ctx.fillStyle = `hsla(${hue}, 95%, ${62 + band * 20}%, ${Math.min(1, a)})`;
         const off = glitchRows.get(p.row) ?? 0;
         const d = 1.3 + depth * 1.1 + p.b;
         ctx.fillRect(sx + off - d / 2, sy - d / 2, d, d);
       }
 
-      // Lips: a soft curve whose corners follow the mood.
-      ctx.strokeStyle = `rgba(165, 180, 252, ${0.35 + att * 0.5})`;
+      // Lips: a soft curve whose corners follow the mood; a second one
+      // opens below it while it talks.
+      ctx.strokeStyle = `hsla(${H}, 90%, 82%, ${0.35 + att * 0.5})`;
       ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      for (let i = 0; i <= 16; i++) {
-        const u = i / 16 - 0.5;
-        const y = -0.45 + cur.mood * 0.05 * (u * u * 4 - 1);
-        const z = 0.6 + 0.05;
-        const { sx, sy } = project(u * 0.3, y + cur.mood * 0.02, z - Math.abs(u) * 0.12);
-        if (i === 0) ctx.moveTo(sx, sy);
-        else ctx.lineTo(sx, sy);
+      for (const open of cur.mouth > 0.04 ? [0, cur.mouth] : [0]) {
+        ctx.beginPath();
+        for (let i = 0; i <= 16; i++) {
+          const u = i / 16 - 0.5;
+          const y = -0.45 + cur.mood * 0.05 * (u * u * 4 - 1) - open * 0.07 * (1 - u * u * 4);
+          const { sx, sy } = project(u * 0.3, y + cur.mood * 0.02, 0.65 - Math.abs(u) * 0.12);
+          if (i === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
       }
-      ctx.stroke();
+
+      // Accessories, drawn as lines of light in the same 3D space.
+      const line = (pts: [number, number, number][], close = false) => {
+        ctx.beginPath();
+        pts.forEach(([x, y, z], i) => {
+          const { sx, sy } = project(x, y, z);
+          if (i === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        });
+        if (close) ctx.closePath();
+        ctx.stroke();
+      };
+      ctx.strokeStyle = `hsla(${H}, 95%, 75%, ${0.4 + att * 0.55})`;
+      ctx.lineWidth = 2;
+      if (look.accessory === "glasses") {
+        for (const side of [-1, 1]) {
+          const x0 = side * 0.27;
+          line(
+            [
+              [x0 - 0.15, 0.22, 0.66], [x0 + 0.15, 0.22, 0.66], [x0 + 0.14, 0.04, 0.66],
+              [x0 - 0.14, 0.04, 0.66],
+            ],
+            true,
+          );
+          line([[side * 0.42, 0.18, 0.6], [side * 0.68, 0.2, 0.15]]);
+        }
+        line([[-0.12, 0.17, 0.7], [0, 0.2, 0.76], [0.12, 0.17, 0.7]]);
+      } else if (look.accessory === "headset") {
+        const arc: [number, number, number][] = [];
+        for (let i = 0; i <= 20; i++) {
+          const a = Math.PI * (i / 20);
+          arc.push([Math.cos(a) * 0.8, 0.05 + Math.sin(a) * 1.05, 0.05]);
+        }
+        line(arc);
+        line([[-0.8, 0.12, 0.05], [-0.8, -0.12, 0.05]]);
+        line([[-0.78, -0.05, 0.12], [-0.6, -0.32, 0.42], [-0.3, -0.46, 0.62]]);
+        const { sx, sy } = project(-0.28, -0.46, 0.63);
+        ctx.beginPath();
+        ctx.arc(sx, sy, R * 0.035, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (look.accessory === "tie") {
+        line([[-0.42, -0.95, 0.15], [0, -1.08, 0.32], [0.42, -0.95, 0.15]]);
+        line([[-0.07, -1.1, 0.33], [0.07, -1.1, 0.33], [0.05, -1.17, 0.33], [-0.05, -1.17, 0.33]], true);
+        line([[-0.05, -1.17, 0.33], [-0.1, -1.36, 0.32], [0, -1.44, 0.32], [0.1, -1.36, 0.32], [0.05, -1.17, 0.33]]);
+      }
 
       // Eyes: bright irises looking straight at the speaker.
       for (const e of eyes) {
         const { sx, sy } = project(e.x, e.y, e.z);
         const r = R * 0.075;
-        ctx.strokeStyle = `rgba(103, 232, 249, ${0.45 + att * 0.55})`;
+        ctx.strokeStyle = `hsla(${eyeHue}, 92%, 70%, ${0.45 + att * 0.55})`;
         ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.ellipse(sx, sy, r * 1.9, blinking ? r * 0.12 : r * 0.9, 0, 0, Math.PI * 2);
         ctx.stroke();
         if (!blinking) {
-          const iris = ctx.createRadialGradient(sx, sy, 0, sx, sy, r * 0.85);
+          const ix = sx + cur.gx * r * 0.9;
+          const iy = sy - cur.gy * r * 0.45;
+          const iris = ctx.createRadialGradient(ix, iy, 0, ix, iy, r * 0.85);
           iris.addColorStop(0, `rgba(255, 255, 255, ${0.6 + att * 0.4})`);
-          iris.addColorStop(0.35, `rgba(103, 232, 249, ${0.55 + att * 0.45})`);
-          iris.addColorStop(1, "rgba(99, 102, 241, 0)");
+          iris.addColorStop(0.35, `hsla(${eyeHue}, 92%, 70%, ${0.55 + att * 0.45})`);
+          iris.addColorStop(1, `hsla(${H}, 85%, 60%, 0)`);
           ctx.fillStyle = iris;
           ctx.beginPath();
-          ctx.arc(sx, sy, r * 0.85, 0, Math.PI * 2);
+          ctx.arc(ix, iy, r * 0.85, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -208,7 +287,7 @@ export function HologramFace({ state, size = 260 }: { state: HologramState; size
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [size]);
+  }, [size, look.hue, look.accessory]);
 
   return <canvas ref={canvasRef} style={{ width: size, height: size }} aria-hidden className="block" />;
 }

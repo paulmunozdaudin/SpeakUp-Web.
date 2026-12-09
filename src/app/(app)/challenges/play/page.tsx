@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/utils/cn";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -7,7 +8,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, ChevronLeft, RefreshCw, Sparkles, Target, Timer, X, Zap } from "lucide-react";
 import type { ChallengeType, SpeechLanguage } from "@/types";
 import { CHALLENGE_TYPES } from "@/types";
-import { getLocale, useDict } from "@/lib/i18n";
+import { DICTIONARIES, getLocale, useDict } from "@/lib/i18n";
 import {
   challengePrompt,
   challengeRequest,
@@ -25,6 +26,8 @@ import { useSessions } from "@/hooks/use-sessions";
 import { Button } from "@/components/ui/button";
 import { LanguageSelector } from "@/components/recording/language-selector";
 import { RecorderPanel } from "@/components/recording/recorder-panel";
+import { CharacterPicker } from "@/components/challenges/character-picker";
+import { CHARACTER_COPY, savedCharacter, saveCharacter, type CharacterId } from "@/lib/hologram-characters";
 import {
   EMPTY_EYE_STATS,
   eyeContactResult,
@@ -109,8 +112,25 @@ export default function ChallengePlayPage() {
   const [recordingNow, setRecordingNow] = useState(false);
   const isEyeContact = type === "eyeContact";
   useEffect(() => {
-    eyeStatsRef.current = { ...EMPTY_EYE_STATS };
+    eyeStatsRef.current = { ...EMPTY_EYE_STATS, questions: [] };
   }, [recorderKey]);
+  // …and who you face: the last one picked on this device.
+  const [character, setCharacter] = useState<CharacterId>("audience");
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCharacter(savedCharacter());
+  }, []);
+  function pickCharacter(id: CharacterId) {
+    setCharacter(id);
+    saveCharacter(id);
+  }
+
+  /** The topic shown and judged: each character brings its own (the
+   *  audience uses the general improvisation topics). */
+  function promptFor(p: ChallengePick): string {
+    const topics = CHARACTER_COPY[language][character].topics;
+    return isEyeContact && topics.length ? topics[p.index % topics.length] : challengePrompt(p, language);
+  }
 
   async function begin() {
     if (!pick || starting) return;
@@ -144,7 +164,19 @@ export default function ChallengePlayPage() {
     setError(null);
     setAnalyzing(true);
     try {
-      const { title, topic } = challengeRequest(pick, language);
+      let { title, topic } = challengeRequest(pick, language);
+      if (isEyeContact) {
+        // Who was being convinced, the topic they brought and the
+        // questions they asked, so the take is judged in that context.
+        const who = CHARACTER_COPY[language][character];
+        const typeCopyLang = DICTIONARIES[language].challenges.types.eyeContact;
+        const prompt = promptFor(pick);
+        title = `${typeCopyLang.name} · ${who.name}: ${prompt}`;
+        const asked = eyeStatsRef.current.questions;
+        topic = `${DICTIONARIES[language].challenges.goal}: ${typeCopyLang.goal} — ${prompt} (${who.name})${
+          asked.length ? ` — ${asked.join(" / ")}` : ""
+        }`;
+      }
       const daily =
         isDaily &&
         isSameChallenge(pick, dailyChallenge()) &&
@@ -163,7 +195,7 @@ export default function ChallengePlayPage() {
         sourceText: challengeText(pick, language) ?? undefined,
         challenge: {
           type: pick.type,
-          prompt: challengePrompt(pick, language),
+          prompt: promptFor(pick),
           daily,
         },
       });
@@ -250,6 +282,8 @@ export default function ChallengePlayPage() {
               </div>
             </div>
 
+            {isEyeContact && <CharacterPicker value={character} onChange={pickCharacter} className="mt-5" />}
+
             <div className="mt-5">
               <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-[0.06em] text-muted">
                 {d.practice.languageLabel}
@@ -315,6 +349,8 @@ export default function ChallengePlayPage() {
               </p>
             </div>
 
+            {isEyeContact && <CharacterPicker value={character} onChange={pickCharacter} />}
+
             <div className="space-y-3">
               <span className="text-sm font-semibold uppercase tracking-wide text-muted">
                 {d.practice.languageLabel}
@@ -368,7 +404,7 @@ export default function ChallengePlayPage() {
 
             {isEyeContact && (
               <div className="mt-4">
-                <HologramStage recording={recordingNow} statsRef={eyeStatsRef} size={200} />
+                <HologramStage recording={recordingNow} statsRef={eyeStatsRef} character={character} size={172} />
               </div>
             )}
 
@@ -383,8 +419,8 @@ export default function ChallengePlayPage() {
                 <p className="text-xs font-semibold uppercase tracking-[0.06em] text-accent">
                   {typeCopy.name}
                 </p>
-                <h1 className="mt-2 text-[25px] font-bold leading-[1.2] tracking-tight">
-                  {challengePrompt(pick, language)}
+                <h1 className={cn("mt-2 font-bold leading-[1.2] tracking-tight", isEyeContact ? "text-[21px]" : "text-[25px]")}>
+                  {promptFor(pick)}
                 </h1>
                 {text && (
                   <p className="mt-4 rounded-3xl bg-surface p-4 text-left text-[17px] leading-relaxed">{text}</p>
@@ -436,7 +472,7 @@ export default function ChallengePlayPage() {
               </button>
             </div>
 
-            {isEyeContact && <HologramStage recording={recordingNow} statsRef={eyeStatsRef} />}
+            {isEyeContact && <HologramStage recording={recordingNow} statsRef={eyeStatsRef} character={character} />}
 
             {pick && (
               <motion.div
@@ -451,7 +487,7 @@ export default function ChallengePlayPage() {
                   {typeCopy.name} · {text ? c.yourText : c.yourTopic}
                 </p>
                 <h1 className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl">
-                  {challengePrompt(pick, language)}
+                  {promptFor(pick)}
                 </h1>
                 {text && (
                   <p className="mt-4 text-[17px] leading-relaxed sm:text-lg">{text}</p>
