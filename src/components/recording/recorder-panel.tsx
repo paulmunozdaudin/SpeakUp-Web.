@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { AlertTriangle, Ear, Mic, Pause, Play, Square, Video } from "lucide-react";
+import { AlertTriangle, Ear, Mic, Pause, Play, RotateCcw, Square, Video } from "lucide-react";
 import { useSpeechRecorder } from "@/hooks/use-speech-recorder";
 import type { PauseEvent, RecorderErrorCode } from "@/hooks/use-speech-recorder";
 import { useVideoRecorder } from "@/hooks/use-video-recorder";
@@ -15,6 +15,7 @@ import { formatDuration } from "@/utils/format";
 import { cn } from "@/utils/cn";
 import { reportClientError } from "@/utils/report-error";
 import { transcribeRecording } from "@/services/transcription.service";
+import type { AudioSegment } from "@/lib/pcm-capture";
 import { ensureAiConsent } from "@/lib/ai-consent";
 import { hapticTap } from "@/lib/native";
 import { fill } from "@/lib/challenges";
@@ -56,6 +57,39 @@ function wordCount(text: string): number {
 /** The server transcript (from the full recorded audio) is the more
  *  accurate one; the live browser transcript is the fallback — and also
  *  wins if the server one came back suspiciously short next to it. */
+interface FailedTake {
+  segments: AudioSegment[];
+  backup: AudioSegment | null;
+  elapsed: number;
+  live: string;
+  pauses?: PauseEvent[];
+  frames?: CapturedFrame[];
+}
+
+/** Turns a take's audio into text: the sample capture first, then the
+ *  browser's own recording of it. `serverFailed` when every request
+ *  failed (rather than coming back with no words). */
+async function transcribeTake(
+  take: FailedTake,
+  language: SpeechLanguage,
+): Promise<{ text: string | null; serverFailed: boolean }> {
+  let text: string | null = null;
+  let attempted = false;
+  let anyAnswer = false;
+  if (take.segments.length) {
+    attempted = true;
+    text = await transcribeRecording(take.segments, language);
+    if (text !== null) anyAnswer = true;
+  }
+  if (!text?.trim() && take.backup && take.segments[0]?.blob !== take.backup.blob) {
+    attempted = true;
+    const fromBackup = await transcribeRecording([take.backup], language);
+    if (fromBackup !== null) anyAnswer = true;
+    if (fromBackup?.trim()) text = fromBackup;
+  }
+  return { text, serverFailed: attempted && !anyAnswer };
+}
+
 function pickTranscript(server: string | null, live: string): string {
   if (!server) return live.trim();
   if (wordCount(server) < wordCount(live) * 0.5) return live.trim();
@@ -116,6 +150,12 @@ export function RecorderPanel({
   const [videoProcessing, setVideoProcessing] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [emptyTake, setEmptyTake] = useState(false);
+  // A take whose audio couldn't be turned into text: kept, so it can be
+  // sent again without recording it again.
+  const failedTakeRef = useRef<FailedTake | null>(null);
+  const [failure, setFailure] = useState<"empty" | "server" | null>(null);
+  const [retrying, setRetrying] = useState(false);
+  const [canRetry, setCanRetry] = useState(false);
   useEffect(() => {
     latestTranscriptRef.current = recorder.transcript;
   }, [recorder.transcript]);
@@ -181,6 +221,9 @@ export function RecorderPanel({
     // Ask before the camera or microphone turn on (native app only).
     if (!ensureAiConsent()) return;
     setEmptyTake(false);
+    setFailure(null);
+    failedTakeRef.current = null;
+    setCanRetry(false);
     if (isVideoMode) {
       // Use the resolved value, not videoRecorder.error read right after —
       // that field comes from this render's closure and is stale until
@@ -202,35 +245,36 @@ export function RecorderPanel({
     const elapsed = recorder.elapsedSeconds;
     let cancelled = false;
     const timer = setTimeout(async () => {
-      const segments = recorder.getAudioSegments();
-      let serverTranscript: string | null = null;
-      const backup = recorder.getBackupSegment();
-      if (segments.length || backup) setTranscribing(true);
-      if (segments.length) {
-        serverTranscript = await transcribeRecording(segments, language);
-        if (cancelled) return;
-      }
-      // Nothing usable from the samples: the browser's own recording of the
-      // same take, if it isn't what was just sent.
-      if (!serverTranscript?.trim() && backup && segments[0]?.blob !== backup.blob) {
-        serverTranscript = await transcribeRecording([backup], language);
-        if (cancelled) return;
-      }
+      const take: FailedTake = {
+        segments: recorder.getAudioSegments(),
+        backup: recorder.getBackupSegment(),
+        elapsed,
+        live: latestTranscriptRef.current,
+        pauses: recorder.pauses ?? undefined,
+        frames: framesRef.current,
+      };
+      if (take.segments.length || take.backup) setTranscribing(true);
+      const result = await transcribeTake(take, language);
+      if (cancelled) return;
       setTranscribing(false);
-      const transcript = pickTranscript(serverTranscript, latestTranscriptRef.current);
-      const audioInfo = segments.length
-        ? `${segments.length}×${segments[0].blob.type} ${segments.reduce((sum, seg) => sum + seg.speechSeconds, 0).toFixed(1)}s speech`
-        : "none";
+      const transcript = pickTranscript(result.text, take.live);
       if (!transcript) {
+        const audioInfo = take.segments.length
+          ? `${take.segments.length}×${take.segments[0].blob.type} ${take.segments.reduce((sum, seg) => sum + seg.speechSeconds, 0).toFixed(1)}s speech`
+          : "none";
         reportClientError(
           "empty-transcript",
-          `live=${recorder.liveActive} audio=${audioInfo} backup=${backup ? `${backup.blob.type} ${backup.blob.size}B` : "none"} ${elapsed}s`,
+          `live=${recorder.liveActive} audio=${audioInfo} backup=${take.backup ? `${take.backup.blob.type} ${take.backup.blob.size}B` : "none"} server=${result.serverFailed ? "failed" : "ok"} ${elapsed}s`,
         );
+        // Keep the audio: the server may just have failed this time.
+        failedTakeRef.current = take.segments.length || take.backup ? take : null;
+        setCanRetry(failedTakeRef.current !== null);
+        setFailure(result.serverFailed ? "server" : "empty");
         setEmptyTake(true);
         recorder.reset();
         return;
       }
-      onFinish(transcript, elapsed, framesRef.current, recorder.pauses ?? undefined);
+      onFinish(transcript, elapsed, take.frames, take.pauses);
     }, STOP_GRACE_MS);
     return () => {
       cancelled = true;
@@ -242,8 +286,41 @@ export function RecorderPanel({
   const errorMessage = recorder.error
     ? errorMessages(d)[recorder.error]
     : emptyTake
-      ? d.practice.transcriptionEmpty
+      ? failure === "server"
+        ? d.practice.transcriptionFailed
+        : d.practice.transcriptionEmpty
       : null;
+
+  /** Sends the kept take again — no new recording. */
+  async function retryTake() {
+    const take = failedTakeRef.current;
+    if (!take || retrying) return;
+    setRetrying(true);
+    const result = await transcribeTake(take, language);
+    setRetrying(false);
+    const transcript = pickTranscript(result.text, take.live);
+    if (!transcript) {
+      setFailure(result.serverFailed ? "server" : "empty");
+      return;
+    }
+    failedTakeRef.current = null;
+    setCanRetry(false);
+    setEmptyTake(false);
+    setFailure(null);
+    onFinish(transcript, take.elapsed, take.frames, take.pauses);
+  }
+
+  const retryButton = emptyTake && !recorder.error && canRetry && (
+    <button
+      type="button"
+      disabled={retrying}
+      onClick={() => void retryTake()}
+      className="mx-auto mt-3 flex h-11 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-accent px-5 text-[15px] font-semibold text-white disabled:opacity-60"
+    >
+      <RotateCcw className={retrying ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
+      {retrying ? d.practice.transcribingAudio : d.practice.retryTake}
+    </button>
+  );
   const cameraErrorMessage = videoRecorder.error
     ? videoErrorMessages(d)[videoRecorder.error]
     : null;
@@ -283,6 +360,7 @@ export function RecorderPanel({
         {errorMessage && (
           <p className="mt-4 rounded-2xl bg-danger/10 px-4 py-2.5 text-sm text-danger">{errorMessage}</p>
         )}
+        {retryButton}
         <div className="fixed inset-x-0 bottom-0 z-30 bg-[linear-gradient(to_top,var(--background)_70%,transparent)] px-4 pb-[calc(env(safe-area-inset-bottom)+14px)] pt-8">
           <div className="mx-auto flex max-w-md items-center gap-3 rounded-[28px] border border-border bg-surface p-3 pl-5 text-left shadow-[0_-8px_30px_-14px_rgba(0,0,0,0.35)]">
             <div className="min-w-0 flex-1">
@@ -463,6 +541,7 @@ export function RecorderPanel({
         {errorMessage && (
           <p className="mt-4 rounded-2xl bg-danger/10 px-4 py-2.5 text-sm text-danger">{errorMessage}</p>
         )}
+        {retryButton}
         {cameraErrorMessage && (
           <p className="mt-4 rounded-2xl bg-danger/10 px-4 py-2.5 text-sm text-danger">{cameraErrorMessage}</p>
         )}
@@ -670,6 +749,7 @@ export function RecorderPanel({
             {errorMessage}
           </p>
         )}
+        {retryButton}
 
         {cameraErrorMessage && (
           <p className="mt-4 max-w-sm rounded-xl bg-danger/10 px-4 py-2.5 text-center text-sm text-danger">
