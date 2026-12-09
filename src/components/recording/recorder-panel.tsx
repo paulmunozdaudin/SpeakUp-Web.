@@ -42,6 +42,8 @@ interface RecorderPanelProps {
   stages?: string[];
   /** App only: a smaller timer, for screens that also show a text to read. */
   compact?: boolean;
+  /** Told whenever recording starts, pauses or stops. */
+  onRecordingChange?: (recording: boolean) => void;
 }
 
 /** Grace period after Stop, so the recognizer's last async result lands
@@ -137,11 +139,16 @@ export function RecorderPanel({
   disabled,
   stages,
   compact,
+  onRecordingChange,
 }: RecorderPanelProps) {
   const d = useDict();
   const native = useNativeApp();
   const recorder = useSpeechRecorder(language);
   const videoRecorder = useVideoRecorder();
+  useEffect(() => {
+    onRecordingChange?.(recorder.status === "recording");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recorder.status]);
   const isVideoMode = analysisMode === "video";
   const transcriptBoxRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLVideoElement>(null);

@@ -1,0 +1,214 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+
+/**
+ * The "Look at me" hologram: a face made of points of light, drawn on a
+ * canvas in pseudo-3D. It breathes, blinks and turns its head towards the
+ * speaker; with their attention it glows, without it it dims and glitches.
+ * Deliberately abstract — a hologram, not a person.
+ */
+
+interface Point {
+  x: number;
+  y: number;
+  z: number;
+  /** Extra brightness for features (eyes, brows, lips). */
+  b: number;
+  row: number;
+}
+
+const gauss = (dx: number, dy: number, sx: number, sy: number) => Math.exp(-((dx * dx) / sx + (dy * dy) / sy));
+
+/** Built once: the head's surface plus its features. */
+function buildFace(): { surface: Point[]; eyes: { x: number; y: number; z: number }[] } {
+  const surface: Point[] = [];
+  const ROWS = 58;
+  for (let r = 0; r < ROWS; r++) {
+    const y = 1.08 - (r / (ROWS - 1)) * 2.08; // top of the head to the chin
+    // Head outline: a rounded skull narrowing to the chin.
+    let w = 0.74 * Math.sqrt(Math.max(0, 1 - (y / 1.1) ** 2));
+    if (y < -0.35) w *= 0.62 + 0.38 * Math.max(0, (y + 1) / 0.65);
+    if (w < 0.04) continue;
+    const cols = Math.max(6, Math.round(w * 62));
+    for (let c = 0; c <= cols; c++) {
+      const theta = (-0.62 + (c / cols) * 1.24) * Math.PI; // ±112°
+      let x = Math.sin(theta) * w;
+      let z = Math.cos(theta) * w * 0.86;
+      let b = 0;
+      if (z > 0) {
+        // Features, pushed out of (or into) the face along its depth.
+        z += 0.21 * gauss(x, y + 0.06, 0.006, 0.05) * (y > -0.3 && y < 0.2 ? 1 : 0.3); // nose
+        z -= 0.07 * gauss(Math.abs(x) - 0.27, y - 0.13, 0.014, 0.007); // eye sockets
+        const brow = gauss(Math.abs(x) - 0.27, y - 0.27, 0.02, 0.0012);
+        z += 0.035 * brow;
+        b += brow * 0.9;
+        const lips = gauss(x, y + 0.44, 0.022, 0.0016);
+        z += 0.05 * lips;
+        b += lips * 0.7;
+        z += 0.03 * gauss(Math.abs(x) - 0.38, y + 0.12, 0.02, 0.02); // cheekbones
+        z += 0.04 * gauss(x, y + 0.82, 0.03, 0.01); // chin
+        x *= 1 - 0.04 * gauss(0, y + 0.6, 1, 0.05);
+      }
+      surface.push({ x, y, z, b, row: r });
+    }
+  }
+  const eyeZ = 0.62;
+  return { surface, eyes: [{ x: -0.27, y: 0.13, z: eyeZ }, { x: 0.27, y: 0.13, z: eyeZ }] };
+}
+
+export interface HologramState {
+  /** 0–1: how much of the speaker's attention it has right now. */
+  attention: number;
+  /** -1 (frowning) to 1 (pleased). */
+  mood: number;
+  /** Where the speaker's face is, -1..1, so the head turns towards it. */
+  lookX: number;
+  lookY: number;
+}
+
+export function HologramFace({ state, size = 260 }: { state: HologramState; size?: number }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const target = useRef(state);
+  // The animation loop reads the latest targets from here.
+  useEffect(() => {
+    target.current = state;
+  }, [state]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = size * dpr;
+    canvas.height = size * dpr;
+    ctx.scale(dpr, dpr);
+
+    const { surface, eyes } = buildFace();
+    // Smoothed values, eased towards the targets every frame.
+    const cur = { attention: 0.6, mood: 0, yaw: 0, pitch: 0 };
+    let blinkUntil = 0;
+    let nextBlink = performance.now() + 2500;
+    let frame = 0;
+    let raf = 0;
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+    const draw = (now: number) => {
+      frame++;
+      const t = now / 1000;
+      const goal = target.current;
+      const ease = (a: number, b: number, k: number) => a + (b - a) * k;
+      cur.attention = ease(cur.attention, goal.attention, 0.06);
+      cur.mood = ease(cur.mood, goal.mood, 0.05);
+      // Turns towards the speaker, plus a slow idle drift.
+      const drift = reduceMotion ? 0 : Math.sin(t * 0.6) * 0.06;
+      cur.yaw = ease(cur.yaw, goal.lookX * 0.45 + drift, 0.07);
+      cur.pitch = ease(cur.pitch, -goal.lookY * 0.25 + (reduceMotion ? 0 : Math.sin(t * 0.45) * 0.03), 0.07);
+      if (now > nextBlink) {
+        blinkUntil = now + 130;
+        nextBlink = now + 2600 + Math.random() * 3200;
+      }
+      const blinking = now < blinkUntil;
+      const att = cur.attention;
+      const breathe = reduceMotion ? 1 : 1 + Math.sin(t * 1.6) * 0.008;
+
+      ctx.clearRect(0, 0, size, size);
+      const cx = size / 2;
+      const cy = size * 0.5;
+      const R = size * 0.36 * breathe;
+
+      // Glow behind the head.
+      const glow = ctx.createRadialGradient(cx, cy, R * 0.1, cx, cy, R * 1.5);
+      glow.addColorStop(0, `rgba(99, 102, 241, ${0.22 * att + 0.04})`);
+      glow.addColorStop(1, "rgba(99, 102, 241, 0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, size, size);
+
+      const cosY = Math.cos(cur.yaw);
+      const sinY = Math.sin(cur.yaw);
+      const cosP = Math.cos(cur.pitch);
+      const sinP = Math.sin(cur.pitch);
+      const project = (x: number, y: number, z: number) => {
+        const x1 = x * cosY + z * sinY;
+        const z1 = -x * sinY + z * cosY;
+        const y1 = y * cosP - z1 * sinP;
+        const z2 = y * sinP + z1 * cosP;
+        const s = 3 / (3 - z2);
+        return { sx: cx + x1 * s * R, sy: cy - y1 * s * R, z: z2 };
+      };
+
+      // Interference when attention is lost: rows slide sideways.
+      const glitch = Math.max(0, 0.55 - att) * 2;
+      const glitchRows = new Map<number, number>();
+      if (glitch > 0 && !reduceMotion) {
+        const n = Math.round(glitch * 6);
+        for (let i = 0; i < n; i++) {
+          if (Math.random() < 0.5) glitchRows.set(Math.floor(Math.random() * 58), (Math.random() - 0.5) * 26 * glitch);
+        }
+      }
+      const scan = ((t * 0.45) % 1.4) - 0.2; // a scan band sweeping down
+
+      ctx.globalCompositeOperation = "lighter";
+      for (const p of surface) {
+        const { sx, sy, z } = project(p.x, p.y, p.z);
+        if (z < -0.15) continue; // the back of the head stays hidden
+        const depth = Math.max(0, Math.min(1, (z + 0.15) / 0.95));
+        const band = Math.exp(-(((1 - (p.y + 1) / 2.1) - scan) ** 2) / 0.004);
+        const flicker = reduceMotion ? 1 : 0.85 + Math.random() * 0.15;
+        const a = (0.16 + depth * 0.62 + p.b * 0.45 + band * 0.5) * (0.25 + att * 0.75) * flicker;
+        const hue = 255 - depth * 60 - band * 20; // violet at the edges, cyan in front
+        ctx.fillStyle = `hsla(${hue}, 95%, ${62 + band * 20}%, ${Math.min(1, a)})`;
+        const off = glitchRows.get(p.row) ?? 0;
+        const d = 1.3 + depth * 1.1 + p.b;
+        ctx.fillRect(sx + off - d / 2, sy - d / 2, d, d);
+      }
+
+      // Lips: a soft curve whose corners follow the mood.
+      ctx.strokeStyle = `rgba(165, 180, 252, ${0.35 + att * 0.5})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let i = 0; i <= 16; i++) {
+        const u = i / 16 - 0.5;
+        const y = -0.45 + cur.mood * 0.05 * (u * u * 4 - 1);
+        const z = 0.6 + 0.05;
+        const { sx, sy } = project(u * 0.3, y + cur.mood * 0.02, z - Math.abs(u) * 0.12);
+        if (i === 0) ctx.moveTo(sx, sy);
+        else ctx.lineTo(sx, sy);
+      }
+      ctx.stroke();
+
+      // Eyes: bright irises looking straight at the speaker.
+      for (const e of eyes) {
+        const { sx, sy } = project(e.x, e.y, e.z);
+        const r = R * 0.075;
+        ctx.strokeStyle = `rgba(103, 232, 249, ${0.45 + att * 0.55})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, r * 1.9, blinking ? r * 0.12 : r * 0.9, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        if (!blinking) {
+          const iris = ctx.createRadialGradient(sx, sy, 0, sx, sy, r * 0.85);
+          iris.addColorStop(0, `rgba(255, 255, 255, ${0.6 + att * 0.4})`);
+          iris.addColorStop(0.35, `rgba(103, 232, 249, ${0.55 + att * 0.45})`);
+          iris.addColorStop(1, "rgba(99, 102, 241, 0)");
+          ctx.fillStyle = iris;
+          ctx.beginPath();
+          ctx.arc(sx, sy, r * 0.85, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.globalCompositeOperation = "source-over";
+
+      // Scanlines over everything.
+      ctx.fillStyle = "rgba(0, 0, 0, 0.18)";
+      for (let y = (frame % 4); y < size; y += 4) ctx.fillRect(0, y, size, 1);
+
+      raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, [size]);
+
+  return <canvas ref={canvasRef} style={{ width: size, height: size }} aria-hidden className="block" />;
+}

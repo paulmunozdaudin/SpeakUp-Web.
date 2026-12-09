@@ -36,6 +36,8 @@ export interface AnalyzeInput {
   /** Long mid-speech silences measured live from the mic — real audio
    *  signal, never derived from the transcript. */
   pauses?: PauseEvent[];
+  /** "Look at me" challenges: eye contact measured on the device. */
+  eyeContact?: { percent: number; lookAways: number };
   /** Challenges only — saved with the analysis; only its type is sent to
    *  the API (to pick the challenge's rubric). */
   challenge?: ChallengeInfo;

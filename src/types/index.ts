@@ -234,6 +234,7 @@ export const CHALLENGE_TYPES = [
   "explain",
   "noFillers",
   "story",
+  "eyeContact",
 ] as const;
 export type ChallengeType = (typeof CHALLENGE_TYPES)[number];
 
@@ -245,6 +246,7 @@ export const CHALLENGE_DIMENSIONS = {
   explain: ["simplicity", "analogy", "correctness", "clarity"],
   noFillers: ["fillers", "blanks", "fluency", "content"],
   story: ["hook", "narrative", "details", "ending", "fluency"],
+  eyeContact: ["eyeContact", "onTopic", "fluency", "confidence"],
 } as const satisfies Record<ChallengeType, readonly string[]>;
 export type ChallengeDimension =
   (typeof CHALLENGE_DIMENSIONS)[ChallengeType][number];
@@ -266,6 +268,10 @@ export interface ChallengeEvaluation {
     fillerPerMinute: number;
     /** Long blanks from the real mic signal; null when not measured. */
     blanks: number | null;
+    /** "eyeContact" only: share of the take spent looking at the camera
+     *  (0–100), measured on the device; absent when not measured. */
+    eyeContact?: number;
+    lookAways?: number;
   };
   /** "reading" only: the source text compared word by word with what was
    *  actually read. */

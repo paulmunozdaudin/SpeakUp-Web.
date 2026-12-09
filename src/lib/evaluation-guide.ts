@@ -21,7 +21,7 @@ export interface EvaluationGuide {
   judgedIntro: string;
   judged: { name: string; text: string }[];
   challengesTitle: string;
-  challenges: { type: "improvise" | "reading" | "explain" | "noFillers" | "story"; text: string }[];
+  challenges: { type: "improvise" | "reading" | "explain" | "noFillers" | "story" | "eyeContact"; text: string }[];
   lowTitle: string;
   lowIntro: string;
   weakest: { name: string; text: string };
@@ -71,6 +71,7 @@ const es: EvaluationGuide = {
     { type: "explain", text: "Palabras sencillas, una comparación o ejemplo del día a día, que lo que expliques sea correcto y un orden lógico. ¿Lo entendería alguien de 12 años?" },
     { type: "noFillers", text: "Lo principal es el número de muletillas (la mitad de la nota). También cuentan los silencios largos, la fluidez y que digas algo con sentido." },
     { type: "story", text: "Un buen gancho al empezar, una historia que avanza (situación, problema, desenlace), detalles concretos, un buen final y fluidez." },
+    { type: "eyeContact", text: "La cámara mide en tu móvil qué parte del minuto le miras a los ojos al holograma (el 40% de la nota). También cuentan que convenzas sobre el tema, la fluidez y la seguridad. Con menos de un 30% de contacto visual, la nota no pasa de 45." },
   ],
   lowTitle: "¿Por qué me ha salido una nota baja?",
   lowIntro: "Hay dos reglas que hacen que la nota sea realista:",
@@ -140,6 +141,7 @@ const en: EvaluationGuide = {
     { type: "explain", text: "Plain words, an everyday comparison or example, a correct explanation and a logical order. Would a 12-year-old get it?" },
     { type: "noFillers", text: "The filler count matters most (half the score). Long silences, fluency and saying something meaningful count too." },
     { type: "story", text: "A strong hook, a story that moves (situation, problem, resolution), concrete details, a good ending and fluency." },
+    { type: "eyeContact", text: "The camera measures, on your phone, how much of the minute you look the hologram in the eyes (40% of the score). Making your case on the topic, fluency and confidence count too. Under 30% eye contact, the score can't go above 45." },
   ],
   lowTitle: "Why did I get a low score?",
   lowIntro: "Two rules keep the score realistic:",
@@ -209,6 +211,7 @@ const fr: EvaluationGuide = {
     { type: "explain", text: "Des mots simples, une comparaison ou un exemple du quotidien, une explication juste et un ordre logique. Un enfant de 12 ans comprendrait ?" },
     { type: "noFillers", text: "Le nombre de tics compte le plus (la moitié de la note). Les longs silences, la fluidité et dire quelque chose de sensé comptent aussi." },
     { type: "story", text: "Une bonne accroche, une histoire qui avance (situation, problème, dénouement), des détails concrets, une bonne fin et de la fluidité." },
+    { type: "eyeContact", text: "La caméra mesure, sur ton téléphone, quelle part de la minute tu regardes l'hologramme dans les yeux (40 % de la note). Convaincre sur le sujet, la fluidité et l'assurance comptent aussi. Sous 30 % de contact visuel, la note ne dépasse pas 45." },
   ],
   lowTitle: "Pourquoi ma note est basse ?",
   lowIntro: "Deux règles rendent la note réaliste :",

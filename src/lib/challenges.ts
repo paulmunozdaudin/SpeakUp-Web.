@@ -43,6 +43,7 @@ function pool(type: ChallengeType, language: SpeechLanguage): string[] {
       return content.story;
     case "improvise":
     case "noFillers":
+    case "eyeContact":
       return content.improvise;
   }
 }
@@ -57,9 +58,13 @@ function localDayNumber(date: Date): number {
 
 /** Same challenge for everyone on a given day — rotates through the types
  *  so each weekday feels different. */
+/** Challenges that rotate as the challenge of the day — not "Look at me",
+ *  which needs the camera. */
+const DAILY_TYPES = CHALLENGE_TYPES.filter((type) => type !== "eyeContact");
+
 export function dailyChallenge(date = new Date()): ChallengePick {
   const day = localDayNumber(date);
-  const type = CHALLENGE_TYPES[day % CHALLENGE_TYPES.length];
+  const type = DAILY_TYPES[day % DAILY_TYPES.length];
   const size = pool(type, "en").length;
   return { type, index: (day * 7 + 3) % size };
 }

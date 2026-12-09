@@ -52,6 +52,8 @@ interface EvaluateInput {
   sourceText?: string;
   /** Long blanks measured from the mic; undefined when not measured. */
   blanks?: number;
+  /** "eyeContact" only: measured on the device from the front camera. */
+  eyeContact?: { percent: number; lookAways: number };
   /** The generic analysis (running concurrently), only awaited as a
    *  fallback if the LLM call fails. */
   generic: Promise<AnalysisResult>;
@@ -72,6 +74,8 @@ const RUBRIC: Record<ChallengeType, string> = {
     "EXPLAIN IT SIMPLY: explaining a complex concept so a 12-year-old understands. Judge simplicity (plain words, no unexplained jargon, short sentences), analogy (uses a comparison or a concrete everyday example), correctness (the explanation is factually right — point out any error), clarity (logical order; would a 12-year-old get it?).",
   noFillers:
     "ZERO FILLERS: talking for 1 minute about a topic without filler words. The main goal is the filler count. Judge fillers (MEASURED, given below), blanks (MEASURED long silences), fluency (keeps talking smoothly, no restarts), content (says something coherent about the topic rather than empty talk).",
+  eyeContact:
+    "LOOK AT ME: a 1-minute talk to convince a hologram on a surprise topic while holding eye contact with it (the phone's camera). Eye contact is MEASURED by the camera and given below: never guess it, only explain the measured number. Judge onTopic (makes a case on the topic and stays on it), fluency (flow, restarts, hesitations, fillers), confidence (assertive, persuasive phrasing vs hedging). Write the eyeContact feedback from the measured share and look-aways only.",
   story:
     "TELL A STORY: a short personal anecdote. Judge hook (does the first sentence grab attention?), narrative (clear sequence: situation, problem or tension, resolution), details (vivid, concrete details, dialogue, sensations), ending (a satisfying ending, punchline or lesson), fluency (flow, restarts, fillers).",
 };
@@ -81,16 +85,20 @@ const RUBRIC: Record<ChallengeType, string> = {
 const MEASURED: Partial<Record<ChallengeType, ChallengeDimension[]>> = {
   reading: ["accuracy", "pace", "pauses"],
   noFillers: ["fillers", "blanks"],
+  eyeContact: ["eyeContact"],
 };
 
 /** Overall score weights; dimensions not listed share the rest equally. */
 const WEIGHTS: Partial<Record<ChallengeType, Partial<Record<ChallengeDimension, number>>>> = {
   reading: { accuracy: 0.35, fluency: 0.25, pace: 0.2, pauses: 0.2 },
   noFillers: { fillers: 0.5, blanks: 0.2, fluency: 0.15, content: 0.15 },
+  eyeContact: { eyeContact: 0.4, onTopic: 0.2, fluency: 0.2, confidence: 0.2 },
 };
 
 /** Generic metric used as the fallback score/feedback per dimension. */
 const FALLBACK_METRIC: Record<ChallengeDimension, MetricKey> = {
+  // Never actually used: eye contact is only ever the measured value.
+  eyeContact: "confidence",
   onTopic: "clarity",
   structure: "structure",
   fluency: "fluency",
@@ -183,6 +191,19 @@ function blanksScore(blanks: number): number {
   return clamp(100 - blanks * 18);
 }
 
+/** Share of the take looking at the camera → score: 20 % or less is 0,
+ *  90 % or more is 100. */
+function eyeContactScore(percent: number): number {
+  return clamp(((percent - 20) / 70) * 100);
+}
+
+/** Dimensions judged for this take: "eyeContact" only when it was
+ *  actually measured (no camera, no eye-contact score — never a guess). */
+function activeKeys(type: ChallengeType, eyeContact?: { percent: number }): readonly ChallengeDimension[] {
+  const all = CHALLENGE_DIMENSIONS[type] as readonly ChallengeDimension[];
+  return eyeContact ? all : all.filter((key) => key !== "eyeContact");
+}
+
 function fillersScore(perMinute: number): number {
   return clamp(100 - perMinute * 15);
 }
@@ -194,6 +215,7 @@ const MEASURED_FEEDBACK: Record<
     pace: (wpm: number) => string;
     blanks: (n: number | undefined) => string;
     fillers: (n: number, perMin: number, top: string) => string;
+    eyeContact: (pct: number, lookAways: number) => string;
   }
 > = {
   es: {
@@ -213,6 +235,8 @@ const MEASURED_FEEDBACK: Record<
       n === 0
         ? "Cero muletillas. Reto cumplido."
         : `${n} muletilla(s) (${perMin}/min)${top ? `, sobre todo ${top}` : ""}. Cámbialas por un silencio breve.`,
+    eyeContact: (pct, n) =>
+      `Has mantenido la mirada el ${pct}% del tiempo${n > 0 ? ` y la has apartado ${n} ${n === 1 ? "vez" : "veces"}` : " sin apartarla ni una vez"}. ${pct >= 80 ? "Así se conecta con el público." : "Vuelve a la cámara en cuanto termines cada idea."}`,
   },
   en: {
     accuracy: (pct, missed) =>
@@ -231,6 +255,8 @@ const MEASURED_FEEDBACK: Record<
       n === 0
         ? "Zero filler words. Challenge completed."
         : `${n} filler word(s) (${perMin}/min)${top ? `, mostly ${top}` : ""}. Replace them with a short pause.`,
+    eyeContact: (pct, n) =>
+      `You held eye contact ${pct}% of the time${n > 0 ? ` and looked away ${n} time${n === 1 ? "" : "s"}` : " without looking away once"}. ${pct >= 80 ? "That's how you connect with an audience." : "Come back to the camera as soon as you finish each idea."}`,
   },
   fr: {
     accuracy: (pct, missed) =>
@@ -249,6 +275,8 @@ const MEASURED_FEEDBACK: Record<
       n === 0
         ? "Zéro tic de langage. Défi réussi."
         : `${n} tic(s) de langage (${perMin}/min)${top ? `, surtout ${top}` : ""}. Remplace-les par un court silence.`,
+    eyeContact: (pct, n) =>
+      `Tu as gardé le contact visuel ${pct} % du temps${n > 0 ? ` et détourné les yeux ${n} fois` : " sans jamais détourner les yeux"}. ${pct >= 80 ? "C'est comme ça qu'on capte un public." : "Reviens à la caméra dès que tu finis une idée."}`,
   },
 };
 
@@ -259,6 +287,7 @@ const FALLBACK_TIP: Record<SpeechLanguage, Record<ChallengeType, string>> = {
     explain: "Empieza por una comparación con algo cotidiano y luego da el detalle.",
     noFillers: "Cuando notes que viene un «eh», cierra la boca un segundo: el silencio suena mucho mejor.",
     story: "Empieza por el momento más tenso de la historia, no por el principio.",
+    eyeContact: "Mira a la cámara al empezar y al terminar cada frase: es cuando más se nota.",
   },
   en: {
     improvise: "Before speaking, pick your main idea and one example in 3 seconds.",
@@ -266,6 +295,7 @@ const FALLBACK_TIP: Record<SpeechLanguage, Record<ChallengeType, string>> = {
     explain: "Start with an everyday comparison, then add the detail.",
     noFillers: "When you feel an \"um\" coming, close your mouth for a second: silence sounds far better.",
     story: "Open with the most tense moment of the story, not with the beginning.",
+    eyeContact: "Look at the camera as you start and finish each sentence: that's when it shows most.",
   },
   fr: {
     improvise: "Avant de parler, choisis en 3 secondes ton idée principale et ton exemple.",
@@ -273,6 +303,7 @@ const FALLBACK_TIP: Record<SpeechLanguage, Record<ChallengeType, string>> = {
     explain: "Commence par une comparaison avec quelque chose du quotidien, puis donne le détail.",
     noFillers: "Quand tu sens un « euh » arriver, ferme la bouche une seconde : le silence sonne bien mieux.",
     story: "Commence par le moment le plus tendu de l'histoire, pas par le début.",
+    eyeContact: "Regarde la caméra au début et à la fin de chaque phrase : c'est là que ça se voit le plus.",
   },
 };
 
@@ -309,7 +340,7 @@ async function judgeWithOpenAI(
   input: EvaluateInput,
   measuredFacts: string,
 ): Promise<LlmShape | null> {
-  const keys = CHALLENGE_DIMENSIONS[input.type];
+  const keys = activeKeys(input.type, input.eyeContact);
   const system = `You are a demanding, honest speaking coach scoring a short communication challenge — the kind of coach whose scores people trust because they are not inflated. ${RUBRIC[input.type]}
 ${SCORE_SCALE}
 Score each dimension on its own evidence, and quote or paraphrase what the speaker actually said to justify it. The feedback can be encouraging; the scores must be accurate. Write every text field in ${LANGUAGE_NAME[input.language]}, addressing the speaker directly. Respond ONLY with valid JSON.`;
@@ -377,7 +408,7 @@ export async function evaluateChallenge(
   input: EvaluateInput,
 ): Promise<{ evaluation: ChallengeEvaluation; summary: string }> {
   const { type, language } = input;
-  const keys = CHALLENGE_DIMENSIONS[type] as readonly ChallengeDimension[];
+  const keys = activeKeys(type, input.eyeContact);
   const fb = MEASURED_FEEDBACK[language];
   const minutes = Math.max(input.durationSeconds / 60, 1 / 60);
 
@@ -413,11 +444,20 @@ export async function evaluateChallenge(
     score: fillersScore(fillerPerMinute),
     feedback: fb.fillers(fillerTotal, fillerPerMinute, topFillers),
   };
+  if (input.eyeContact) {
+    measured.eyeContact = {
+      score: eyeContactScore(input.eyeContact.percent),
+      feedback: fb.eyeContact(input.eyeContact.percent, input.eyeContact.lookAways),
+    };
+  }
 
   const facts = [
     `- words per minute: ${stats.wordsPerMinute}`,
     `- filler words: ${fillerTotal} (${fillerPerMinute}/min)${topFillers ? `, top: ${topFillers}` : ""}`,
     `- long blanks (>2 s): ${input.blanks ?? "not measured"}`,
+    input.eyeContact
+      ? `- eye contact (camera): ${input.eyeContact.percent}% of the take; looked away ${input.eyeContact.lookAways} time(s)`
+      : "",
     reading
       ? `- reading accuracy: ${reading.accuracy}% of the text's words were read; missed: ${reading.missed.slice(0, 15).join(", ") || "none"}`
       : "",
@@ -461,6 +501,9 @@ export async function evaluateChallenge(
   });
   if (llm?.offTopic === true) cap = Math.min(cap, OFF_TOPIC_CAP);
   if (reading) cap = Math.min(cap, reading.accuracy + 15);
+  // "Look at me" is about the eyes: barely looking can't score well.
+  if (input.eyeContact && input.eyeContact.percent < 30) cap = Math.min(cap, 45);
+  else if (input.eyeContact && input.eyeContact.percent < 50) cap = Math.min(cap, 65);
   const score = clamp(
     Math.min(
       cap,
@@ -480,6 +523,7 @@ export async function evaluateChallenge(
       fillerTotal,
       fillerPerMinute,
       blanks: input.blanks ?? null,
+      ...(input.eyeContact ? { eyeContact: input.eyeContact.percent, lookAways: input.eyeContact.lookAways } : {}),
     },
     ...(reading ? { reading: { accuracy: reading.accuracy, words: reading.words } } : {}),
   };

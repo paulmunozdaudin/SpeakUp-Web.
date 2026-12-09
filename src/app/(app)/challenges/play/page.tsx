@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -25,6 +25,12 @@ import { useSessions } from "@/hooks/use-sessions";
 import { Button } from "@/components/ui/button";
 import { LanguageSelector } from "@/components/recording/language-selector";
 import { RecorderPanel } from "@/components/recording/recorder-panel";
+import {
+  EMPTY_EYE_STATS,
+  eyeContactResult,
+  HologramStage,
+  type EyeContactStats,
+} from "@/components/challenges/hologram-stage";
 import { AnalyzingOverlay } from "@/components/recording/analyzing-overlay";
 import { analyzeAndSave } from "@/services/analysis.service";
 import { checkFreeQuota, QuotaExceededError } from "@/services/sessions.service";
@@ -98,6 +104,14 @@ export default function ChallengePlayPage() {
     }
   }
 
+  // "Look at me": eye contact counted while the take is being recorded.
+  const eyeStatsRef = useRef<EyeContactStats>({ ...EMPTY_EYE_STATS });
+  const [recordingNow, setRecordingNow] = useState(false);
+  const isEyeContact = type === "eyeContact";
+  useEffect(() => {
+    eyeStatsRef.current = { ...EMPTY_EYE_STATS };
+  }, [recorderKey]);
+
   async function begin() {
     if (!pick || starting) return;
     setStarting(true);
@@ -145,6 +159,7 @@ export default function ChallengePlayPage() {
         targetDurationMinutes: 1,
         analysisMode: "voice",
         pauses,
+        eyeContact: isEyeContact ? eyeContactResult(eyeStatsRef.current) : undefined,
         sourceText: challengeText(pick, language) ?? undefined,
         challenge: {
           type: pick.type,
@@ -351,13 +366,19 @@ export default function ChallengePlayPage() {
               </button>
             </div>
 
+            {isEyeContact && (
+              <div className="mt-4">
+                <HologramStage recording={recordingNow} statsRef={eyeStatsRef} size={200} />
+              </div>
+            )}
+
             {pick && (
               <motion.div
                 key={`${pick.type}-${pick.index}-${language}`}
                 initial={{ opacity: 0, scale: 0.97 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.3, ease: "easeOut" }}
-                className={text ? "mt-5" : "mb-8 mt-7"}
+                className={text || isEyeContact ? "mb-28 mt-5" : "mb-8 mt-7"}
               >
                 <p className="text-xs font-semibold uppercase tracking-[0.06em] text-accent">
                   {typeCopy.name}
@@ -379,7 +400,8 @@ export default function ChallengePlayPage() {
               onFinish={handleFinish}
               disabled={analyzing}
               stages={stages}
-              compact={!!text}
+              compact={!!text || isEyeContact}
+              onRecordingChange={setRecordingNow}
             />
 
             {error && (
@@ -414,6 +436,8 @@ export default function ChallengePlayPage() {
               </button>
             </div>
 
+            {isEyeContact && <HologramStage recording={recordingNow} statsRef={eyeStatsRef} />}
+
             {pick && (
               <motion.div
                 key={`${pick.type}-${pick.index}-${language}`}
@@ -443,6 +467,7 @@ export default function ChallengePlayPage() {
               analysisMode="voice"
               onFinish={handleFinish}
               disabled={analyzing}
+              onRecordingChange={setRecordingNow}
             />
 
             {error && (

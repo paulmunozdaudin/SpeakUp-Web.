@@ -772,6 +772,7 @@ export const en = {
       narrative: "Narrative",
       details: "Details",
       ending: "Ending",
+      eyeContact: "Eye contact",
     },
     result: {
       tabResult: "Your challenge",
@@ -812,6 +813,11 @@ export const en = {
         name: "Tell a story",
         description: "Tell a short anecdote that hooks from the first sentence.",
         goal: "Hook, tension, ending: make the listener want to know what happens.",
+      },
+      eyeContact: {
+        name: "Look at me",
+        description: "A hologram watches you. Convince it for 1 minute without looking away.",
+        goal: "Hold eye contact while you argue: one clear idea, a reason and a closing line.",
       },
     },
   },
@@ -1867,6 +1873,7 @@ export const es: Dictionary = {
       narrative: "Narrativa",
       details: "Detalles",
       ending: "Final",
+      eyeContact: "Contacto visual",
     },
     result: {
       tabResult: "Tu reto",
@@ -1907,6 +1914,11 @@ export const es: Dictionary = {
         name: "Cuenta una historia",
         description: "Cuenta una anécdota corta que enganche desde la primera frase.",
         goal: "Gancho, tensión y desenlace: que quien escuche quiera saber qué pasa.",
+      },
+      eyeContact: {
+        name: "Mírame",
+        description: "Un holograma te mira. Convéncelo durante 1 minuto sin apartar la mirada.",
+        goal: "Mantén la mirada mientras argumentas: una idea clara, un porqué y un cierre.",
       },
     },
   },
@@ -2955,6 +2967,7 @@ export const fr: Dictionary = {
       narrative: "Narration",
       details: "Détails",
       ending: "Chute",
+      eyeContact: "Contact visuel",
     },
     result: {
       tabResult: "Ton défi",
@@ -2995,6 +3008,11 @@ export const fr: Dictionary = {
         name: "Raconte une histoire",
         description: "Raconte une courte anecdote qui accroche dès la première phrase.",
         goal: "Accroche, tension, chute : donner envie de savoir ce qui se passe.",
+      },
+      eyeContact: {
+        name: "Regarde-moi",
+        description: "Un hologramme te regarde. Convaincs-le pendant 1 minute sans détourner les yeux.",
+        goal: "Garde le contact visuel pendant que tu argumentes : une idée claire, une raison et une conclusion.",
       },
     },
   },

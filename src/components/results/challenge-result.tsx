@@ -30,6 +30,7 @@ import { useDict } from "@/lib/i18n";
 import { cn } from "@/utils/cn";
 
 const DIMENSION_ICONS: Record<ChallengeDimension, LucideIcon> = {
+  eyeContact: Eye,
   onTopic: Target,
   structure: ListOrdered,
   fluency: Waves,

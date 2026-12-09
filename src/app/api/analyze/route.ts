@@ -36,6 +36,8 @@ interface AnalyzeBody {
   /** Long mid-speech silences, timestamped client-side from the real mic
    *  signal (see use-speech-recorder's audio monitor) — not AI-derived. */
   pauses?: PauseEventInput[];
+  /** "eyeContact" challenge only: measured on the device. */
+  eyeContact?: { percent: number; lookAways: number };
   /** mode "challenge" only: which challenge, so it's judged on its own
    *  rubric instead of as a presentation. */
   challengeType?: ChallengeType;
@@ -93,6 +95,13 @@ function isValidBody(body: unknown): body is AnalyzeBody {
       CHALLENGE_TYPES.includes(b.challengeType as ChallengeType)) &&
     (b.sourceText === undefined ||
       (typeof b.sourceText === "string" && b.sourceText.length <= MAX_SOURCE_TEXT_CHARS)) &&
+    (b.eyeContact === undefined ||
+      (typeof b.eyeContact === "object" &&
+        b.eyeContact !== null &&
+        typeof (b.eyeContact as Record<string, unknown>).percent === "number" &&
+        typeof (b.eyeContact as Record<string, unknown>).lookAways === "number" &&
+        (b.eyeContact as { percent: number }).percent >= 0 &&
+        (b.eyeContact as { percent: number }).percent <= 100)) &&
     (b.pauses === undefined ||
       (Array.isArray(b.pauses) &&
         b.pauses.length <= MAX_PAUSE_EVENTS &&
@@ -146,6 +155,10 @@ export async function POST(request: Request) {
             prompt: body.title,
             sourceText: body.sourceText,
             blanks: body.pauses?.length,
+            eyeContact:
+              body.challengeType === "eyeContact" && body.eyeContact
+                ? { percent: Math.round(body.eyeContact.percent), lookAways: Math.max(0, Math.round(body.eyeContact.lookAways)) }
+                : undefined,
             generic: genericAnalysis,
           })
         : null;
