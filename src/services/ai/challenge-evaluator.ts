@@ -75,7 +75,7 @@ const RUBRIC: Record<ChallengeType, string> = {
   noFillers:
     "ZERO FILLERS: talking for 1 minute about a topic without filler words. The main goal is the filler count. Judge fillers (MEASURED, given below), blanks (MEASURED long silences), fluency (keeps talking smoothly, no restarts), content (says something coherent about the topic rather than empty talk).",
   eyeContact:
-    "LOOK AT ME: a 1-minute talk to convince a hologram on a surprise topic while holding eye contact with it (the phone's camera). Eye contact is MEASURED by the camera and given below: never guess it, only explain the measured number. Judge onTopic (makes a case on the topic and stays on it), fluency (flow, restarts, hesitations, fillers), confidence (assertive, persuasive phrasing vs hedging). Write the eyeContact feedback from the measured share and look-aways only. The topic may name who was being convinced (an audience, an examiner, an investor, a recruiter) and the questions the recruiter asked mid-take: judge onTopic by whether the speaker made the case to that person and answered those questions.",
+    "LOOK AT ME: a 1-minute talk to convince a hologram on a surprise topic while holding eye contact with it (looking the character in the eyes on screen; the phone's front camera measures where they look). Eye contact is MEASURED and given below: never guess it, only explain the measured number. Never tell the speaker to look at \"the camera\": say to look the character in the eyes. Judge onTopic (makes a case on the topic and stays on it), fluency (flow, restarts, hesitations, fillers), confidence (assertive, persuasive phrasing vs hedging). Write the eyeContact feedback from the measured share and look-aways only. The topic may name who was being convinced (an audience, an examiner, an investor, a recruiter) and the questions the recruiter asked mid-take: judge onTopic by whether the speaker made the case to that person and answered those questions.",
   story:
     "TELL A STORY: a short personal anecdote. Judge hook (does the first sentence grab attention?), narrative (clear sequence: situation, problem or tension, resolution), details (vivid, concrete details, dialogue, sensations), ending (a satisfying ending, punchline or lesson), fluency (flow, restarts, fillers).",
 };
@@ -236,7 +236,7 @@ const MEASURED_FEEDBACK: Record<
         ? "Cero muletillas. Reto cumplido."
         : `${n} muletilla(s) (${perMin}/min)${top ? `, sobre todo ${top}` : ""}. Cámbialas por un silencio breve.`,
     eyeContact: (pct, n) =>
-      `Has mantenido la mirada el ${pct}% del tiempo${n > 0 ? ` y la has apartado ${n} ${n === 1 ? "vez" : "veces"}` : " sin apartarla ni una vez"}. ${pct >= 80 ? "Así se conecta con el público." : "Vuelve a la cámara en cuanto termines cada idea."}`,
+      `Has mantenido la mirada el ${pct}% del tiempo${n > 0 ? ` y la has apartado ${n} ${n === 1 ? "vez" : "veces"}` : " sin apartarla ni una vez"}. ${pct >= 80 ? "Así se conecta con el público." : "Vuelve a mirarle a los ojos en cuanto termines cada idea."}`,
   },
   en: {
     accuracy: (pct, missed) =>
@@ -256,7 +256,7 @@ const MEASURED_FEEDBACK: Record<
         ? "Zero filler words. Challenge completed."
         : `${n} filler word(s) (${perMin}/min)${top ? `, mostly ${top}` : ""}. Replace them with a short pause.`,
     eyeContact: (pct, n) =>
-      `You held eye contact ${pct}% of the time${n > 0 ? ` and looked away ${n} time${n === 1 ? "" : "s"}` : " without looking away once"}. ${pct >= 80 ? "That's how you connect with an audience." : "Come back to the camera as soon as you finish each idea."}`,
+      `You held eye contact ${pct}% of the time${n > 0 ? ` and looked away ${n} time${n === 1 ? "" : "s"}` : " without looking away once"}. ${pct >= 80 ? "That's how you connect with an audience." : "Look them back in the eyes as soon as you finish each idea."}`,
   },
   fr: {
     accuracy: (pct, missed) =>
@@ -276,7 +276,7 @@ const MEASURED_FEEDBACK: Record<
         ? "Zéro tic de langage. Défi réussi."
         : `${n} tic(s) de langage (${perMin}/min)${top ? `, surtout ${top}` : ""}. Remplace-les par un court silence.`,
     eyeContact: (pct, n) =>
-      `Tu as gardé le contact visuel ${pct} % du temps${n > 0 ? ` et détourné les yeux ${n} fois` : " sans jamais détourner les yeux"}. ${pct >= 80 ? "C'est comme ça qu'on capte un public." : "Reviens à la caméra dès que tu finis une idée."}`,
+      `Tu as gardé le contact visuel ${pct} % du temps${n > 0 ? ` et détourné les yeux ${n} fois` : " sans jamais détourner les yeux"}. ${pct >= 80 ? "C'est comme ça qu'on capte un public." : "Regarde-le de nouveau dans les yeux dès que tu finis une idée."}`,
   },
 };
 
@@ -287,7 +287,7 @@ const FALLBACK_TIP: Record<SpeechLanguage, Record<ChallengeType, string>> = {
     explain: "Empieza por una comparación con algo cotidiano y luego da el detalle.",
     noFillers: "Cuando notes que viene un «eh», cierra la boca un segundo: el silencio suena mucho mejor.",
     story: "Empieza por el momento más tenso de la historia, no por el principio.",
-    eyeContact: "Mira a la cámara al empezar y al terminar cada frase: es cuando más se nota.",
+    eyeContact: "Mírale a los ojos al empezar y al terminar cada frase: es cuando más se nota.",
   },
   en: {
     improvise: "Before speaking, pick your main idea and one example in 3 seconds.",
@@ -295,7 +295,7 @@ const FALLBACK_TIP: Record<SpeechLanguage, Record<ChallengeType, string>> = {
     explain: "Start with an everyday comparison, then add the detail.",
     noFillers: "When you feel an \"um\" coming, close your mouth for a second: silence sounds far better.",
     story: "Open with the most tense moment of the story, not with the beginning.",
-    eyeContact: "Look at the camera as you start and finish each sentence: that's when it shows most.",
+    eyeContact: "Look them in the eyes as you start and finish each sentence: that's when it shows most.",
   },
   fr: {
     improvise: "Avant de parler, choisis en 3 secondes ton idée principale et ton exemple.",
@@ -303,7 +303,7 @@ const FALLBACK_TIP: Record<SpeechLanguage, Record<ChallengeType, string>> = {
     explain: "Commence par une comparaison avec quelque chose du quotidien, puis donne le détail.",
     noFillers: "Quand tu sens un « euh » arriver, ferme la bouche une seconde : le silence sonne bien mieux.",
     story: "Commence par le moment le plus tendu de l'histoire, pas par le début.",
-    eyeContact: "Regarde la caméra au début et à la fin de chaque phrase : c'est là que ça se voit le plus.",
+    eyeContact: "Regarde-le dans les yeux au début et à la fin de chaque phrase : c'est là que ça se voit le plus.",
   },
 };
 
