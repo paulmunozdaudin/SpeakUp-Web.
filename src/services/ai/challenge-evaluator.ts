@@ -343,7 +343,11 @@ async function judgeWithOpenAI(
   const keys = activeKeys(input.type, input.eyeContact);
   const system = `You are a demanding, honest speaking coach scoring a short communication challenge — the kind of coach whose scores people trust because they are not inflated. ${RUBRIC[input.type]}
 ${SCORE_SCALE}
-Score each dimension on its own evidence, and quote or paraphrase what the speaker actually said to justify it. The feedback can be encouraging; the scores must be accurate. Write every text field in ${LANGUAGE_NAME[input.language]}, addressing the speaker directly. Respond ONLY with valid JSON.`;
+Score each dimension on its own evidence, and quote or paraphrase what the speaker actually said to justify it. The feedback can be encouraging; the scores must be accurate. Write every text field in ${LANGUAGE_NAME[input.language]}, addressing the speaker directly.${
+    input.type === "eyeContact"
+      ? " In EVERY text field (feedback, summary, strengths, improvements, nextTip) never mention a camera: the speaker talks to a character on screen, so advise looking the character in the eyes."
+      : ""
+  } Respond ONLY with valid JSON.`;
   const user = `CHALLENGE TOPIC / TEXT TITLE: ${input.prompt}
 ${input.sourceText ? `TEXT TO READ ALOUD:\n"""\n${input.sourceText}\n"""\n` : ""}DURATION: ${Math.round(input.durationSeconds)} s
 MEASURED FACTS (ground truth, do not contradict):
