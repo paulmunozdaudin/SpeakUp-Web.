@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen, Briefcase, ChevronRight, Presentation, Zap } from "lucide-react";
+import { Briefcase, ChevronRight, Presentation } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useDict } from "@/lib/i18n";
 import { cn } from "@/utils/cn";
@@ -57,8 +57,10 @@ export function ListRow({
 }
 
 /**
- * Every way of practising, as a list that says what each one is. The one
- * that fits the user's goal goes first, marked "For you".
+ * The longer ways of practising (something specific to get ready for), as
+ * a list that says what each one is. The 1-minute challenges live in their
+ * own tab, so they are not repeated here. The one that fits the user's
+ * goal goes first, marked "For you".
  */
 export function PracticeList({
   recommended,
@@ -74,8 +76,6 @@ export function PracticeList({
   const rows: { id: PracticeKind; href: string; icon: LucideIcon; title: string; hint: string }[] = [
     { id: "presentation", href: "/practice?section=presentation", icon: Presentation, title: h.rowPresentation, hint: h.rowPresentationHint },
     { id: "interview", href: "/interview", icon: Briefcase, title: h.rowInterview, hint: h.rowInterviewHint },
-    { id: "challenges", href: "/challenges", icon: Zap, title: h.rowChallenges, hint: h.rowChallengesHint },
-    { id: "reading", href: "/challenges/play?type=reading", icon: BookOpen, title: h.rowReading, hint: h.rowReadingHint },
   ];
   rows.sort((x, y) => Number(y.id === recommended) - Number(x.id === recommended));
 

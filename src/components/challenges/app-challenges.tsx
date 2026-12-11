@@ -39,7 +39,9 @@ export function AppChallenges() {
   const mounted = useMounted();
   const daily = mounted ? dailyChallenge().type : null;
   const dailyOpen = daily !== null && !loading && !progress.dailyDone;
-  const types = [...CHALLENGE_TYPES].sort((x, y) => Number(y === daily) - Number(x === daily));
+  // Today's challenge first, then the newest one ("Look at me"), then the rest.
+  const rank = (type: string) => (type === daily ? 0 : type === "eyeContact" ? 1 : 2);
+  const types = [...CHALLENGE_TYPES].sort((x, y) => rank(x) - rank(y));
 
   return (
     <div className="mx-auto max-w-md">
@@ -70,7 +72,7 @@ export function AppChallenges() {
                 icon={CHALLENGE_ICONS[type]}
                 title={c.types[type].name}
                 hint={c.types[type].description}
-                tag={today ? (dailyOpen ? fill(a.todayTag, { n: DAILY_BONUS_XP }) : a.today.charAt(0).toUpperCase() + a.today.slice(1)) : undefined}
+                tag={today ? (dailyOpen ? fill(a.todayTag, { n: DAILY_BONUS_XP }) : a.today.charAt(0).toUpperCase() + a.today.slice(1)) : type === "eyeContact" ? d.appHome.featureNew : undefined}
                 trailing={
                   closed ? (
                     <Lock className="h-[18px] w-[18px] shrink-0" style={{ color: XP_COLOR }} />

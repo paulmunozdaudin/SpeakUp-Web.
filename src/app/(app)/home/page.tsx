@@ -117,8 +117,34 @@ export default function HomePage() {
         </p>
       </section>
 
-      {/* Every other way of practising. */}
-      <section className="mt-12">
+      {/* The most striking challenge, so nobody misses it. */}
+      <Link
+        href="/challenges/play?type=eyeContact"
+        onClick={() => void hapticTap()}
+        className="mt-12 block overflow-hidden rounded-3xl bg-[#07061a] text-white active:opacity-80"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/home/mirame.webp"
+          alt=""
+          width={600}
+          height={300}
+          className="aspect-[2/1] w-full object-cover"
+        />
+        <span className="flex items-center gap-3 px-5 pb-4.5 pt-1">
+          <span className="min-w-0 flex-1">
+            <span className="flex items-baseline gap-2">
+              <span className="text-[19px] font-bold tracking-tight">{c.types.eyeContact.name}</span>
+              <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#a996fb]">{h.featureNew}</span>
+            </span>
+            <span className="mt-0.5 block text-[13.5px] leading-snug text-white/70">{h.featureMirame}</span>
+          </span>
+          <ChevronRight className="h-5 w-5 shrink-0 text-white/60" />
+        </span>
+      </Link>
+
+      {/* The longer ways of practising. */}
+      <section className="mt-10">
         <h2 className={SECTION_TITLE}>{h.orPractice}</h2>
         <PracticeList recommended={recommended} className="mt-1" />
       </section>

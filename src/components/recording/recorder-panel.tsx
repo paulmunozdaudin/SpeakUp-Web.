@@ -40,6 +40,8 @@ interface RecorderPanelProps {
   /** App only: the parts of the answer, lit one after another as the time
    *  goes by (e.g. idea → example → closing). */
   stages?: string[];
+  /** What to do in each stage (same order), or one line for the whole take. */
+  stageHints?: string[];
   /** App only: a smaller timer, for screens that also show a text to read. */
   compact?: boolean;
   /** Told whenever recording starts, pauses or stops. */
@@ -49,6 +51,9 @@ interface RecorderPanelProps {
   levelRef?: React.MutableRefObject<number>;
   /** Filled with a way to take the audio recorded since the last call. */
   liveChunkRef?: React.MutableRefObject<(() => AudioSegment | null) | null>;
+  /** Starts by itself after a short countdown (the tap that led here
+   *  unlocked the audio: primeAudio). A tap on the button starts at once. */
+  autoStart?: boolean;
 }
 
 /** Grace period after Stop, so the recognizer's last async result lands
@@ -143,10 +148,12 @@ export function RecorderPanel({
   onFinish,
   disabled,
   stages,
+  stageHints,
   compact,
   onRecordingChange,
   levelRef,
   liveChunkRef,
+  autoStart = false,
 }: RecorderPanelProps) {
   const d = useDict();
   const native = useNativeApp();
@@ -176,6 +183,9 @@ export function RecorderPanel({
   const [failure, setFailure] = useState<"empty" | "server" | null>(null);
   const [retrying, setRetrying] = useState(false);
   const [canRetry, setCanRetry] = useState(false);
+  // 3, 2, 1… then the take starts by itself (see autoStart).
+  const [countdown, setCountdown] = useState<number | null>(autoStart ? 3 : null);
+  const startRef = useRef<() => void>(() => {});
   useEffect(() => {
     latestTranscriptRef.current = recorder.transcript;
   }, [recorder.transcript]);
@@ -253,6 +263,62 @@ export function RecorderPanel({
     }
     recorder.start();
   }
+  useEffect(() => {
+    startRef.current = () => void handleStart();
+  });
+
+  useEffect(() => {
+    if (countdown === null) return;
+    const timer = window.setTimeout(() => {
+      if (countdown <= 1) {
+        setCountdown(null);
+        startRef.current();
+      } else {
+        setCountdown(countdown - 1);
+      }
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [countdown]);
+
+  const startNow = () => {
+    setCountdown(null);
+    void hapticTap();
+    startRef.current();
+  };
+  const countdownOverlay = (
+    <AnimatePresence>
+      {countdown !== null && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[calc(env(safe-area-inset-bottom)+16px)]"
+        >
+          <div className="pointer-events-auto flex w-full max-w-md items-center gap-4 rounded-[28px] border border-border bg-surface p-3 pl-5 shadow-[0_-8px_30px_-14px_rgba(0,0,0,0.35)]">
+            <p className="min-w-0 flex-1 text-[15px] font-semibold leading-tight">{d.practice.startingIn}</p>
+            <motion.span
+              key={countdown}
+              initial={{ scale: 1.5, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: "spring", stiffness: 320, damping: 18 }}
+              className="w-9 text-center text-[40px] font-bold leading-none tabular-nums text-accent"
+              aria-live="assertive"
+            >
+              {countdown}
+            </motion.span>
+            <button
+              type="button"
+              onClick={startNow}
+              className="flex h-[68px] shrink-0 cursor-pointer items-center gap-2 rounded-full bg-accent px-5 text-[15px] font-semibold text-white active:opacity-80"
+            >
+              <Mic className="h-5 w-5" />
+              {d.practice.startNow}
+            </button>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
 
   // Stop finalizes AND auto-analyzes — no separate "finish" click. Gated on
   // videoProcessing too, so frame sampling has a chance to finish before we
@@ -366,9 +432,20 @@ export function RecorderPanel({
     (isVideoMode && videoRecorder.status === "requesting");
   const toggleRecording = () => {
     void hapticTap();
+    setCountdown(null);
     if (recorder.status === "idle" || recorder.status === "error") handleStart();
     else if (isActive) handleStop();
   };
+
+  // The guide: which part of the take this is, and what to do in it. Before
+  // the start it shows the first part, so the speaker knows how to begin.
+  const partCount = stages?.length ?? 0;
+  const guidePart =
+    partCount > 0 && isActive
+      ? Math.min(partCount - 1, Math.floor((recorder.elapsedSeconds / targetSeconds) * partCount))
+      : 0;
+  const guideHint = stageHints?.[guidePart] ?? stageHints?.[0] ?? null;
+  const showGuide = Boolean(guideHint) && recorder.status !== "stopped";
 
   // The app's recorder: one big timer ring, one button, nothing else to
   // read while speaking.
@@ -377,11 +454,24 @@ export function RecorderPanel({
     // the bottom, so the text never has to be scrolled away.
     return (
       <>
+        {countdownOverlay}
         {errorMessage && (
           <p className="mt-4 rounded-2xl bg-danger/10 px-4 py-2.5 text-sm text-danger">{errorMessage}</p>
         )}
         {retryButton}
         <div className="fixed inset-x-0 bottom-0 z-30 bg-[linear-gradient(to_top,var(--background)_70%,transparent)] px-4 pb-[calc(env(safe-area-inset-bottom)+14px)] pt-8">
+          {showGuide && (
+            <motion.p
+              key={guideHint}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mx-auto mb-2.5 max-w-md truncate px-2 text-center text-[13.5px] font-semibold text-foreground/80"
+              aria-live="polite"
+            >
+              {partCount > 0 && <span className="text-accent">{guidePart + 1}/{partCount} · </span>}
+              {guideHint}
+            </motion.p>
+          )}
           <div className="mx-auto flex max-w-md items-center gap-3 rounded-[28px] border border-border bg-surface p-3 pl-5 text-left shadow-[0_-8px_30px_-14px_rgba(0,0,0,0.35)]">
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline gap-2">
@@ -452,6 +542,7 @@ export function RecorderPanel({
       : -1;
     return (
       <div className="flex flex-col items-center text-center">
+        {countdownOverlay}
         {isVideoMode && (
           <div className="relative mb-5 w-full overflow-hidden rounded-3xl bg-black">
             <video ref={previewRef} autoPlay muted playsInline className="aspect-[4/3] w-full -scale-x-100 object-cover" />
@@ -527,6 +618,17 @@ export function RecorderPanel({
             ))}
           </div>
         )}
+        {showGuide && (
+          <motion.p
+            key={guideHint}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mt-2.5 max-w-xs text-[15px] font-medium leading-snug text-foreground/85"
+            aria-live="polite"
+          >
+            {guideHint}
+          </motion.p>
+        )}
 
         <button
           type="button"
@@ -587,6 +689,7 @@ export function RecorderPanel({
 
   return (
     <div className="space-y-5">
+      {countdownOverlay}
       <div className="flex flex-col items-center rounded-3xl border border-border bg-surface px-6 py-10">
         {/* Camera self-preview — only in "video" mode. Mirrored like a
             mirror/selfie camera so it feels natural to look at while

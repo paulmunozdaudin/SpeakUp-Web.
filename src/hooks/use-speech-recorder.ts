@@ -120,6 +120,42 @@ function pickAudioMimeType(): string | undefined {
  * denied speech permission), recording simply continues audio-only instead
  * of erroring out. Only a genuine microphone failure stops the take.
  */
+
+function newAudioContext(): AudioContext | null {
+  const AudioContextCtor = window.AudioContext ?? window.webkitAudioContext;
+  return AudioContextCtor ? new AudioContextCtor() : null;
+}
+
+/** An audio context started from a tap, waiting for the recording that
+ *  tap leads to. iPhones only let audio run when it starts from a tap, so a
+ *  recording that begins on its own a moment later (after a countdown)
+ *  takes this one instead of creating its own. */
+let primedAudio: { ctx: AudioContext; at: number } | null = null;
+
+/** Call inside a tap handler that leads to a recording starting by itself. */
+export function primeAudio(): void {
+  try {
+    primedAudio?.ctx.close().catch(() => {});
+    const ctx = newAudioContext();
+    if (!ctx) return;
+    void ctx.resume().catch(() => {});
+    primedAudio = { ctx, at: Date.now() };
+  } catch {
+    primedAudio = null;
+  }
+}
+
+function takePrimedAudio(): AudioContext | null {
+  const primed = primedAudio;
+  primedAudio = null;
+  // Only for the recording right after the tap, never one much later.
+  if (!primed || Date.now() - primed.at > 30_000 || primed.ctx.state === "closed") {
+    primed?.ctx.close().catch(() => {});
+    return null;
+  }
+  return primed.ctx;
+}
+
 export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderResult {
   const [status, setStatus] = useState<RecorderStatus>("idle");
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
@@ -263,9 +299,9 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
   const ensureAudioContext = useCallback((): AudioContext | null => {
     if (audioContextRef.current) return audioContextRef.current;
     try {
-      const AudioContextCtor = window.AudioContext ?? window.webkitAudioContext;
-      if (!AudioContextCtor) return null;
-      const ctx = new AudioContextCtor();
+      // One unlocked by an earlier tap (primeAudio), when there is one.
+      const ctx = takePrimedAudio() ?? newAudioContext();
+      if (!ctx) return null;
       void ctx.resume().catch(() => {});
       // A call, Siri or another app can interrupt the audio; pick it back
       // up as soon as we are allowed to.

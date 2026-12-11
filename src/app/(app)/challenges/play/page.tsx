@@ -41,6 +41,7 @@ import type { AudioSegment } from "@/lib/pcm-capture";
 import { reportClientError } from "@/utils/report-error";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { useImmersive } from "@/hooks/use-immersive";
+import { primeAudio } from "@/hooks/use-speech-recorder";
 
 /** Same floor as /practice and /api/analyze. */
 const MIN_SPEECH_SECONDS = 30;
@@ -60,6 +61,9 @@ export default function ChallengePlayPage() {
   // SSR-safe default; the visitor's real locale is applied after mount.
   const [language, setLanguage] = useState<SpeechLanguage>("en");
   const [step, setStep] = useState<"intro" | "record">("intro");
+  /** The recorder that starts by itself: only the one reached from the
+   *  intro's button, never one remounted after a retry or an error. */
+  const [autoStartKey, setAutoStartKey] = useState<number | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [take, setTake] = useState<AnalyzingTake | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
@@ -137,6 +141,10 @@ export default function ChallengePlayPage() {
 
   async function begin() {
     if (!pick || starting) return;
+    // This tap is the one that starts the recording (after a 3-second
+    // countdown on the next screen), so the audio is unlocked now.
+    primeAudio();
+    setAutoStartKey(recorderKey);
     setStarting(true);
     const ok = await canStart();
     setStarting(false);
@@ -404,7 +412,7 @@ export default function ChallengePlayPage() {
                 initial={{ opacity: 0, scale: 0.97 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.3, ease: "easeOut" }}
-                className={text || isEyeContact ? "mb-28 mt-5" : "mb-8 mt-7"}
+                className={text || isEyeContact ? "mb-36 mt-5" : "mb-8 mt-7"}
               >
                 <p className="text-xs font-semibold uppercase tracking-[0.06em] text-accent">
                   {typeCopy.name}
@@ -426,10 +434,12 @@ export default function ChallengePlayPage() {
               onFinish={handleFinish}
               disabled={analyzing}
               stages={stages}
+              stageHints={d.appUi.stageHints[type]}
               compact={!!text || isEyeContact}
               onRecordingChange={setRecordingNow}
               levelRef={micLevelRef}
               liveChunkRef={liveChunkRef}
+              autoStart={autoStartKey === recorderKey}
             />
 
             {error && (
@@ -498,6 +508,9 @@ export default function ChallengePlayPage() {
               onRecordingChange={setRecordingNow}
               levelRef={micLevelRef}
               liveChunkRef={liveChunkRef}
+              autoStart={autoStartKey === recorderKey}
+              stages={stages}
+              stageHints={d.appUi.stageHints[type]}
             />
 
             {error && (

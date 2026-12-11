@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft,
   ArrowRight,
+  ChevronRight,
   FileText,
   MessageSquare,
   Mic,
@@ -205,6 +207,13 @@ export default function PracticePage() {
             <h1 className="text-[34px] font-bold leading-[1.08] tracking-tight">{d.appHome.chooseTitle}</h1>
             <p className="mt-3 text-[15px] leading-snug text-muted">{d.appHome.chooseSubtitle}</p>
             <PracticeList className="mt-6" onPresentation={() => setStep("setup")} />
+            <Link
+              href="/challenges"
+              className="mt-6 flex items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3.5 text-[14px] font-medium text-muted active:opacity-70"
+            >
+              {d.appHome.challengesElsewhere}
+              <ChevronRight className="h-4.5 w-4.5 shrink-0" />
+            </Link>
             <FreeQuotaPill className="mt-8" />
           </motion.div>
         ) : step === "setup" ? (
