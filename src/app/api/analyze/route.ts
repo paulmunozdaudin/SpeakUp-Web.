@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { AnalysisMode, ChallengeType, PracticeMode, SpeechLanguage } from "@/types";
 import { CHALLENGE_TYPES, PRACTICE_MODES } from "@/types";
 import { getAnalysisProvider } from "@/services/ai";
+import { HeuristicAnalysisProvider } from "@/services/ai/heuristic-provider";
 import type { AnalysisFrame } from "@/services/ai/provider";
 import { evaluateBacFrancaisOral } from "@/services/ai/bac-francais-evaluator";
 import { evaluateChallenge } from "@/services/ai/challenge-evaluator";
@@ -141,7 +142,13 @@ export async function POST(request: Request) {
       );
     }
 
-    const provider = getAnalysisProvider();
+    // A 1-minute challenge is judged by its own rubric (evaluateChallenge),
+    // which sets the score and every piece of feedback the speaker sees.
+    // The general report under it only feeds the record and the progress
+    // averages, so it is computed from the transcript itself, instantly,
+    // instead of waiting ~10 s for a model to write a report nobody reads.
+    const provider =
+      body.mode === "challenge" && body.challengeType ? new HeuristicAnalysisProvider() : getAnalysisProvider();
     // How long each part takes, reported in a Server-Timing header so the
     // wait for a result can be measured from the browser.
     const started = Date.now();
