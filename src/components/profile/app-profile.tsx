@@ -100,14 +100,15 @@ export function AppProfile() {
               color: stats.totalSessions ? scoreColor(stats.averageScore) : undefined,
             },
             {
-              label: a.streak,
+              // At zero, an invitation rather than a cold "0".
+              label: stats.currentStreakDays > 0 ? a.streak : a.streakStart,
               value: (
                 <>
                   <Flame className="h-5 w-5" />
                   {stats.currentStreakDays}
                 </>
               ),
-              color: "#f97316",
+              color: stats.currentStreakDays > 0 ? "#f97316" : undefined,
             },
           ]}
         />

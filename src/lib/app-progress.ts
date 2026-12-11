@@ -134,12 +134,30 @@ export const SKILL_COLORS: Record<string, string> = {
 /** A few distinct colours for bars whose keys vary (challenge dimensions). */
 export const BAR_PALETTE = ["#38bdf8", "#fbbf24", "#fb923c", "#34d399", "#8b7cf8", "#f472b6"];
 
+/** Challenge dimensions that measure the same thing as a main skill. */
+const DIMENSION_SKILL: Partial<Record<string, MetricKey>> = {
+  structure: "structure",
+  fluency: "fluency",
+  confidence: "confidence",
+  pace: "pace",
+  clarity: "clarity",
+  fillers: "fillerUsage",
+};
+
+/** A practice's score for one skill: what its own result showed when it
+ *  was a challenge judging that skill, so Progress never contradicts the
+ *  result screen; otherwise the general analysis. */
+function skillScore(session: PracticeSession, key: MetricKey): number | undefined {
+  const judged = session.analysis.challengeEval?.dimensions.find((dim) => DIMENSION_SKILL[dim.key] === key);
+  return judged?.score ?? session.analysis.metrics?.[key]?.score;
+}
+
 /** Average of each main skill over the latest practices. */
 export function skillAverages(sessions: PracticeSession[], take = 10) {
   const recent = sessions.slice(0, take);
   return SKILL_KEYS.map((key) => {
     const scores = recent
-      .map((s) => s.analysis.metrics?.[key]?.score)
+      .map((s) => skillScore(s, key))
       .filter((score): score is number => typeof score === "number");
     return {
       key,

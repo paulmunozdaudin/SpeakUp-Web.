@@ -142,12 +142,18 @@ export async function POST(request: Request) {
     }
 
     const provider = getAnalysisProvider();
-    const genericAnalysis = provider.analyze(body);
+    // How long each part takes, reported in a Server-Timing header so the
+    // wait for a result can be measured from the browser.
+    const started = Date.now();
+    const timings: string[] = [];
+    const timed = <T,>(name: string, promise: Promise<T>) =>
+      promise.finally(() => timings.push(`${name};dur=${Date.now() - started}`));
+    const genericAnalysis = timed("generic", provider.analyze(body));
     // Challenges get their own rubric, judged concurrently with the generic
     // analysis (which still provides transcript stats for the record).
     const challengeEvaluation =
       body.mode === "challenge" && body.challengeType
-        ? evaluateChallenge({
+        ? timed("challenge", evaluateChallenge({
             type: body.challengeType,
             transcript: body.transcript,
             language: body.language,
@@ -160,7 +166,7 @@ export async function POST(request: Request) {
                 ? { percent: Math.round(body.eyeContact.percent), lookAways: Math.max(0, Math.round(body.eyeContact.lookAways)) }
                 : undefined,
             generic: genericAnalysis,
-          })
+          }))
         : null;
     const analysis = await genericAnalysis;
     if (challengeEvaluation) {
@@ -199,7 +205,7 @@ export async function POST(request: Request) {
       });
     }
 
-    return NextResponse.json(analysis);
+    return NextResponse.json(analysis, { headers: { "Server-Timing": timings.join(", ") } });
   } catch (error) {
     console.error("[api/analyze] analysis failed:", error);
     return NextResponse.json(

@@ -24,7 +24,6 @@ import {
 import { CHALLENGE_COLORS, CHALLENGE_ICONS } from "@/components/challenges/challenge-icons";
 import { useSessions } from "@/hooks/use-sessions";
 import { Button } from "@/components/ui/button";
-import { LanguageSelector } from "@/components/recording/language-selector";
 import { RecorderPanel } from "@/components/recording/recorder-panel";
 import { CharacterPicker } from "@/components/challenges/character-picker";
 import { CHARACTER_COPY, savedCharacter, saveCharacter, type CharacterId } from "@/lib/hologram-characters";
@@ -289,13 +288,6 @@ export default function ChallengePlayPage() {
 
             {isEyeContact && <CharacterPicker value={character} onChange={pickCharacter} className="mt-5" />}
 
-            <div className="mt-5">
-              <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-[0.06em] text-muted">
-                {d.practice.languageLabel}
-              </p>
-              <LanguageSelector value={language} onChange={setLanguage} />
-            </div>
-
             <div className="fixed inset-x-0 bottom-0 z-30 bg-[linear-gradient(to_top,var(--background)_70%,transparent)] px-5 pb-[calc(env(safe-area-inset-bottom)+14px)] pt-7">
               <button
                 type="button"
@@ -355,13 +347,6 @@ export default function ChallengePlayPage() {
             </div>
 
             {isEyeContact && <CharacterPicker value={character} onChange={pickCharacter} />}
-
-            <div className="space-y-3">
-              <span className="text-sm font-semibold uppercase tracking-wide text-muted">
-                {d.practice.languageLabel}
-              </span>
-              <LanguageSelector value={language} onChange={setLanguage} />
-            </div>
 
             <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-accent/50 bg-accent-soft/40 px-6 py-10 text-center">
               <Sparkles className="h-7 w-7 text-accent" />
