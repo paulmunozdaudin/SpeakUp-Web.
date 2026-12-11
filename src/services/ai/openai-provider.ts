@@ -24,6 +24,15 @@ import { HeuristicAnalysisProvider } from "./heuristic-provider";
  *  use it. For a challenge this analysis only backs up the challenge's own
  *  evaluation, so the smaller one is enough there. */
 const MODELS = ["gpt-4o", "gpt-4o-mini"] as const;
+
+/** A 1-minute challenge is judged on its own rubric (challenge-evaluator);
+ *  this report only feeds the record and the progress averages. Its two
+ *  longest parts, a full rewrite and the audience questions, are never
+ *  shown for a challenge, so they are not written: the speaker waits about
+ *  half as long for the result. */
+const CHALLENGE_BRIEF = `
+
+THIS IS A SHORT 1-MINUTE CHALLENGE: set "improvedVersion" to "" and "audienceQuestions" to [] and "factCheck" to []. Keep every feedback, highlight, weakness and recommendation to one short sentence. Everything else as specified.`;
 const BACKUP_MODEL = "gpt-4o-mini";
 
 /** Weight of each metric in the overall score. */
@@ -544,9 +553,12 @@ export class OpenAIAnalysisProvider implements AnalysisProvider {
             model,
             response_format: { type: "json_object" },
             temperature: 0.3,
-            max_tokens: 6000,
+            max_tokens: request.mode === "challenge" ? 2200 : 6000,
             messages: [
-              { role: "system", content: `${systemPrompt(request.language)}\n\n${SCORE_SCALE}` },
+              {
+                role: "system",
+                content: `${systemPrompt(request.language)}\n\n${SCORE_SCALE}${request.mode === "challenge" ? CHALLENGE_BRIEF : ""}`,
+              },
               { role: "user", content: userPrompt(request) },
             ],
           }),
