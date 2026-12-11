@@ -15,15 +15,15 @@ export interface AnalyzingTake {
   language: SpeechLanguage;
 }
 
-/** How long a full analysis usually takes; the bar eases towards the end
- *  over this time and never claims to be done before the result arrives. */
-const EXPECTED_MS = 15_000;
-const STEP_MS = 2_800;
+/** How long an analysis usually takes (a 1-minute challenge about 4 s, a
+ *  longer practice about 10 s); the bar eases towards the end over this
+ *  time and never claims to be done before the result arrives. */
+const DEFAULT_EXPECTED_MS = 10_000;
 
 /** Full-screen state shown while the AI analyzes a recording. The facts
  *  that can be counted on the device (words, pace, fillers) appear right
  *  away, so the wait already tells the speaker something about their take. */
-export function AnalyzingOverlay({ take }: { take?: AnalyzingTake }) {
+export function AnalyzingOverlay({ take, expectedMs = DEFAULT_EXPECTED_MS }: { take?: AnalyzingTake; expectedMs?: number }) {
   const d = useDict();
   const p = d.practice;
   const steps = p.analyzingSteps;
@@ -32,10 +32,10 @@ export function AnalyzingOverlay({ take }: { take?: AnalyzingTake }) {
   useEffect(() => {
     const interval = setInterval(
       () => setStep((s) => Math.min(s + 1, steps.length - 1)),
-      STEP_MS,
+      Math.max(900, expectedMs / steps.length),
     );
     return () => clearInterval(interval);
-  }, [steps.length]);
+  }, [steps.length, expectedMs]);
 
   const stats = useMemo(() => {
     if (!take || !take.transcript.trim()) return null;
@@ -107,7 +107,7 @@ export function AnalyzingOverlay({ take }: { take?: AnalyzingTake }) {
           className="h-full rounded-full bg-accent"
           initial={{ width: "4%" }}
           animate={{ width: "92%" }}
-          transition={{ duration: EXPECTED_MS / 1000, ease: [0.1, 0.6, 0.3, 1] }}
+          transition={{ duration: expectedMs / 1000, ease: [0.1, 0.6, 0.3, 1] }}
         />
       </div>
 
@@ -122,7 +122,7 @@ export function AnalyzingOverlay({ take }: { take?: AnalyzingTake }) {
                 key={tile.label}
                 initial={{ opacity: 0, y: 12, scale: 0.96 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ delay: 0.6 + i * 0.9, type: "spring", stiffness: 260, damping: 22 }}
+                transition={{ delay: 0.35 + i * 0.45, type: "spring", stiffness: 260, damping: 22 }}
                 className="flex flex-col items-center rounded-2xl bg-surface-muted px-2 py-3.5 text-center"
               >
                 <span className="text-[26px] font-bold leading-none tracking-tight tabular-nums">

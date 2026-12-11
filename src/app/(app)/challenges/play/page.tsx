@@ -509,7 +509,7 @@ export default function ChallengePlayPage() {
         )}
       </AnimatePresence>
 
-      {analyzing && <AnalyzingOverlay take={take} />}
+      {analyzing && <AnalyzingOverlay take={take} expectedMs={4500} />}
     </div>
   );
 }
