@@ -29,7 +29,16 @@ export function NativeBridge() {
   useEffect(() => {
     const root = document.documentElement;
     if (!isNativeApp() || root.classList.contains("intro-done")) return;
-    const MIN_VISIBLE_MS = 2600;
+    // The full opening on the very first launch; after that the app is a
+    // daily habit, so it gets out of the way quickly.
+    let firstLaunch = true;
+    try {
+      firstLaunch = !localStorage.getItem("eloq-launched");
+      localStorage.setItem("eloq-launched", "1");
+    } catch {
+      // No storage: treat it as a first launch.
+    }
+    const MIN_VISIBLE_MS = firstLaunch ? 2600 : 1300;
     // Counted from when it started, which may be on the page the app
     // launched on (see nativeInitScript).
     let startedAt = Date.now() - performance.now();

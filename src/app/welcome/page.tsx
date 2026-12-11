@@ -38,6 +38,7 @@ import {
   type Goal,
 } from "@/lib/onboarding";
 import { cn } from "@/utils/cn";
+import { checkForm } from "@/lib/form-check";
 
 /**
  * First-run flow of the app: a welcome, three quick questions, account
@@ -191,6 +192,8 @@ export default function WelcomePage() {
   async function handleCreateAccount(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    const invalid = checkForm(event.currentTarget, d);
+    if (invalid) return setError(invalid);
     if (!agreed) return setError(d.auth.mustAgreeToTerms);
     setLoading(true);
     // Stored first, so the answers travel with the sign-up.
@@ -338,7 +341,7 @@ export default function WelcomePage() {
           )}
 
           {step === "account" && (
-            <form onSubmit={handleCreateAccount} className="flex flex-1 flex-col">
+            <form noValidate onSubmit={handleCreateAccount} className="flex flex-1 flex-col">
               <div className="flex-1">
                 <h1 className="mt-6 text-[30px] font-bold leading-tight tracking-tight">{o.accountTitle}</h1>
                 <p className="mt-2 text-[16px] leading-snug text-muted">{o.accountSubtitle}</p>

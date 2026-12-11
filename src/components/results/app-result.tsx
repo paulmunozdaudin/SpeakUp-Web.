@@ -68,7 +68,7 @@ export function AppResult({
   // starts from where it was before this challenge.
   const { sessions, loading: sessionsLoading } = useSessions();
   const progress = computeChallengeProgress(sessions);
-  const earned = isChallenge ? sessionXp(session) : 0;
+  const earned = sessionXp(session);
   const before = levelForXp(Math.max(0, progress.xp - earned));
   const leveledUp = before.index < progress.level.index;
   const nextLevelName =
@@ -145,7 +145,7 @@ export function AppResult({
       </div>
 
       {/* What it gave: XP and where the level stands */}
-      {isChallenge && !sessionsLoading && (
+      {!sessionsLoading && (
         <section className="mt-9">
           <div className="flex items-baseline justify-between gap-3">
             <motion.p

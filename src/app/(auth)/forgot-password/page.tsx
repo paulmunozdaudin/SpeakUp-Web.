@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { requestPasswordReset } from "@/services/auth.service";
 import { useDict } from "@/lib/i18n";
+import { checkForm } from "@/lib/form-check";
 
 export default function ForgotPasswordPage() {
   const d = useDict();
@@ -17,6 +18,8 @@ export default function ForgotPasswordPage() {
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    const invalid = checkForm(event.currentTarget, d);
+    if (invalid) return setError(invalid);
     setLoading(true);
 
     const form = new FormData(event.currentTarget);
@@ -52,7 +55,7 @@ export default function ForgotPasswordPage() {
         {d.auth.forgotTitle}
       </h1>
       <p className="mt-1.5 text-sm text-muted">{d.auth.forgotSubtitle}</p>
-      <form onSubmit={handleSubmit} className="mt-8 space-y-4">
+      <form noValidate onSubmit={handleSubmit} className="mt-8 space-y-4">
         <Input
           label={d.auth.email}
           name="email"

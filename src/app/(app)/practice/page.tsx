@@ -31,7 +31,7 @@ import { AnalysisModeSelector } from "@/components/recording/analysis-mode-selec
 import { DurationSelector } from "@/components/recording/duration-selector";
 import { LanguageSelector } from "@/components/recording/language-selector";
 import { RecorderPanel } from "@/components/recording/recorder-panel";
-import { AnalyzingOverlay } from "@/components/recording/analyzing-overlay";
+import { AnalyzingOverlay, type AnalyzingTake } from "@/components/recording/analyzing-overlay";
 import { analyzeAndSave } from "@/services/analysis.service";
 import { checkFreeQuota, QuotaExceededError } from "@/services/sessions.service";
 import { QuotaExceededNotice } from "@/components/billing/quota-exceeded-notice";
@@ -122,6 +122,7 @@ export default function PracticePage() {
   }, []);
   const [titleError, setTitleError] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
+  const [take, setTake] = useState<AnalyzingTake | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [quotaExceeded, setQuotaExceeded] = useState(false);
   const [recorderKey, setRecorderKey] = useState(0);
@@ -165,6 +166,7 @@ export default function PracticePage() {
       return;
     }
     setError(null);
+    setTake({ transcript, durationSeconds, language: config.language });
     setAnalyzing(true);
     try {
       const session = await analyzeAndSave({
@@ -510,7 +512,7 @@ export default function PracticePage() {
         )}
       </AnimatePresence>
 
-      {analyzing && <AnalyzingOverlay />}
+      {analyzing && <AnalyzingOverlay take={take} />}
     </div>
   );
 }

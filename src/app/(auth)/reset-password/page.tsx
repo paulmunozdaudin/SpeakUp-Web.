@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { updatePassword } from "@/services/auth.service";
 import { useDict } from "@/lib/i18n";
+import { checkForm } from "@/lib/form-check";
 
 /**
  * Landing page for the Supabase password-recovery link.
@@ -21,6 +22,8 @@ export default function ResetPasswordPage() {
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    const invalid = checkForm(event.currentTarget, d);
+    if (invalid) return setError(invalid);
 
     const form = new FormData(event.currentTarget);
     const password = form.get("password") as string;
@@ -49,7 +52,7 @@ export default function ResetPasswordPage() {
         {d.auth.resetTitle}
       </h1>
       <p className="mt-1.5 text-sm text-muted">{d.auth.resetSubtitle}</p>
-      <form onSubmit={handleSubmit} className="mt-8 space-y-4">
+      <form noValidate onSubmit={handleSubmit} className="mt-8 space-y-4">
         <Input
           label={d.auth.newPassword}
           name="password"

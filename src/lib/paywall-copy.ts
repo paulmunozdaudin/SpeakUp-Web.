@@ -7,6 +7,8 @@ import type { Locale } from "@/lib/i18n";
  */
 export interface PaywallCopy {
   carouselTitle: string;
+  /** Same heading, for someone who already has Premium. */
+  carouselTitleActive: string;
   slides: {
     analysis: { title: string; strongest: string; strongestValue: string; improve: string; improveValue: string; tip: string };
     challenges: { title: string };
@@ -61,6 +63,7 @@ export interface PaywallCopy {
 
 const es: PaywallCopy = {
   carouselTitle: "Esto es lo que obtendrás:",
+  carouselTitleActive: "Esto es lo que tienes:",
   slides: {
     analysis: {
       title: "Tu análisis completo",
@@ -122,6 +125,7 @@ const es: PaywallCopy = {
 
 const en: PaywallCopy = {
   carouselTitle: "Here's what you get:",
+  carouselTitleActive: "Here's what you have:",
   slides: {
     analysis: {
       title: "Your full analysis",
@@ -183,6 +187,7 @@ const en: PaywallCopy = {
 
 const fr: PaywallCopy = {
   carouselTitle: "Voici ce que tu obtiens :",
+  carouselTitleActive: "Voici ce que tu as :",
   slides: {
     analysis: {
       title: "Ton analyse complète",

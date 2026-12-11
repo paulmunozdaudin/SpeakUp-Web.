@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { GoogleButton } from "@/components/auth/google-button";
 import { signUp } from "@/services/auth.service";
 import { useDict } from "@/lib/i18n";
+import { checkForm } from "@/lib/form-check";
 
 export default function SignupPage() {
   const d = useDict();
@@ -21,6 +22,8 @@ export default function SignupPage() {
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    const invalid = checkForm(event.currentTarget, d);
+    if (invalid) return setError(invalid);
 
     if (!agreed) {
       setError(d.auth.mustAgreeToTerms);
@@ -93,7 +96,7 @@ export default function SignupPage() {
         <span className="h-px flex-1 bg-border" />
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form noValidate onSubmit={handleSubmit} className="space-y-4">
         <Input
           label={d.auth.fullName}
           name="fullName"

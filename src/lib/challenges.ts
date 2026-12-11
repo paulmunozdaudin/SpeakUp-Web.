@@ -155,7 +155,9 @@ export function dailyDoneToday(sessions: PracticeSession[]): boolean {
 
 export function computeChallengeProgress(sessions: PracticeSession[]) {
   const done = challengeSessions(sessions);
-  const xp = done.reduce((sum, s) => sum + sessionXp(s), 0);
+  // Every practice earns XP (a presentation or an interview too), so the
+  // level always reflects the work done; the rest is about challenges.
+  const xp = sessions.reduce((sum, s) => sum + sessionXp(s), 0);
   const stats = computeStats(done);
   const best = done.reduce((max, s) => Math.max(max, s.analysis.overallScore), 0);
   return {

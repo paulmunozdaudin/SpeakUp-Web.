@@ -34,7 +34,7 @@ import {
   HologramStage,
   type EyeContactStats,
 } from "@/components/challenges/hologram-stage";
-import { AnalyzingOverlay } from "@/components/recording/analyzing-overlay";
+import { AnalyzingOverlay, type AnalyzingTake } from "@/components/recording/analyzing-overlay";
 import { analyzeAndSave } from "@/services/analysis.service";
 import { checkFreeQuota, QuotaExceededError } from "@/services/sessions.service";
 import type { PauseEvent } from "@/hooks/use-speech-recorder";
@@ -62,6 +62,7 @@ export default function ChallengePlayPage() {
   const [language, setLanguage] = useState<SpeechLanguage>("en");
   const [step, setStep] = useState<"intro" | "record">("intro");
   const [analyzing, setAnalyzing] = useState(false);
+  const [take, setTake] = useState<AnalyzingTake | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [recorderKey, setRecorderKey] = useState(0);
   const [starting, setStarting] = useState(false);
@@ -165,6 +166,7 @@ export default function ChallengePlayPage() {
       return;
     }
     setError(null);
+    setTake({ transcript, durationSeconds, language: language });
     setAnalyzing(true);
     try {
       let { title, topic } = challengeRequest(pick, language);
@@ -522,7 +524,7 @@ export default function ChallengePlayPage() {
         )}
       </AnimatePresence>
 
-      {analyzing && <AnalyzingOverlay />}
+      {analyzing && <AnalyzingOverlay take={take} />}
     </div>
   );
 }

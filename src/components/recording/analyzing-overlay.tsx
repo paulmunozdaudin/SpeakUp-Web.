@@ -1,29 +1,77 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { AudioLines } from "lucide-react";
 import { useDict } from "@/lib/i18n";
+import { fill } from "@/lib/challenges";
+import { analyzeTranscript } from "@/services/analysis/engine";
+import type { SpeechLanguage } from "@/types";
 
-/** Full-screen animated state shown while the AI analyzes a recording. */
-export function AnalyzingOverlay() {
+/** What was just recorded: lets the wait show real facts about the take. */
+export interface AnalyzingTake {
+  transcript: string;
+  durationSeconds: number;
+  language: SpeechLanguage;
+}
+
+/** How long a full analysis usually takes; the bar eases towards the end
+ *  over this time and never claims to be done before the result arrives. */
+const EXPECTED_MS = 15_000;
+const STEP_MS = 2_800;
+
+/** Full-screen state shown while the AI analyzes a recording. The facts
+ *  that can be counted on the device (words, pace, fillers) appear right
+ *  away, so the wait already tells the speaker something about their take. */
+export function AnalyzingOverlay({ take }: { take?: AnalyzingTake }) {
   const d = useDict();
-  const steps = d.practice.analyzingSteps;
+  const p = d.practice;
+  const steps = p.analyzingSteps;
   const [step, setStep] = useState(0);
 
   useEffect(() => {
     const interval = setInterval(
       () => setStep((s) => Math.min(s + 1, steps.length - 1)),
-      1600,
+      STEP_MS,
     );
     return () => clearInterval(interval);
   }, [steps.length]);
+
+  const stats = useMemo(() => {
+    if (!take || !take.transcript.trim()) return null;
+    try {
+      return analyzeTranscript(take.transcript, take.language, Math.max(take.durationSeconds, 1));
+    } catch {
+      return null;
+    }
+  }, [take]);
+
+  const tiles = stats
+    ? [
+        { value: stats.wordCount, label: p.analyzingStats.words, note: null as string | null },
+        {
+          value: stats.wordsPerMinute,
+          label: p.analyzingStats.perMinute,
+          note: p.analyzingStats[stats.paceVerdict],
+        },
+        {
+          value: stats.fillerTotal,
+          label: p.analyzingStats.fillers,
+          note:
+            stats.fillerTotal === 0
+              ? p.analyzingStats.noFillers
+              : stats.fillerTop[0]
+                ? fill(p.analyzingStats.topFiller, { word: stats.fillerTop[0].word })
+                : null,
+        },
+      ]
+    : [];
 
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-background/95 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-background/95 px-6 backdrop-blur-sm"
       role="status"
       aria-live="polite"
     >
@@ -35,12 +83,7 @@ export function AnalyzingOverlay() {
         />
         <motion.div
           animate={{ scale: [1, 1.25, 1] }}
-          transition={{
-            duration: 1.8,
-            repeat: Infinity,
-            ease: "easeInOut",
-            delay: 0.2,
-          }}
+          transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut", delay: 0.2 }}
           className="absolute -inset-8 rounded-full bg-accent/10"
         />
         <div className="relative flex h-20 w-20 items-center justify-center rounded-full bg-accent text-white shadow-xl shadow-accent/30">
@@ -48,33 +91,54 @@ export function AnalyzingOverlay() {
         </div>
       </div>
 
-      <h2 className="mt-10 text-xl font-semibold tracking-tight">
-        {d.practice.analyzing}
-      </h2>
+      <h2 className="mt-10 text-xl font-semibold tracking-tight">{p.analyzing}</h2>
       <motion.p
         key={step}
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        className="mt-2 text-sm text-muted"
+        className="mt-2 min-h-5 text-center text-sm text-muted"
       >
         {steps[step]}
       </motion.p>
 
-      <div className="mt-8 flex items-end gap-1.5" aria-hidden>
-        {[0, 1, 2, 3, 4].map((i) => (
-          <motion.span
-            key={i}
-            animate={{ height: [8, 26, 8] }}
-            transition={{
-              duration: 0.9,
-              repeat: Infinity,
-              delay: i * 0.12,
-              ease: "easeInOut",
-            }}
-            className="w-1.5 rounded-full bg-accent"
-          />
-        ))}
+      {/* Progress: fast at first, then slower, never full before the result. */}
+      <div className="mt-6 h-1.5 w-full max-w-[260px] overflow-hidden rounded-full bg-foreground/10" aria-hidden>
+        <motion.div
+          className="h-full rounded-full bg-accent"
+          initial={{ width: "4%" }}
+          animate={{ width: "92%" }}
+          transition={{ duration: EXPECTED_MS / 1000, ease: [0.1, 0.6, 0.3, 1] }}
+        />
       </div>
+
+      {tiles.length > 0 && (
+        <div className="mt-10 w-full max-w-sm">
+          <p className="text-center text-[12px] font-semibold uppercase tracking-[0.12em] text-muted">
+            {p.analyzingWhatYouSaid}
+          </p>
+          <div className="mt-3 grid grid-cols-3 gap-2.5">
+            {tiles.map((tile, i) => (
+              <motion.div
+                key={tile.label}
+                initial={{ opacity: 0, y: 12, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ delay: 0.6 + i * 0.9, type: "spring", stiffness: 260, damping: 22 }}
+                className="flex flex-col items-center rounded-2xl bg-surface-muted px-2 py-3.5 text-center"
+              >
+                <span className="text-[26px] font-bold leading-none tracking-tight tabular-nums">
+                  {tile.value}
+                </span>
+                <span className="mt-1 text-[12px] text-muted">{tile.label}</span>
+                {tile.note && (
+                  <span className="mt-1.5 line-clamp-2 text-[11.5px] font-medium leading-tight text-accent">
+                    {tile.note}
+                  </span>
+                )}
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      )}
     </motion.div>
   );
 }

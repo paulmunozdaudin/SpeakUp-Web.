@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { GoogleButton } from "@/components/auth/google-button";
 import { signIn } from "@/services/auth.service";
 import { useDict } from "@/lib/i18n";
+import { checkForm } from "@/lib/form-check";
 
 function LoginForm() {
   const d = useDict();
@@ -19,6 +20,8 @@ function LoginForm() {
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    const invalid = checkForm(event.currentTarget, d);
+    if (invalid) return setError(invalid);
     setLoading(true);
 
     const form = new FormData(event.currentTarget);
@@ -52,7 +55,7 @@ function LoginForm() {
         <span className="h-px flex-1 bg-border" />
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form noValidate onSubmit={handleSubmit} className="space-y-4">
         <Input
           label={d.auth.email}
           name="email"

@@ -251,7 +251,7 @@ export default function PremiumPage() {
         </p>
       )}
 
-      <PremiumCarousel className="mt-5" />
+      <PremiumCarousel className="mt-5" active={premium.isPremium} />
 
       {premium.isPremium ? (
         // An account-level plan bought on the website is managed there.
