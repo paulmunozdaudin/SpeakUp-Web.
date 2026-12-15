@@ -1,23 +1,37 @@
 "use client";
 
 /**
- * In-app purchases for the native iOS app (StoreKit, through the
- * @capgo/native-purchases plugin). Apple requires subscriptions sold inside
- * an iOS app to go through it — the website keeps using Lemon Squeezy.
+ * In-app purchases for the native iOS app. Apple requires subscriptions
+ * sold inside an iOS app to go through StoreKit; the website keeps using
+ * Lemon Squeezy.
  *
- * The entitlement is kept on the device: StoreKit is asked which
- * subscription is active (at launch and after every purchase or restore)
- * and the answer is cached in localStorage, so the rest of the app can
- * check it synchronously. It follows the Apple ID, not the Eloq account,
- * so guests can subscribe too and "Restore purchases" brings it back on a
- * new device.
+ * Two ways to reach StoreKit, chosen at runtime:
+ *
+ * - RevenueCat (@revenuecat/purchases-capacitor), when its public iOS key
+ *   is set (NEXT_PUBLIC_REVENUECAT_IOS_KEY) and the installed app includes
+ *   the plugin. Purchases are tied to the Eloq account (the Supabase user
+ *   id is the RevenueCat app user id), so Premium follows the person to
+ *   any device and to the website, and RevenueCat tells the server about
+ *   every renewal, cancellation or refund (api/revenuecat/webhook).
+ * - Otherwise, StoreKit directly (@capgo/native-purchases), as before:
+ *   the entitlement follows the Apple ID and lives on the device. This is
+ *   what an app installed before the RevenueCat build keeps using.
+ *
+ * Either way, the answer is cached in localStorage so the rest of the app
+ * can check it synchronously, and guests can subscribe too.
  */
 
+import { Capacitor } from "@capacitor/core";
 import { isNativeApp } from "@/lib/native";
 import { PLAN_IDS, PLANS, planForAppleProduct, type PlanId } from "@/lib/plans";
+import type { CustomerInfo, PurchasesStoreProduct } from "@revenuecat/purchases-capacitor";
 
 const STORAGE_KEY = "eloq-premium";
 export const PREMIUM_CHANGE_EVENT = "eloq-premium-change";
+
+/** RevenueCat's public iOS key (starts with "appl_"). It is meant to ship
+ *  inside the app, so it is not a secret. Empty: RevenueCat is off. */
+const REVENUECAT_IOS_KEY = process.env.NEXT_PUBLIC_REVENUECAT_IOS_KEY ?? "";
 
 export interface DevicePremium {
   plan: PlanId;
@@ -28,33 +42,19 @@ export interface DevicePremium {
 export interface StoreProduct {
   price: number;
   priceString: string;
-  /** Length of the free trial this Apple ID can still get on this plan
+  /** Length of the free trial this person can still get on this plan
    *  (an introductory offer set up in App Store Connect); absent when there
    *  is none or it was already used. */
   trialDays?: number;
 }
 
 const DAYS_PER_UNIT = { day: 1, week: 7, month: 30, year: 365 } as const;
-/** StoreKit's numeric units, for builds that don't send unitString. */
-const UNIT_NAMES = ["day", "week", "month", "year"] as const;
+type Unit = keyof typeof DAYS_PER_UNIT;
 
-interface IntroOffer {
-  price: number;
-  paymentMode: number;
-  numberOfPeriods: number;
-  subscriptionPeriod: { numberOfUnits: number; unit: number; unitString?: string };
-}
-
-/** Days of free trial in an introductory offer, or undefined when the
- *  offer isn't a free trial (or there's none). */
-function freeTrialDays(offer: IntroOffer | null | undefined, ineligible: boolean): number | undefined {
-  // paymentMode 2 = free trial (StoreKit); a price of 0 means the same.
-  if (!offer || ineligible || (offer.paymentMode !== 2 && offer.price !== 0)) return undefined;
-  const unit = (offer.subscriptionPeriod.unitString ?? UNIT_NAMES[offer.subscriptionPeriod.unit]) as
-    | keyof typeof DAYS_PER_UNIT
-    | undefined;
-  if (!unit || !(unit in DAYS_PER_UNIT)) return undefined;
-  const days = offer.subscriptionPeriod.numberOfUnits * DAYS_PER_UNIT[unit] * Math.max(1, offer.numberOfPeriods);
+function trialLength(unit: string | undefined, units: number, cycles: number): number | undefined {
+  const key = unit?.toLowerCase() as Unit | undefined;
+  if (!key || !(key in DAYS_PER_UNIT)) return undefined;
+  const days = units * DAYS_PER_UNIT[key] * Math.max(1, cycles);
   return days > 0 ? days : undefined;
 }
 
@@ -68,7 +68,7 @@ function write(value: DevicePremium | null) {
   window.dispatchEvent(new Event(PREMIUM_CHANGE_EVENT));
 }
 
-/** The subscription bought on this device's Apple ID, if still active. */
+/** The active subscription known on this device, if any. */
 export function getDevicePremium(): DevicePremium | null {
   if (typeof window === "undefined") return null;
   try {
@@ -83,41 +83,171 @@ export function getDevicePremium(): DevicePremium | null {
   }
 }
 
-async function plugin() {
+/** Tells the server to re-read this account's subscription, so the
+ *  website and other devices see it at once (the webhook may lag). Only
+ *  does something for a signed-in person. */
+function syncAccount() {
+  void fetch("/api/revenuecat/sync", { method: "POST" }).catch(() => {});
+}
+
+/* ── RevenueCat ──────────────────────────────────────────────────────── */
+
+function revenueCatAvailable(): boolean {
+  return Boolean(REVENUECAT_IOS_KEY) && isNativeApp() && Capacitor.isPluginAvailable("Purchases");
+}
+
+async function revenueCat() {
+  const { Purchases } = await import("@revenuecat/purchases-capacitor");
+  return Purchases;
+}
+
+/** Who the purchases belong to: the Eloq account's id, or null for a guest
+ *  (RevenueCat then uses an anonymous id, merged into the account when the
+ *  person signs in). Set by identifyPurchaser before or after setup. */
+let wantedUser: string | null = null;
+let currentUser: string | null = null;
+let ready: Promise<boolean> | null = null;
+
+function premiumFromCustomer(info: CustomerInfo): DevicePremium | null {
+  // Any active entitlement backed by one of our plans counts, whatever the
+  // entitlement is called in the RevenueCat dashboard.
+  const active = Object.values(info.entitlements.active)
+    .filter((entitlement) => entitlement.isActive && planForAppleProduct(entitlement.productIdentifier))
+    .sort((a, b) => (b.expirationDate ?? "").localeCompare(a.expirationDate ?? ""))[0];
+  if (active) return { plan: planForAppleProduct(active.productIdentifier)!, expiresAt: active.expirationDate };
+  const subscription = info.activeSubscriptions.find((id) => planForAppleProduct(id));
+  return subscription ? { plan: planForAppleProduct(subscription)!, expiresAt: info.latestExpirationDate } : null;
+}
+
+function ensureRevenueCat(): Promise<boolean> {
+  if (!revenueCatAvailable()) return Promise.resolve(false);
+  ready ??= (async () => {
+    try {
+      const Purchases = await revenueCat();
+      await Purchases.configure({ apiKey: REVENUECAT_IOS_KEY, appUserID: wantedUser });
+      currentUser = wantedUser;
+      await Purchases.addCustomerInfoUpdateListener((info) => write(premiumFromCustomer(info)));
+      return true;
+    } catch (error) {
+      console.error("[purchases] RevenueCat setup failed:", error);
+      ready = null;
+      return false;
+    }
+  })();
+  return ready;
+}
+
+/** Links purchases to the signed-in Eloq account (or back to a guest).
+ *  Call whenever the signed-in user is known or changes. */
+export async function identifyPurchaser(userId: string | null): Promise<void> {
+  wantedUser = userId;
+  if (!(await ensureRevenueCat())) return;
+  if (currentUser === userId) return;
+  try {
+    const Purchases = await revenueCat();
+    if (userId) {
+      const { customerInfo } = await Purchases.logIn({ appUserID: userId });
+      write(premiumFromCustomer(customerInfo));
+      syncAccount();
+    } else {
+      const { customerInfo } = await Purchases.logOut();
+      write(premiumFromCustomer(customerInfo));
+    }
+    currentUser = userId;
+  } catch (error) {
+    console.error("[purchases] RevenueCat identify failed:", error);
+  }
+}
+
+async function revenueCatProducts(): Promise<PurchasesStoreProduct[]> {
+  const Purchases = await revenueCat();
+  const { products } = await Purchases.getProducts({ productIdentifiers: PLAN_IDS.map((id) => PLANS[id].appleProductId) });
+  return products;
+}
+
+/* ── StoreKit directly (installs without RevenueCat) ─────────────────── */
+
+/** StoreKit's numeric units, for builds that don't send unitString. */
+const UNIT_NAMES = ["day", "week", "month", "year"] as const;
+
+interface IntroOffer {
+  price: number;
+  paymentMode: number;
+  numberOfPeriods: number;
+  subscriptionPeriod: { numberOfUnits: number; unit: number; unitString?: string };
+}
+
+async function storeKit() {
   const { NativePurchases, PURCHASE_TYPE } = await import("@capgo/native-purchases");
   return { NativePurchases, PURCHASE_TYPE };
 }
+
+/* ── What the app calls ──────────────────────────────────────────────── */
 
 /** Prices as the App Store reports them, per plan. Null when the store
  *  has none of the products (not set up yet, or no connection). */
 export async function loadStoreProducts(): Promise<Partial<Record<PlanId, StoreProduct>> | null> {
   if (!isNativeApp()) return null;
+  const result: Partial<Record<PlanId, StoreProduct>> = {};
   try {
-    const { NativePurchases, PURCHASE_TYPE } = await plugin();
-    const { products } = await NativePurchases.getProducts({
-      productIdentifiers: PLAN_IDS.map((id) => PLANS[id].appleProductId),
-      productType: PURCHASE_TYPE.SUBS,
-    });
-    const result: Partial<Record<PlanId, StoreProduct>> = {};
-    for (const product of products) {
-      const plan = planForAppleProduct(product.identifier);
-      if (!plan) continue;
-      // introEligibility 1 = this Apple ID already used its trial.
-      const trialDays = freeTrialDays(product.introductoryPrice as IntroOffer | null, product.introEligibility === 1);
-      result[plan] = { price: product.price, priceString: product.priceString, ...(trialDays ? { trialDays } : {}) };
+    if (await ensureRevenueCat()) {
+      const Purchases = await revenueCat();
+      const products = await revenueCatProducts();
+      const eligibility: Record<string, { status: number } | undefined> = await Purchases.checkTrialOrIntroductoryPriceEligibility({
+        productIdentifiers: products.map((product) => product.identifier),
+      }).catch(() => ({}));
+      for (const product of products) {
+        const plan = planForAppleProduct(product.identifier);
+        if (!plan) continue;
+        const intro = product.introPrice;
+        // 2 = eligible: this person has not used the trial yet.
+        const trialDays =
+          intro && intro.price === 0 && eligibility[product.identifier]?.status === 2
+            ? trialLength(intro.periodUnit, intro.periodNumberOfUnits, intro.cycles)
+            : undefined;
+        result[plan] = { price: product.price, priceString: product.priceString, ...(trialDays ? { trialDays } : {}) };
+      }
+    } else {
+      const { NativePurchases, PURCHASE_TYPE } = await storeKit();
+      const { products } = await NativePurchases.getProducts({
+        productIdentifiers: PLAN_IDS.map((id) => PLANS[id].appleProductId),
+        productType: PURCHASE_TYPE.SUBS,
+      });
+      for (const product of products) {
+        const plan = planForAppleProduct(product.identifier);
+        if (!plan) continue;
+        const offer = product.introductoryPrice as IntroOffer | null;
+        // introEligibility 1 = this Apple ID already used its trial;
+        // paymentMode 2 = free trial (a price of 0 means the same).
+        const free = offer && product.introEligibility !== 1 && (offer.paymentMode === 2 || offer.price === 0);
+        const trialDays = free
+          ? trialLength(
+              offer.subscriptionPeriod.unitString ?? UNIT_NAMES[offer.subscriptionPeriod.unit],
+              offer.subscriptionPeriod.numberOfUnits,
+              offer.numberOfPeriods,
+            )
+          : undefined;
+        result[plan] = { price: product.price, priceString: product.priceString, ...(trialDays ? { trialDays } : {}) };
+      }
     }
-    return Object.keys(result).length > 0 ? result : null;
   } catch {
     return null;
   }
+  return Object.keys(result).length > 0 ? result : null;
 }
 
-/** Asks StoreKit what is active right now and updates the cached answer.
+/** Asks the store what is active right now and updates the cached answer.
  *  On failure the cache is left as it was. */
 export async function syncDevicePremium(): Promise<DevicePremium | null> {
   if (!isNativeApp()) return null;
   try {
-    const { NativePurchases, PURCHASE_TYPE } = await plugin();
+    if (await ensureRevenueCat()) {
+      const { customerInfo } = await (await revenueCat()).getCustomerInfo();
+      const value = premiumFromCustomer(customerInfo);
+      write(value);
+      return value;
+    }
+    const { NativePurchases, PURCHASE_TYPE } = await storeKit();
     const { purchases } = await NativePurchases.getPurchases({
       productType: PURCHASE_TYPE.SUBS,
       onlyCurrentEntitlements: true,
@@ -137,11 +267,25 @@ export async function syncDevicePremium(): Promise<DevicePremium | null> {
 
 export type PurchaseOutcome = "purchased" | "cancelled" | "failed";
 
+function cancelled(error: unknown): boolean {
+  const e = error as { userCancelled?: boolean | null; code?: string; message?: string } | null;
+  return Boolean(e?.userCancelled) || e?.code === "1" || /cancel/i.test(e?.message ?? String(error));
+}
+
 /** Opens Apple's purchase sheet for a plan. */
 export async function purchasePlan(plan: PlanId): Promise<PurchaseOutcome> {
   if (!isNativeApp()) return "failed";
   try {
-    const { NativePurchases, PURCHASE_TYPE } = await plugin();
+    if (await ensureRevenueCat()) {
+      const product = (await revenueCatProducts()).find((p) => p.identifier === PLANS[plan].appleProductId);
+      if (!product) return "failed";
+      const { customerInfo } = await (await revenueCat()).purchaseStoreProduct({ product });
+      // Trust what was just bought even if the entitlement isn't mapped yet.
+      write(premiumFromCustomer(customerInfo) ?? { plan, expiresAt: null });
+      syncAccount();
+      return "purchased";
+    }
+    const { NativePurchases, PURCHASE_TYPE } = await storeKit();
     const transaction = await NativePurchases.purchaseProduct({
       productIdentifier: PLANS[plan].appleProductId,
       productType: PURCHASE_TYPE.SUBS,
@@ -151,20 +295,26 @@ export async function purchasePlan(plan: PlanId): Promise<PurchaseOutcome> {
     void syncDevicePremium();
     return "purchased";
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    return /cancel/i.test(message) ? "cancelled" : "failed";
+    return cancelled(error) ? "cancelled" : "failed";
   }
 }
 
-/** "Restore purchases": re-reads the Apple ID's subscriptions. Resolves to
- *  whether an active one was found. */
+/** "Restore purchases": re-reads the store. Resolves to whether an active
+ *  subscription was found. */
 export async function restorePurchases(): Promise<boolean> {
   if (!isNativeApp()) return false;
   try {
-    const { NativePurchases } = await plugin();
+    if (await ensureRevenueCat()) {
+      const { customerInfo } = await (await revenueCat()).restorePurchases();
+      const value = premiumFromCustomer(customerInfo);
+      write(value);
+      syncAccount();
+      return value !== null;
+    }
+    const { NativePurchases } = await storeKit();
     await NativePurchases.restorePurchases();
   } catch {
-    // Fall through: the sync below still reports what StoreKit knows.
+    // Fall through: the sync below still reports what the store knows.
   }
   return (await syncDevicePremium()) !== null;
 }
@@ -173,7 +323,14 @@ export async function restorePurchases(): Promise<boolean> {
 export async function manageSubscription(): Promise<void> {
   if (!isNativeApp()) return;
   try {
-    const { NativePurchases } = await plugin();
+    if (await ensureRevenueCat()) {
+      const { customerInfo } = await (await revenueCat()).getCustomerInfo();
+      const url = customerInfo.managementURL ?? "https://apps.apple.com/account/subscriptions";
+      const { Browser } = await import("@capacitor/browser");
+      await Browser.open({ url });
+      return;
+    }
+    const { NativePurchases } = await storeKit();
     await NativePurchases.manageSubscriptions();
   } catch {
     // Not available (e.g. simulator): nothing useful to show.

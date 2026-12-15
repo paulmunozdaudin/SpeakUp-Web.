@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { getOnboarding } from "@/lib/onboarding";
 import { isNativeApp, NATIVE_AUTH_CALLBACK } from "@/lib/native";
+import { useUser } from "@/hooks/use-user";
 
 /**
  * Native-app glue, mounted once in the root layout (renders nothing):
@@ -96,6 +97,16 @@ export function NativeBridge() {
     if (!isNativeApp()) return;
     void import("@/lib/purchases").then(({ syncDevicePremium }) => syncDevicePremium());
   }, []);
+
+  // Purchases belong to the signed-in account (with RevenueCat), so Premium
+  // follows the person to other devices and to the website. Told again on
+  // every sign-in and sign-out.
+  const { user, loading: userLoading } = useUser();
+  const userId = user?.id ?? null;
+  useEffect(() => {
+    if (!isNativeApp() || userLoading) return;
+    void import("@/lib/purchases").then(({ identifyPurchaser }) => identifyPurchaser(userId));
+  }, [userId, userLoading]);
 
   return null;
 }

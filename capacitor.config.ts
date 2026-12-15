@@ -18,6 +18,23 @@ const config: CapacitorConfig = {
     allowNavigation: ["eloq-oral.com", "www.eloq-oral.com"],
   },
   ios: {
+    // The native plugins built into the app. In-app purchases go through
+    // RevenueCat; the older StoreKit plugin (@capgo/native-purchases) is
+    // left out so the two never both handle the same transactions. Its
+    // JavaScript stays in the website for apps installed before this build
+    // (lib/purchases.ts picks whichever plugin the installed app has).
+    // A new native plugin must be added to this list to be included.
+    includePlugins: [
+      "@capacitor-community/keep-awake",
+      "@capacitor/app",
+      "@capacitor/browser",
+      "@capacitor/haptics",
+      "@capacitor/local-notifications",
+      "@capacitor/share",
+      "@capacitor/splash-screen",
+      "@capacitor/status-bar",
+      "@revenuecat/purchases-capacitor",
+    ],
     contentInset: "never",
     backgroundColor: "#09090b",
     // No Safari-style page previews on long-press: it's an app, not a browser.
