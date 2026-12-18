@@ -7,9 +7,10 @@
  *
  * Two ways to reach StoreKit, chosen at runtime:
  *
- * - RevenueCat (@revenuecat/purchases-capacitor), when its public iOS key
- *   is set (NEXT_PUBLIC_REVENUECAT_IOS_KEY) and the installed app includes
- *   the plugin. Purchases are tied to the Eloq account (the Supabase user
+ * - RevenueCat (@revenuecat/purchases-capacitor), when its public key for
+ *   the platform is set (NEXT_PUBLIC_REVENUECAT_IOS_KEY, or
+ *   NEXT_PUBLIC_REVENUECAT_ANDROID_KEY for Google Play) and the installed
+ *   app includes the plugin. Purchases are tied to the Eloq account (the Supabase user
  *   id is the RevenueCat app user id), so Premium follows the person to
  *   any device and to the website, and RevenueCat tells the server about
  *   every renewal, cancellation or refund (api/revenuecat/webhook).
@@ -29,9 +30,29 @@ import type { CustomerInfo, PurchasesStoreProduct } from "@revenuecat/purchases-
 const STORAGE_KEY = "eloq-premium";
 export const PREMIUM_CHANGE_EVENT = "eloq-premium-change";
 
-/** RevenueCat's public iOS key (starts with "appl_"). It is meant to ship
- *  inside the app, so it is not a secret. Empty: RevenueCat is off. */
+/** RevenueCat's public keys: iOS ("appl_…") and Google Play ("goog_…").
+ *  They are meant to ship inside the app, so they are not secrets. Empty:
+ *  RevenueCat is off on that platform. */
 const REVENUECAT_IOS_KEY = process.env.NEXT_PUBLIC_REVENUECAT_IOS_KEY ?? "";
+const REVENUECAT_ANDROID_KEY = process.env.NEXT_PUBLIC_REVENUECAT_ANDROID_KEY ?? "";
+
+function revenueCatKey(): string {
+  return Capacitor.getPlatform() === "android" ? REVENUECAT_ANDROID_KEY : REVENUECAT_IOS_KEY;
+}
+
+/** Our plan for a store product id. Google Play adds the base plan after a
+ *  colon ("com.eloqoral.app.premium.yearly:yearly"); it is ignored. */
+function planFor(productId: string | null | undefined): PlanId | null {
+  return productId ? planForAppleProduct(productId.split(":")[0]) : null;
+}
+
+/** Days in an ISO 8601 period such as "P3D", "P1W" or "P1M". */
+function isoDays(period: string | undefined): number | undefined {
+  const match = period?.match(/^P(\d+)([DWMY])$/);
+  if (!match) return undefined;
+  const unit = { D: "day", W: "week", M: "month", Y: "year" }[match[2] as "D" | "W" | "M" | "Y"];
+  return trialLength(unit, Number(match[1]), 1);
+}
 
 export interface DevicePremium {
   plan: PlanId;
@@ -93,7 +114,7 @@ function syncAccount() {
 /* ── RevenueCat ──────────────────────────────────────────────────────── */
 
 function revenueCatAvailable(): boolean {
-  return Boolean(REVENUECAT_IOS_KEY) && isNativeApp() && Capacitor.isPluginAvailable("Purchases");
+  return Boolean(revenueCatKey()) && isNativeApp() && Capacitor.isPluginAvailable("Purchases");
 }
 
 async function revenueCat() {
@@ -112,11 +133,11 @@ function premiumFromCustomer(info: CustomerInfo): DevicePremium | null {
   // Any active entitlement backed by one of our plans counts, whatever the
   // entitlement is called in the RevenueCat dashboard.
   const active = Object.values(info.entitlements.active)
-    .filter((entitlement) => entitlement.isActive && planForAppleProduct(entitlement.productIdentifier))
+    .filter((entitlement) => entitlement.isActive && planFor(entitlement.productIdentifier))
     .sort((a, b) => (b.expirationDate ?? "").localeCompare(a.expirationDate ?? ""))[0];
-  if (active) return { plan: planForAppleProduct(active.productIdentifier)!, expiresAt: active.expirationDate };
-  const subscription = info.activeSubscriptions.find((id) => planForAppleProduct(id));
-  return subscription ? { plan: planForAppleProduct(subscription)!, expiresAt: info.latestExpirationDate } : null;
+  if (active) return { plan: planFor(active.productIdentifier)!, expiresAt: active.expirationDate };
+  const subscription = info.activeSubscriptions.find((id) => planFor(id));
+  return subscription ? { plan: planFor(subscription)!, expiresAt: info.latestExpirationDate } : null;
 }
 
 function ensureRevenueCat(): Promise<boolean> {
@@ -124,7 +145,7 @@ function ensureRevenueCat(): Promise<boolean> {
   ready ??= (async () => {
     try {
       const Purchases = await revenueCat();
-      await Purchases.configure({ apiKey: REVENUECAT_IOS_KEY, appUserID: wantedUser });
+      await Purchases.configure({ apiKey: revenueCatKey(), appUserID: wantedUser });
       currentUser = wantedUser;
       await Purchases.addCustomerInfoUpdateListener((info) => write(premiumFromCustomer(info)));
       return true;
@@ -197,14 +218,18 @@ export async function loadStoreProducts(): Promise<Partial<Record<PlanId, StoreP
         productIdentifiers: products.map((product) => product.identifier),
       }).catch(() => ({}));
       for (const product of products) {
-        const plan = planForAppleProduct(product.identifier);
+        const plan = planFor(product.identifier);
         if (!plan) continue;
         const intro = product.introPrice;
-        // 2 = eligible: this person has not used the trial yet.
+        // iOS: an introductory offer at 0 that this person can still use
+        // (2 = eligible). Google Play only offers a free phase to people
+        // who are eligible, so its presence is the answer.
         const trialDays =
-          intro && intro.price === 0 && eligibility[product.identifier]?.status === 2
-            ? trialLength(intro.periodUnit, intro.periodNumberOfUnits, intro.cycles)
-            : undefined;
+          Capacitor.getPlatform() === "android"
+            ? isoDays(product.defaultOption?.freePhase?.billingPeriod.iso8601)
+            : intro && intro.price === 0 && eligibility[product.identifier]?.status === 2
+              ? trialLength(intro.periodUnit, intro.periodNumberOfUnits, intro.cycles)
+              : undefined;
         result[plan] = { price: product.price, priceString: product.priceString, ...(trialDays ? { trialDays } : {}) };
       }
     } else {
@@ -277,7 +302,7 @@ export async function purchasePlan(plan: PlanId): Promise<PurchaseOutcome> {
   if (!isNativeApp()) return "failed";
   try {
     if (await ensureRevenueCat()) {
-      const product = (await revenueCatProducts()).find((p) => p.identifier === PLANS[plan].appleProductId);
+      const product = (await revenueCatProducts()).find((p) => planFor(p.identifier) === plan);
       if (!product) return "failed";
       const { customerInfo } = await (await revenueCat()).purchaseStoreProduct({ product });
       // Trust what was just bought even if the entitlement isn't mapped yet.

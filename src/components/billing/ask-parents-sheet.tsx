@@ -2,7 +2,7 @@
 
 import { CreditCard, Send, Smartphone, X } from "lucide-react";
 import { useLocale } from "@/lib/i18n";
-import { PARENTS_URL, PAYWALL_COPY } from "@/lib/paywall-copy";
+import { PARENTS_URL, PAYWALL_COPY, storeCopy } from "@/lib/paywall-copy";
 import { shareText } from "@/lib/native";
 import { EloqMark } from "@/components/ui/eloq-mark";
 
@@ -14,7 +14,7 @@ import { EloqMark } from "@/components/ui/eloq-mark";
  */
 export function AskParentsSheet({ onClose }: { onClose: () => void }) {
   const { locale } = useLocale();
-  const t = PAYWALL_COPY[locale].parents;
+  const t = storeCopy(PAYWALL_COPY[locale]).parents;
 
   const step = "flex items-center gap-3.5";
   const number = "flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[16px] font-bold text-white";

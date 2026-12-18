@@ -124,6 +124,11 @@ export function isNativeApp(): boolean {
   return typeof window !== "undefined" && Capacitor.isNativePlatform();
 }
 
+/** The Android app (Google Play), as opposed to the iOS one or the web. */
+export function isAndroidApp(): boolean {
+  return isNativeApp() && Capacitor.getPlatform() === "android";
+}
+
 /** Vibration can be turned off in the app's settings (on by default). */
 const HAPTICS_KEY = "eloq-haptics";
 

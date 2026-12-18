@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Mic, Briefcase, GraduationCap, Presentation } from "lucide-react";
 import { useDict, useLocale } from "@/lib/i18n";
-import { PAYWALL_COPY } from "@/lib/paywall-copy";
+import { PAYWALL_COPY, storeCopy } from "@/lib/paywall-copy";
 import { cn } from "@/utils/cn";
 
 const CHALLENGE_TYPES = ["improvise", "reading", "explain", "noFillers", "story"] as const;
@@ -18,7 +18,7 @@ const CURVE = [44, 49, 47, 55, 58, 63, 61, 69, 72];
 export function PremiumCarousel({ className, active = false }: { className?: string; active?: boolean }) {
   const d = useDict();
   const { locale } = useLocale();
-  const p = PAYWALL_COPY[locale];
+  const p = storeCopy(PAYWALL_COPY[locale]);
   const s = p.slides;
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);

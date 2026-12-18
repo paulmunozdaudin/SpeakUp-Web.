@@ -25,22 +25,22 @@ export const parentsContent: LegalContent = {
         paragraphs: [
           "Eloq Premium da acceso a todo: el análisis completo de cada práctica y retos sin límite.",
           `Semanal: ${price("weekly", "es")} a la semana. Mensual: ${price("monthly", "es")} al mes. Anual: ${price("yearly", "es")} al año (unos ${yearlyPerWeek("es")} a la semana).`,
-          "Si el plan anual tiene una prueba gratis, no se cobra nada hasta que termina, y si se cancela antes no se paga nada. Apple muestra siempre el precio exacto y la fecha del primer cobro antes de confirmar.",
+          "Si el plan anual tiene una prueba gratis, no se cobra nada hasta que termina, y si se cancela antes no se paga nada. La tienda (Apple o Google Play) muestra siempre el precio exacto y la fecha del primer cobro antes de confirmar.",
         ],
       },
       {
         heading: "Cómo se paga",
         paragraphs: [
-          "El pago se hace a través de Apple, como cualquier compra en la App Store. Hay dos formas:",
-          "Desde vuestro móvil, con «En familia» de Apple: si tenéis activado «Solicitar la compra», cuando pulse comprar os llegará un aviso para aprobarlo o rechazarlo.",
-          "En su móvil: pulsa comprar y vosotros ponéis la contraseña de su cuenta de Apple o vuestra tarjeta.",
+          "El pago se hace a través de la tienda del móvil, como cualquier compra de apps: Apple en el iPhone y Google Play en Android. Hay dos formas:",
+          "Desde vuestro móvil, con «En familia» de Apple o el grupo familiar de Google: si tenéis activada la aprobación de compras, cuando pulse comprar os llegará un aviso para aprobarlo o rechazarlo.",
+          "En su móvil: pulsa comprar y vosotros ponéis la contraseña de su cuenta o vuestra tarjeta.",
           "Al pagar, Eloq se desbloquea solo. No hace falta crear ninguna cuenta.",
         ],
       },
       {
         heading: "Cancelar cuando queráis",
         paragraphs: [
-          "No hay permanencia. La suscripción se renueva automáticamente hasta que se cancela, y se cancela en un minuto desde Ajustes › [su nombre] › Suscripciones en el iPhone, al menos 24 horas antes de la renovación.",
+          "No hay permanencia. La suscripción se renueva automáticamente hasta que se cancela, y se cancela en un minuto, al menos 24 horas antes de la renovación: en el iPhone, desde Ajustes › [su nombre] › Suscripciones; en Android, desde Google Play › Pagos y suscripciones › Suscripciones.",
         ],
       },
       {
@@ -74,22 +74,22 @@ export const parentsContent: LegalContent = {
         paragraphs: [
           "Eloq Premium unlocks everything: the full analysis of every practice and unlimited challenges.",
           `Weekly: ${price("weekly", "en")} a week. Monthly: ${price("monthly", "en")} a month. Yearly: ${price("yearly", "en")} a year (about ${yearlyPerWeek("en")} a week).`,
-          "If the yearly plan has a free trial, nothing is charged until it ends, and cancelling before then costs nothing. Apple always shows the exact price and the date of the first charge before you confirm.",
+          "If the yearly plan has a free trial, nothing is charged until it ends, and cancelling before then costs nothing. The store (Apple or Google Play) always shows the exact price and the date of the first charge before you confirm.",
         ],
       },
       {
         heading: "How to pay",
         paragraphs: [
-          "Payment goes through Apple, like any App Store purchase. There are two ways:",
-          "From your phone, with Apple Family Sharing: if “Ask to Buy” is on, when they tap buy you get a request to approve or decline.",
-          "On their phone: they tap buy and you enter their Apple Account password or your card.",
+          "Payment goes through the phone's app store, like any app purchase: Apple on iPhone and Google Play on Android. There are two ways:",
+          "From your phone, with Apple Family Sharing or a Google family group: if purchase approval is on, when they tap buy you get a request to approve or decline.",
+          "On their phone: they tap buy and you enter their account password or your card.",
           "Once paid, Eloq unlocks by itself. No account needs to be created.",
         ],
       },
       {
         heading: "Cancel anytime",
         paragraphs: [
-          "No commitment. The subscription renews automatically until cancelled, and you cancel it in a minute in Settings › [their name] › Subscriptions on the iPhone, at least 24 hours before it renews.",
+          "No commitment. The subscription renews automatically until cancelled, and you cancel it in a minute, at least 24 hours before it renews: on iPhone in Settings › [their name] › Subscriptions; on Android in Google Play › Payments & subscriptions › Subscriptions.",
         ],
       },
       {
@@ -123,22 +123,22 @@ export const parentsContent: LegalContent = {
         paragraphs: [
           "Eloq Premium débloque tout : l'analyse complète de chaque entraînement et des défis illimités.",
           `Hebdomadaire : ${price("weekly", "fr")} par semaine. Mensuel : ${price("monthly", "fr")} par mois. Annuel : ${price("yearly", "fr")} par an (environ ${yearlyPerWeek("fr")} par semaine).`,
-          "Si l'offre annuelle comprend un essai gratuit, rien n'est facturé avant la fin de l'essai, et annuler avant ne coûte rien. Apple affiche toujours le prix exact et la date du premier paiement avant de confirmer.",
+          "Si l'offre annuelle comprend un essai gratuit, rien n'est facturé avant la fin de l'essai, et annuler avant ne coûte rien. La boutique (Apple ou Google Play) affiche toujours le prix exact et la date du premier paiement avant de confirmer.",
         ],
       },
       {
         heading: "Comment payer",
         paragraphs: [
-          "Le paiement passe par Apple, comme tout achat sur l'App Store. Deux possibilités :",
-          "Depuis votre téléphone, avec le Partage familial d'Apple : si « Demander l'autorisation d'achat » est activé, vous recevez une demande à accepter ou refuser quand il appuie sur acheter.",
-          "Sur son téléphone : il appuie sur acheter et vous saisissez le mot de passe de son compte Apple ou votre carte.",
+          "Le paiement passe par la boutique du téléphone, comme tout achat d'app : Apple sur iPhone et Google Play sur Android. Deux possibilités :",
+          "Depuis votre téléphone, avec le Partage familial d'Apple ou un groupe familial Google : si l'approbation des achats est activée, vous recevez une demande à accepter ou refuser quand il appuie sur acheter.",
+          "Sur son téléphone : il appuie sur acheter et vous saisissez le mot de passe de son compte ou votre carte.",
           "Une fois payé, Eloq se débloque tout seul. Aucun compte à créer.",
         ],
       },
       {
         heading: "Annuler quand vous voulez",
         paragraphs: [
-          "Sans engagement. L'abonnement se renouvelle automatiquement jusqu'à son annulation, qui se fait en une minute dans Réglages › [son nom] › Abonnements sur l'iPhone, au moins 24 heures avant le renouvellement.",
+          "Sans engagement. L'abonnement se renouvelle automatiquement jusqu'à son annulation, qui se fait en une minute, au moins 24 heures avant le renouvellement : sur iPhone dans Réglages › [son nom] › Abonnements ; sur Android dans Google Play › Paiements et abonnements › Abonnements.",
         ],
       },
       {

@@ -17,6 +17,22 @@ const config: CapacitorConfig = {
     // this, iOS treats the redirect as an external link and opens Safari.
     allowNavigation: ["eloq-oral.com", "www.eloq-oral.com"],
   },
+  android: {
+    // Same native plugins as iOS (see there): purchases through RevenueCat
+    // (Google Play Billing on Android), not the older StoreKit-only plugin.
+    includePlugins: [
+      "@capacitor-community/keep-awake",
+      "@capacitor/app",
+      "@capacitor/browser",
+      "@capacitor/haptics",
+      "@capacitor/local-notifications",
+      "@capacitor/share",
+      "@capacitor/splash-screen",
+      "@capacitor/status-bar",
+      "@revenuecat/purchases-capacitor",
+    ],
+    backgroundColor: "#09090b",
+  },
   ios: {
     // The native plugins built into the app. In-app purchases go through
     // RevenueCat; the older StoreKit plugin (@capgo/native-purchases) is

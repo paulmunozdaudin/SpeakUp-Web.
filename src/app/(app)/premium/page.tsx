@@ -12,7 +12,7 @@ import { useUser } from "@/hooks/use-user";
 import { useWebPlans } from "@/hooks/use-web-plans";
 import { useDict, useLocale } from "@/lib/i18n";
 import { fill } from "@/lib/challenges";
-import { hapticSuccess } from "@/lib/native";
+import { hapticSuccess, isAndroidApp } from "@/lib/native";
 import { DEFAULT_PLAN, formatEuros, PLAN_IDS, PLANS, type PlanId } from "@/lib/plans";
 import {
   loadStoreProducts,
@@ -27,7 +27,7 @@ import { PlanPicker, type PlanPrice } from "@/components/billing/plan-picker";
 import { PremiumCarousel } from "@/components/billing/premium-carousel";
 import { TrialOffer } from "@/components/billing/trial-offer";
 import { AskParentsSheet } from "@/components/billing/ask-parents-sheet";
-import { PAYWALL_COPY } from "@/lib/paywall-copy";
+import { PAYWALL_COPY, storeCopy } from "@/lib/paywall-copy";
 import { scheduleTrialReminder } from "@/lib/reminders";
 
 
@@ -72,7 +72,7 @@ export default function PremiumPage() {
     setPreviewTrial(process.env.NODE_ENV !== "production" && params.has("previewTrial"));
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
-  const p = PAYWALL_COPY[locale];
+  const p = storeCopy(PAYWALL_COPY[locale]);
   const [view, setView] = useState<"plans" | "trial">("plans");
   const [trialSeen, setTrialSeen] = useState(false);
   const [parentsOpen, setParentsOpen] = useState(false);
@@ -166,7 +166,7 @@ export default function PremiumPage() {
     setMessage(null);
     setBusy(true);
     const found = await restorePurchases();
-    setMessage({ tone: found ? "info" : "error", text: found ? m.restored : m.nothingToRestore });
+    setMessage({ tone: found ? "info" : "error", text: found ? m.restored : isAndroidApp() ? m.nothingToRestoreAndroid : m.nothingToRestore });
     setBusy(false);
   }
 

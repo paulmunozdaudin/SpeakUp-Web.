@@ -56,7 +56,10 @@ export async function fetchAccountSubscription(userId: string): Promise<AccountS
       return null;
     }
     const body = (await response.json()) as SubscriberResponse;
-    const ours = Object.values(body.subscriber?.entitlements ?? {}).filter((e) => planForAppleProduct(e.product_identifier));
+    // Google Play ids carry the base plan after a colon ("…yearly:yearly").
+    const ours = Object.values(body.subscriber?.entitlements ?? {}).filter((e) =>
+      planForAppleProduct(e.product_identifier.split(":")[0]),
+    );
     const now = Date.now();
     const latest = ours
       .map((e) => e.expires_date)

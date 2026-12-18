@@ -1,4 +1,5 @@
 import type { Locale } from "@/lib/i18n";
+import { isAndroidApp } from "@/lib/native";
 
 /**
  * Text for the paywall's newer pieces: the "what you get" carousel, the
@@ -6,6 +7,8 @@ import type { Locale } from "@/lib/i18n";
  * filled with fill() from "@/lib/challenges".
  */
 export interface PaywallCopy {
+  /** Same texts for the Android app, where Google Play takes payment. */
+  android: { legal: string; reminderBody: string; theirPhoneNote: string; yourPhoneNote: string };
   carouselTitle: string;
   /** Same heading, for someone who already has Premium. */
   carouselTitleActive: string;
@@ -99,6 +102,12 @@ const es: PaywallCopy = {
     reminderTitle: "Tu prueba gratis acaba mañana",
     reminderBody: "Si no quieres seguir, cancélala hoy en Ajustes › Apple ID › Suscripciones.",
   },
+  android: {
+    legal: "Prueba gratuita de {n} días. Después, {price} al año con renovación automática. Cancela al menos 24 h antes de que termine la prueba en Google Play › Pagos y suscripciones › Suscripciones para no pagar.",
+    reminderBody: "Si no quieres seguir, cancélala hoy en Google Play › Pagos y suscripciones › Suscripciones.",
+    theirPhoneNote: "Con el grupo familiar de Google",
+    yourPhoneNote: "Si no usáis grupo familiar",
+  },
   parents: {
     button: "Pídeselo a tus padres",
     link: "¿No tienes tarjeta? Pídeselo a tus padres",
@@ -160,6 +169,12 @@ const en: PaywallCopy = {
     allPlans: "See all plans",
     reminderTitle: "Your free trial ends tomorrow",
     reminderBody: "If you don't want to continue, cancel today in Settings › Apple ID › Subscriptions.",
+  },
+  android: {
+    legal: "{n}-day free trial. Then {price} a year, renewing automatically. Cancel at least 24 h before the trial ends in Google Play › Payments & subscriptions › Subscriptions to avoid paying.",
+    reminderBody: "If you don't want to continue, cancel today in Google Play › Payments & subscriptions › Subscriptions.",
+    theirPhoneNote: "With a Google family group",
+    yourPhoneNote: "If you don't use a family group",
   },
   parents: {
     button: "Ask your parents",
@@ -223,6 +238,12 @@ const fr: PaywallCopy = {
     reminderTitle: "Ton essai gratuit se termine demain",
     reminderBody: "Si tu ne veux pas continuer, annule aujourd'hui dans Réglages › Identifiant Apple › Abonnements.",
   },
+  android: {
+    legal: "Essai gratuit de {n} jours. Ensuite, {price} par an avec renouvellement automatique. Annule au moins 24 h avant la fin de l'essai dans Google Play › Paiements et abonnements › Abonnements pour ne rien payer.",
+    reminderBody: "Si tu ne veux pas continuer, annule aujourd'hui dans Google Play › Paiements et abonnements › Abonnements.",
+    theirPhoneNote: "Avec le groupe familial Google",
+    yourPhoneNote: "Sans groupe familial",
+  },
   parents: {
     button: "Demande à tes parents",
     link: "Pas de carte ? Demande à tes parents",
@@ -251,3 +272,15 @@ export const PAYWALL_COPY: Record<Locale, PaywallCopy> = { es, en, fr };
 
 /** The page the "Ask your parents" message links to. */
 export const PARENTS_URL = "https://eloq-oral.com/padres";
+
+/** The copy for the store this person pays through: on the Android app,
+ *  the Apple-specific instructions become Google Play ones. */
+export function storeCopy(copy: PaywallCopy): PaywallCopy {
+  if (!isAndroidApp()) return copy;
+  return {
+    ...copy,
+    trial: { ...copy.trial, legal: copy.android.legal, reminderBody: copy.android.reminderBody },
+    parents: { ...copy.parents, theirPhoneNote: copy.android.theirPhoneNote, yourPhoneNote: copy.android.yourPhoneNote },
+  };
+}
+

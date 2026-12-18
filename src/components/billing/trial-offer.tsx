@@ -5,7 +5,7 @@ import Link from "next/link";
 import { CheckCircle2, Settings, Users, X } from "lucide-react";
 import { useDict, useLocale } from "@/lib/i18n";
 import { fill } from "@/lib/challenges";
-import { PAYWALL_COPY } from "@/lib/paywall-copy";
+import { PAYWALL_COPY, storeCopy } from "@/lib/paywall-copy";
 import { EloqMark } from "@/components/ui/eloq-mark";
 import { cn } from "@/utils/cn";
 
@@ -43,8 +43,8 @@ export function TrialOffer({
 }) {
   const d = useDict();
   const { locale } = useLocale();
-  const t = PAYWALL_COPY[locale].trial;
-  const parents = PAYWALL_COPY[locale].parents;
+  const t = storeCopy(PAYWALL_COPY[locale]).trial;
+  const parents = storeCopy(PAYWALL_COPY[locale]).parents;
   // When the screen opened: the trial would start now.
   const [now] = useState(() => Date.now());
   const chargeDate = new Date(now + trialDays * 86_400_000).toLocaleDateString(LOCALE_TAGS[locale], {

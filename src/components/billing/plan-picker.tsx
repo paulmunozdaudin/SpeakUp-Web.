@@ -2,7 +2,7 @@
 
 import { Check } from "lucide-react";
 import { useDict, useLocale } from "@/lib/i18n";
-import { PAYWALL_COPY } from "@/lib/paywall-copy";
+import { PAYWALL_COPY, storeCopy } from "@/lib/paywall-copy";
 import { fill } from "@/lib/challenges";
 import { formatEuros, PLAN_IDS, pricePerWeek, savingVsWeekly, type PlanId } from "@/lib/plans";
 import { cn } from "@/utils/cn";
@@ -34,7 +34,7 @@ export function PlanPicker({
   const d = useDict();
   const m = d.premium;
   const { locale } = useLocale();
-  const p = PAYWALL_COPY[locale];
+  const p = storeCopy(PAYWALL_COPY[locale]);
   const weekly = prices.weekly?.price ?? 0;
   const offered = PLAN_IDS.filter((plan) => prices[plan]);
   const best = offered.reduce<PlanId | null>(

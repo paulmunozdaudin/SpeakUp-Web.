@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Eloq</string>
+    <string name="title_activity_main">Eloq</string>
+    <string name="package_name">com.eloqoral.app</string>
+    <string name="custom_url_scheme">com.eloqoral.app</string>
+</resources>
