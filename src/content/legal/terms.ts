@@ -7,7 +7,7 @@ import type { LegalContent } from "./types";
 export const termsContent: LegalContent = {
   es: {
     title: "Términos de Uso",
-    updated: "Última actualización: 30 de noviembre de 2026",
+    updated: "Última actualización: 19 de diciembre de 2026",
     intro:
       "Al usar Eloq AI aceptas estos términos. Léelos con calma — hemos intentado que sean claros y reflejen lo que el producto realmente hace hoy.",
     sections: [
@@ -48,10 +48,11 @@ export const termsContent: LegalContent = {
       {
         heading: "6. Planes y pagos",
         paragraphs: [
-          "Eloq AI ofrece un plan gratuito y un plan de pago, Eloq Premium, con tres periodos de facturación: semanal (5,99 €), mensual (12,99 €) y anual (59,99 €). El plan gratuito incluye el reto del día y hasta 2 prácticas más por semana; Premium incluye prácticas ilimitadas. El precio que se aplica es el que se muestra en el momento de la contratación.",
+          "Eloq AI ofrece un plan gratuito y un plan de pago, Eloq Premium, con tres periodos de facturación: semanal (5,99 €), mensual (12,99 €) y anual (59,99 €). Sin suscripción puedes hacer tu primera práctica gratis y ver su nota; el análisis completo y el resto de prácticas requieren Eloq Premium, que incluye prácticas ilimitadas. El plan anual puede incluir unos días de prueba gratis: si no cancelas antes de que termine la prueba, se cobra el plan anual. El precio que se aplica es el que se muestra en el momento de la contratación (en las apps, el que indica la tienda de tu país).",
           "La suscripción se renueva automáticamente al final de cada periodo (semana, mes o año) por el mismo importe hasta que la canceles. Si cancelas, conservas el acceso Premium hasta el final del periodo ya pagado.",
           "En la web, los pagos se procesan a través de Lemon Squeezy; nosotros no almacenamos los datos completos de tu tarjeta, y puedes cancelar en cualquier momento desde tu perfil (portal de facturación).",
           "En la app de iOS, la compra se hace con tu cuenta de Apple: el cobro se carga a tu Apple ID al confirmar la compra y la suscripción se renueva salvo que la canceles al menos 24 horas antes del final del periodo. Se gestiona y se cancela desde los ajustes de tu cuenta de Apple (Ajustes → tu nombre → Suscripciones). Una suscripción comprada en la app queda asociada a tu Apple ID y se puede recuperar con «Restaurar compras».",
+          "En la app de Android, la compra se hace con tu cuenta de Google Play: el cobro se carga a tu forma de pago de Google Play al confirmar la compra y la suscripción se renueva automáticamente hasta que la canceles. Se gestiona y se cancela desde Google Play (Perfil → Pagos y suscripciones → Suscripciones). Una suscripción comprada en la app queda asociada a tu cuenta de Google y se puede recuperar con «Restaurar compras».",
           "Podemos cambiar los precios en el futuro; si te afecta como suscriptor activo, te avisaremos con antelación razonable antes de que se aplique en tu siguiente renovación.",
         ],
       },
@@ -62,6 +63,7 @@ export const termsContent: LegalContent = {
           "Si resides en la Unión Europea, la ley te reconoce un derecho de desistimiento de 14 días en contrataciones a distancia. Para servicios digitales como este, ese derecho se pierde si accedes al contenido Premium inmediatamente tras contratarlo con tu consentimiento expreso — algo que ocurre automáticamente al suscribirte, ya que el acceso se activa al instante. Dicho esto, si nos escribes dentro de los 14 días siguientes a tu primera suscripción y apenas has usado el plan Premium, valoraremos el reembolso de buena fe caso por caso.",
           "Para solicitar un reembolso o resolver cualquier duda sobre un cargo, escribe a paulmunozdaudin@gmail.com.",
           "Las compras hechas en la app de iOS las cobra Apple, y su reembolso se solicita a Apple (reportaproblem.apple.com); nosotros no podemos devolver esos importes.",
+          "Las compras hechas en la app de Android las cobra Google, y su reembolso se solicita a Google Play según sus políticas de reembolso.",
         ],
       },
       {
@@ -73,7 +75,7 @@ export const termsContent: LegalContent = {
       {
         heading: "9. Cancelación",
         paragraphs: [
-          "Puedes dejar de usar el servicio cuando quieras. Si tienes cuenta y quieres eliminarla, escríbenos a paulmunozdaudin@gmail.com. Podemos suspender o cerrar cuentas que incumplan estos términos, avisando cuando sea razonablemente posible.",
+          "Puedes dejar de usar el servicio cuando quieras. Si tienes cuenta y quieres eliminarla, hazlo desde Ajustes → «Eliminar cuenta» o escríbenos a paulmunozdaudin@gmail.com. Eliminar la cuenta no cancela una suscripción hecha con Apple o Google: cancélala también desde tu tienda. Podemos suspender o cerrar cuentas que incumplan estos términos, avisando cuando sea razonablemente posible.",
         ],
       },
       {
@@ -104,7 +106,7 @@ export const termsContent: LegalContent = {
   },
   fr: {
     title: "Conditions d'Utilisation",
-    updated: "Dernière mise à jour : 30 novembre 2026",
+    updated: "Dernière mise à jour : 19 décembre 2026",
     intro:
       "En utilisant Eloq AI, tu acceptes ces conditions. Prends un moment pour les lire — nous avons essayé de les garder claires et fidèles à ce que le produit fait réellement aujourd'hui.",
     sections: [
@@ -145,10 +147,11 @@ export const termsContent: LegalContent = {
       {
         heading: "6. Formules et paiement",
         paragraphs: [
-          "Eloq AI propose une formule gratuite et une formule payante, Eloq Premium, avec trois périodes de facturation : hebdomadaire (5,99 €), mensuelle (12,99 €) et annuelle (59,99 €). La formule gratuite inclut le défi du jour et jusqu'à 2 entraînements de plus par semaine ; Premium inclut des entraînements illimités. Le prix appliqué est celui affiché au moment de la souscription.",
+          "Eloq AI propose une formule gratuite et une formule payante, Eloq Premium, avec trois périodes de facturation : hebdomadaire (5,99 €), mensuelle (12,99 €) et annuelle (59,99 €). Sans abonnement, tu peux faire ton premier entraînement gratuitement et voir sa note ; l'analyse complète et les entraînements suivants nécessitent Eloq Premium, qui inclut des entraînements illimités. La formule annuelle peut inclure quelques jours d'essai gratuit : si tu n'annules pas avant la fin de l'essai, la formule annuelle est facturée. Le prix appliqué est celui affiché au moment de la souscription (dans les applications, celui indiqué par la boutique de ton pays).",
           "L'abonnement se renouvelle automatiquement à la fin de chaque période (semaine, mois ou année) pour le même montant jusqu'à ce que tu l'annules. Si tu annules, tu conserves l'accès Premium jusqu'à la fin de la période déjà payée.",
           "Sur le site, les paiements sont traités via Lemon Squeezy ; nous ne stockons jamais les données complètes de ta carte, et tu peux annuler à tout moment depuis ton profil (portail de facturation).",
           "Dans l'app iOS, l'achat se fait avec ton compte Apple : le paiement est débité de ton identifiant Apple à la confirmation de l'achat et l'abonnement se renouvelle sauf annulation au moins 24 heures avant la fin de la période. Il se gère et s'annule dans les réglages de ton compte Apple (Réglages → ton nom → Abonnements). Un abonnement acheté dans l'app est lié à ton identifiant Apple et peut être récupéré avec « Restaurer les achats ».",
+          "Dans l'app Android, l'achat se fait avec ton compte Google Play : le paiement est débité de ton moyen de paiement Google Play à la confirmation de l'achat et l'abonnement se renouvelle automatiquement jusqu'à ce que tu l'annules. Il se gère et s'annule dans Google Play (Profil → Paiements et abonnements → Abonnements). Un abonnement acheté dans l'app est lié à ton compte Google et peut être récupéré avec « Restaurer les achats ».",
           "Nous pouvons modifier les prix à l'avenir ; si tu es abonné actif, nous te préviendrons avec un délai raisonnable avant que cela s'applique à ton prochain renouvellement.",
         ],
       },
@@ -159,6 +162,7 @@ export const termsContent: LegalContent = {
           "Si tu résides dans l'Union européenne, la loi te reconnaît un droit de rétractation de 14 jours pour les contrats conclus à distance. Pour les services numériques comme celui-ci, ce droit est perdu dès lors que tu accèdes au contenu Premium immédiatement après la souscription avec ton consentement exprès — ce qui se produit automatiquement lors de l'abonnement, puisque l'accès est activé instantanément. Cela dit, si tu nous écris dans les 14 jours suivant ta première souscription et que tu as à peine utilisé le plan Premium, nous étudierons un remboursement de bonne foi, au cas par cas.",
           "Pour demander un remboursement ou pour toute question sur un prélèvement, écris à paulmunozdaudin@gmail.com.",
           "Les achats effectués dans l'app iOS sont facturés par Apple, et leur remboursement se demande à Apple (reportaproblem.apple.com) ; nous ne pouvons pas rembourser ces montants nous-mêmes.",
+          "Les achats effectués dans l'app Android sont facturés par Google, et leur remboursement se demande à Google Play selon ses règles de remboursement.",
         ],
       },
       {
@@ -170,7 +174,7 @@ export const termsContent: LegalContent = {
       {
         heading: "9. Résiliation",
         paragraphs: [
-          "Tu peux arrêter d'utiliser le service à tout moment. Si tu as un compte et souhaites le supprimer, écris-nous à paulmunozdaudin@gmail.com. Nous pouvons suspendre ou fermer les comptes qui enfreignent ces conditions, en te prévenant lorsque cela est raisonnablement possible.",
+          "Tu peux arrêter d'utiliser le service à tout moment. Si tu as un compte et souhaites le supprimer, fais-le depuis Réglages → « Supprimer le compte » ou écris-nous à paulmunozdaudin@gmail.com. Supprimer ton compte n'annule pas un abonnement souscrit via Apple ou Google : annule-le aussi depuis ta boutique. Nous pouvons suspendre ou fermer les comptes qui enfreignent ces conditions, en te prévenant lorsque cela est raisonnablement possible.",
         ],
       },
       {
@@ -201,7 +205,7 @@ export const termsContent: LegalContent = {
   },
   en: {
     title: "Terms of Use",
-    updated: "Last updated: November 30, 2026",
+    updated: "Last updated: December 19, 2026",
     intro:
       "By using Eloq AI you agree to these terms. Take a moment to read them — we've tried to keep them clear and accurate to what the product actually does today.",
     sections: [
@@ -242,10 +246,11 @@ export const termsContent: LegalContent = {
       {
         heading: "6. Plans and payment",
         paragraphs: [
-          "Eloq AI offers a free plan and a paid plan, Eloq Premium, with three billing periods: weekly (€5.99), monthly (€12.99) and yearly (€59.99). The free plan includes the daily challenge and up to 2 more practices per week; Premium includes unlimited practices. The price that applies is the one shown when you subscribe.",
+          "Eloq AI offers a free plan and a paid plan, Eloq Premium, with three billing periods: weekly (€5.99), monthly (€12.99) and yearly (€59.99). Without a subscription you can do your first practice for free and see its score; the full analysis and further practices require Eloq Premium, which includes unlimited practices. The yearly plan may include a few free trial days: if you don't cancel before the trial ends, the yearly plan is charged. The price that applies is the one shown when you subscribe (in the apps, the one shown by your country's store).",
           "The subscription renews automatically at the end of each period (week, month or year) for the same amount until you cancel. If you cancel, you keep Premium access until the end of the period already paid for.",
           "On the website, payments are processed through Lemon Squeezy; we never store your full card details, and you can cancel at any time from your profile (billing portal).",
           "In the iOS app, the purchase is made with your Apple account: payment is charged to your Apple ID when you confirm the purchase, and the subscription renews unless it is cancelled at least 24 hours before the end of the period. You manage and cancel it in your Apple account settings (Settings → your name → Subscriptions). A subscription bought in the app is tied to your Apple ID and can be recovered with “Restore purchases”.",
+          "In the Android app, the purchase is made with your Google Play account: payment is charged to your Google Play payment method when you confirm the purchase, and the subscription renews automatically until you cancel it. You manage and cancel it in Google Play (Profile → Payments & subscriptions → Subscriptions). A subscription bought in the app is tied to your Google account and can be recovered with “Restore purchases”.",
           "We may change prices in the future; if you're an active subscriber, we'll give you reasonable advance notice before it applies to your next renewal.",
         ],
       },
@@ -256,6 +261,7 @@ export const termsContent: LegalContent = {
           "If you're in the European Union, the law gives you a 14-day right of withdrawal for distance contracts. For digital services like this one, that right is lost once you access the Premium content immediately after subscribing with your express consent — which happens automatically when you subscribe, since access is activated instantly. That said, if you email us within 14 days of your first subscription and have barely used the Premium plan, we'll consider a good-faith refund on a case-by-case basis.",
           "To request a refund or ask about a charge, write to paulmunozdaudin@gmail.com.",
           "Purchases made in the iOS app are billed by Apple, and refunds for them are requested from Apple (reportaproblem.apple.com); we cannot refund those ourselves.",
+          "Purchases made in the Android app are billed by Google, and refunds for them are requested from Google Play under its refund policies.",
         ],
       },
       {
@@ -267,7 +273,7 @@ export const termsContent: LegalContent = {
       {
         heading: "9. Cancellation",
         paragraphs: [
-          "You can stop using the service at any time. If you have an account and want it deleted, email us at paulmunozdaudin@gmail.com. We may suspend or close accounts that violate these terms, notifying you when reasonably possible.",
+          "You can stop using the service at any time. If you have an account and want it deleted, do it from Settings → “Delete account” or email us at paulmunozdaudin@gmail.com. Deleting your account does not cancel a subscription made through Apple or Google: cancel it in your store too. We may suspend or close accounts that violate these terms, notifying you when reasonably possible.",
         ],
       },
       {
