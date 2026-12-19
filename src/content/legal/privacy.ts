@@ -62,7 +62,7 @@ export const privacyContent: LegalContent = {
         heading: "6. Cuánto tiempo conservamos tus datos",
         paragraphs: [
           "Los datos de tu cuenta y tus sesiones guardadas se conservan mientras la cuenta esté activa. Puedes borrar cualquier práctica individual en cualquier momento desde el historial.",
-          "Puedes eliminar tu cuenta por completo, con todo tu historial, desde tu perfil («Eliminar cuenta»). Si lo prefieres, escríbenos a paulmunozdaudin@gmail.com y lo hacemos por ti.",
+          "Puedes eliminar tu cuenta por completo, con todo tu historial, desde Perfil → Ajustes → «Eliminar cuenta». Si lo prefieres, escríbenos a paulmunozdaudin@gmail.com y lo hacemos por ti.",
         ],
       },
       {
@@ -154,7 +154,7 @@ export const privacyContent: LegalContent = {
         heading: "6. Combien de temps nous conservons tes données",
         paragraphs: [
           "Les données de ton compte et tes sessions enregistrées sont conservées tant que ton compte est actif. Tu peux supprimer n'importe quel entraînement individuel à tout moment depuis ton historique.",
-          "Tu peux supprimer ton compte entièrement, avec tout ton historique, depuis ton profil (« Supprimer le compte »). Si tu préfères, écris-nous à paulmunozdaudin@gmail.com et nous le ferons pour toi.",
+          "Tu peux supprimer ton compte entièrement, avec tout ton historique, depuis Profil → Réglages → « Supprimer le compte ». Si tu préfères, écris-nous à paulmunozdaudin@gmail.com et nous le ferons pour toi.",
         ],
       },
       {
@@ -246,7 +246,7 @@ export const privacyContent: LegalContent = {
         heading: "6. How long we keep your data",
         paragraphs: [
           "Your account data and saved sessions are kept while your account is active. You can delete any individual practice at any time from your history.",
-          "You can delete your account entirely, with all your history, from your profile (\"Delete account\"). If you prefer, email us at paulmunozdaudin@gmail.com and we'll do it for you.",
+          "You can delete your account entirely, with all your history, from Profile → Settings → \"Delete account\". If you prefer, email us at paulmunozdaudin@gmail.com and we'll do it for you.",
         ],
       },
       {
