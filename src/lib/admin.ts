@@ -10,3 +10,12 @@ const ADMIN_EMAILS = ["paulmunozdaudin@gmail.com", "pauldaudinmunoz@gmail.com"];
 export function isAdminEmail(email: string | null | undefined): boolean {
   return ADMIN_EMAILS.includes((email ?? "").toLowerCase());
 }
+
+/** The demo account given to App Store and Google Play reviewers (in the
+ *  "App Review Information" / "App access" forms): it has Premium without
+ *  a purchase, so reviewers can see every feature. */
+const REVIEW_EMAILS = ["paulmunozdaudin+revision@gmail.com"];
+
+export function isReviewAccount(email: string | null | undefined): boolean {
+  return REVIEW_EMAILS.includes((email ?? "").toLowerCase());
+}

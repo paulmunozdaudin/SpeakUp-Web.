@@ -25,7 +25,7 @@ import type {
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { getLocale, DICTIONARIES } from "@/lib/i18n";
 import { accountPremiumHidden } from "@/lib/admin-preview";
-import { isAdminEmail } from "@/lib/admin";
+import { isAdminEmail, isReviewAccount } from "@/lib/admin";
 import { FREE_PRACTICES } from "@/lib/plans";
 import { getDevicePremium } from "@/lib/purchases";
 import { sessionsCache } from "@/lib/sessions-cache";
@@ -161,6 +161,8 @@ export async function checkFreeQuota(): Promise<void> {
   if (getDevicePremium()) return;
 
   const { supabase, userId, email } = await getCurrentUserId();
+  // The store reviewers' demo account always has Premium.
+  if (isReviewAccount(email)) return;
   // Founders: the Settings switch decides, whatever the database says.
   if (isAdminEmail(email)) {
     if (!accountPremiumHidden(email)) return;

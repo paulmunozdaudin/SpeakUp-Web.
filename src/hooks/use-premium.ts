@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { useProfile } from "@/hooks/use-profile";
 import { useUser } from "@/hooks/use-user";
 import { ADMIN_PREVIEW_EVENT, adminUsesPremium } from "@/lib/admin-preview";
-import { isAdminEmail } from "@/lib/admin";
+import { isAdminEmail, isReviewAccount } from "@/lib/admin";
 import { getDevicePremium, PREMIUM_CHANGE_EVENT } from "@/lib/purchases";
 
 function subscribe(callback: () => void) {
@@ -33,7 +33,7 @@ export function usePremium() {
   // Founders see the app as free users unless they opt back in (Settings).
   // and with the switch on they have Premium, whatever the database says.
   const admin = isAdminEmail(user?.email);
-  const onAccount = admin ? adminOn === "on" : subscriptionStatus === "pro";
+  const onAccount = admin ? adminOn === "on" : subscriptionStatus === "pro" || isReviewAccount(user?.email);
   return {
     isPremium: onDevice || onAccount,
     /** Where it comes from, to offer the right way to manage it. */

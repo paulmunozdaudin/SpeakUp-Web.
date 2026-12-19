@@ -434,9 +434,19 @@ export default function SettingsPage() {
             >
               {d.common.logOut}
             </button>
+            {!confirmingDelete && (
+              <button
+                type="button"
+                disabled={accountBusy}
+                onClick={() => setConfirmingDelete(true)}
+                className={cn(ROW, "cursor-pointer justify-center font-medium text-danger disabled:opacity-60")}
+              >
+                {d.profile.deleteAccount}
+              </button>
+            )}
           </Section>
 
-          {confirmingDelete ? (
+          {confirmingDelete && (
             <div className="rounded-3xl border border-danger/30 bg-danger/10 p-4">
               <p className="text-sm text-danger">{d.profile.deleteAccountWarning}</p>
               <div className="mt-3 flex flex-wrap gap-2">
@@ -459,14 +469,6 @@ export default function SettingsPage() {
               </div>
               {deleteError && <p className="mt-3 text-sm text-danger">{d.profile.deleteAccountError}</p>}
             </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setConfirmingDelete(true)}
-              className="mx-auto block cursor-pointer px-3 py-1 text-[13px] font-medium text-muted underline underline-offset-4"
-            >
-              {d.profile.deleteAccount}
-            </button>
           )}
         </>
       )}
