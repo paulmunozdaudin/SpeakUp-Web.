@@ -59,7 +59,7 @@ export function Pricing() {
       <div className="grid gap-4 md:grid-cols-3">
         {d.landing.plans.map((tier, index) => {
           const highlighted = index === HIGHLIGHTED_INDEX;
-          const isFreePlan = index === 0;
+          const isTrialCard = index === 0;
           return (
             <div
               key={tier.name}
@@ -125,7 +125,7 @@ export function Pricing() {
                   {notConfigured && <ManualPaymentNotice />}
                 </div>
               ) : (
-                <Link href={isFreePlan ? "/practice" : "/signup"} className="mt-8">
+                <Link href={isTrialCard ? "/practice" : "/signup"} className="mt-8">
                   <Button
                     variant={highlighted ? "primary" : "secondary"}
                     className="w-full"
