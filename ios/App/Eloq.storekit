@@ -29,7 +29,11 @@
           "familyShareable" : false,
           "groupNumber" : 1,
           "internalID" : "6700000001",
-          "introductoryOffer" : null,
+          "introductoryOffer" : {
+            "internalID" : "6700000011",
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P3D"
+          },
           "localizations" : [
             {
               "description" : "Prácticas ilimitadas durante un año",
