@@ -36,6 +36,7 @@ import {
 import { AnalyzingOverlay, type AnalyzingTake } from "@/components/recording/analyzing-overlay";
 import { analyzeAndSave } from "@/services/analysis.service";
 import { checkFreeQuota, QuotaExceededError } from "@/services/sessions.service";
+import { paywallHref } from "@/lib/paywall-entry";
 import type { PauseEvent } from "@/hooks/use-speech-recorder";
 import type { AudioSegment } from "@/lib/pcm-capture";
 import { reportClientError } from "@/utils/report-error";
@@ -105,7 +106,7 @@ export default function ChallengePlayPage() {
       return true;
     } catch (e) {
       if (e instanceof QuotaExceededError) {
-        router.push("/premium?limit=1");
+        router.push(paywallHref("challenge", type));
         return false;
       }
       return true; // Couldn't check (offline…): the save will check again.
@@ -215,7 +216,7 @@ export default function ChallengePlayPage() {
     } catch (e) {
       setAnalyzing(false);
       if (e instanceof QuotaExceededError) {
-        router.push("/premium?limit=1");
+        router.push(paywallHref("challenge", type));
         return;
       }
       reportClientError("analysis", e instanceof Error ? e.message : String(e));

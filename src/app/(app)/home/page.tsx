@@ -2,11 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Flame, Mic, RotateCcw, Zap } from "lucide-react";
+import { ChevronRight, Crown, Flame, Lock, Mic, RotateCcw, Zap } from "lucide-react";
 import { useMounted } from "@/hooks/use-mounted";
 import { useOnboarding } from "@/hooks/use-onboarding";
 import { useSessions } from "@/hooks/use-sessions";
 import { useUser } from "@/hooks/use-user";
+import { useFreeQuota } from "@/hooks/use-free-quota";
+import { paywallHref } from "@/lib/paywall-entry";
+import { formatEuros, PLANS, pricePerWeek } from "@/lib/plans";
 import { GOAL_PRACTICE } from "@/lib/onboarding";
 import { useDict, useLocale } from "@/lib/i18n";
 import { computeChallengeProgress, DAILY_BONUS_XP, dailyChallenge, fill } from "@/lib/challenges";
@@ -56,7 +59,14 @@ export default function HomePage() {
   const { level, xp } = progress;
   const nextLevelName = level.next === null ? null : c.levels[level.index + 1];
 
-  const challengeHref = daily ? `/challenges/play?type=${daily.type}${done ? "" : "&daily=1"}` : "/challenges";
+  // After the first practice (without Premium) every way in leads to
+  // Premium, each with what it would have opened.
+  const locked = useFreeQuota()?.left === 0;
+  const challengeHref = daily
+    ? locked
+      ? paywallHref("daily", daily.type)
+      : `/challenges/play?type=${daily.type}${done ? "" : "&daily=1"}`
+    : "/challenges";
 
   // The first-run tutorial: for someone who hasn't practised yet and hasn't
   // seen it, or on request (?tutorial=1, from Settings or the welcome).
@@ -106,19 +116,30 @@ export default function HomePage() {
           onClick={() => void hapticTap()}
           className="group mt-8 inline-flex flex-col items-center"
         >
-          <span className="flex h-[112px] w-[112px] items-center justify-center rounded-full bg-accent text-white transition-transform duration-150 group-active:scale-95">
+          <span className="relative flex h-[112px] w-[112px] items-center justify-center rounded-full bg-accent text-white transition-transform duration-150 group-active:scale-95">
             {done ? <RotateCcw className="h-10 w-10" strokeWidth={1.9} /> : <Mic className="h-12 w-12" strokeWidth={1.8} />}
+            {locked && (
+              <span className="absolute -right-0.5 -top-0.5 flex h-9 w-9 items-center justify-center rounded-full bg-[linear-gradient(140deg,#fde047,#f59e0b)] text-[#422006] shadow-[0_6px_18px_-4px_#f59e0b]">
+                <Crown className="h-[18px] w-[18px]" />
+              </span>
+            )}
           </span>
           <span className="mt-4 text-[17px] font-semibold">{done ? h.againLabel : h.startLabel}</span>
         </Link>
         <p className="mx-auto mt-1 max-w-[19rem] text-[13.5px] leading-snug text-muted">
-          {done ? h.doneNote : isNew ? h.howItWorks : fill(h.bonusNote, { n: DAILY_BONUS_XP })}
+          {locked
+            ? fill(d.premium.profileHint, { price: formatEuros(pricePerWeek(PLANS.yearly.price, "yearly"), locale) })
+            : done
+              ? h.doneNote
+              : isNew
+                ? h.howItWorks
+                : fill(h.bonusNote, { n: DAILY_BONUS_XP })}
         </p>
       </section>
 
       {/* The most striking challenge, so nobody misses it. */}
       <Link
-        href="/challenges/play?type=eyeContact"
+        href={locked ? paywallHref("challenge", "eyeContact") : "/challenges/play?type=eyeContact"}
         onClick={() => void hapticTap()}
         className="mt-12 block overflow-hidden rounded-3xl bg-[#07061a] text-white active:opacity-80"
       >
@@ -138,7 +159,11 @@ export default function HomePage() {
             </span>
             <span className="mt-0.5 block text-[13.5px] leading-snug text-white/70">{h.featureMirame}</span>
           </span>
-          <ChevronRight className="h-5 w-5 shrink-0 text-white/60" />
+          {locked ? (
+            <Lock className="h-[18px] w-[18px] shrink-0" style={{ color: XP_COLOR }} />
+          ) : (
+            <ChevronRight className="h-5 w-5 shrink-0 text-white/60" />
+          )}
         </span>
       </Link>
 
@@ -169,7 +194,7 @@ export default function HomePage() {
                 </span>
               }
             />
-            <Link href="/challenges" className="block py-3.5 active:opacity-60">
+            <Link href={locked ? paywallHref("level") : "/challenges"} className="block py-3.5 active:opacity-60">
               <span className="flex items-baseline justify-between gap-3">
                 <span className="truncate text-[16px] font-semibold leading-tight">
                   {fill(h.levelLine, { n: level.index + 1, name: c.levels[level.index] })}

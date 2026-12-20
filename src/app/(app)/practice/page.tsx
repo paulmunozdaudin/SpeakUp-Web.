@@ -36,6 +36,7 @@ import { RecorderPanel } from "@/components/recording/recorder-panel";
 import { AnalyzingOverlay, type AnalyzingTake } from "@/components/recording/analyzing-overlay";
 import { analyzeAndSave } from "@/services/analysis.service";
 import { checkFreeQuota, QuotaExceededError } from "@/services/sessions.service";
+import { paywallHref } from "@/lib/paywall-entry";
 import { QuotaExceededNotice } from "@/components/billing/quota-exceeded-notice";
 import { useDict } from "@/lib/i18n";
 import { useNativeApp } from "@/hooks/use-native-app";
@@ -144,7 +145,7 @@ export default function PracticePage() {
       if (e instanceof QuotaExceededError) {
         // In the app the limit leads straight to the Premium screen; the
         // website shows the notice with its button.
-        if (isNativeApp()) router.push("/premium?limit=1");
+        if (isNativeApp()) router.push(paywallHref("practice"));
         else setQuotaExceeded(true);
       } else {
         reportClientError("quota-check", e instanceof Error ? e.message : String(e));

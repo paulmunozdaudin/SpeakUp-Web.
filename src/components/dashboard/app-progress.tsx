@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, Flame } from "lucide-react";
+import { ChevronRight, Crown, Flame } from "lucide-react";
 import { useMounted } from "@/hooks/use-mounted";
 import { useSessions } from "@/hooks/use-sessions";
+import { useFreeQuota } from "@/hooks/use-free-quota";
+import { paywallHref } from "@/lib/paywall-entry";
+import { computeChallengeProgress } from "@/lib/challenges";
 import { useDict } from "@/lib/i18n";
 import { fill } from "@/lib/challenges";
 import { SKILL_COLORS, skillAverages, weekActivity, EMPTY_WEEK } from "@/lib/app-progress";
@@ -33,6 +36,9 @@ export function AppProgress() {
   const week = mounted ? weekActivity(sessions) : EMPTY_WEEK;
   const skills = skillAverages(sessions);
   const recent = sessions.slice(0, 4);
+  const locked = useFreeQuota()?.left === 0;
+  const { level, xp } = computeChallengeProgress(sessions);
+  const nextLevel = level.next === null ? null : d.challenges.levels[level.index + 1];
 
   // Latest practice against the average of the ones before it.
   const improvement =
@@ -99,6 +105,22 @@ export function AppProgress() {
           )}
         </div>
       </section>
+
+      {locked && nextLevel && level.next !== null && (
+        <Link
+          href={paywallHref("level")}
+          className="mt-8 flex items-center gap-3.5 rounded-3xl bg-[#facc15]/12 p-4 active:opacity-80"
+        >
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[linear-gradient(140deg,#fde047,#f59e0b)] text-[#422006]">
+            <Crown className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[16px] font-semibold leading-tight">{fill(a.levelUpTitle, { level: nextLevel })}</span>
+            <span className="mt-0.5 block text-[13.5px] leading-snug text-muted">{fill(a.levelUpText, { xp: level.next - xp })}</span>
+          </span>
+          <ChevronRight className="h-5 w-5 shrink-0 text-muted/60" />
+        </Link>
+      )}
 
       <Figures
         className="mt-8"

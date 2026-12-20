@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Crown, Settings, Users, X } from "lucide-react";
+import { Crown, Users, X } from "lucide-react";
 import { useImmersive } from "@/hooks/use-immersive";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { usePremium } from "@/hooks/use-premium";
@@ -30,6 +30,10 @@ import { AskParentsSheet } from "@/components/billing/ask-parents-sheet";
 import { PAYWALL_COPY, storeCopy } from "@/lib/paywall-copy";
 import { scheduleTrialReminder } from "@/lib/reminders";
 import { getSession } from "@/services/sessions.service";
+import { useSessions } from "@/hooks/use-sessions";
+import { computeChallengeProgress } from "@/lib/challenges";
+import { isChallengeType, markPaywallSeen } from "@/lib/paywall-entry";
+import type { ChallengeType } from "@/types";
 import { scoreLabelKey } from "@/utils/score";
 
 
@@ -53,6 +57,12 @@ export default function PremiumPage() {
   // restore a plan bought elsewhere, legal.
   const quota = useFreeQuota();
   const hardLocked = quota !== null && quota.left === 0;
+  // Seen for this launch: closing it now lets them look around the app.
+  useEffect(() => {
+    if (hardLocked) markPaywallSeen();
+  }, [hardLocked]);
+  const { sessions } = useSessions();
+  const progress = computeChallengeProgress(sessions);
 
   // On the website only the plans with a checkout behind them are offered.
   const { plans: webPlans, selected, setSelected } = useWebPlans(!native);
@@ -63,7 +73,8 @@ export default function PremiumPage() {
   const [manualPayment, setManualPayment] = useState(false);
   // Why they are here: the free practice is used (?limit=1), or they just
   // saw their score and the full analysis is locked (?from=result).
-  const [reason, setReason] = useState<"limit" | "result" | null>(null);
+  const [reason, setReason] = useState<"limit" | "result" | "challenge" | "daily" | "level" | "practice" | null>(null);
+  const [challenge, setChallenge] = useState<ChallengeType | null>(null);
   // Development only: ?previewTrial shows the free-trial screens in a
   // browser, where the App Store (and its trial) isn't available.
   const [previewTrial, setPreviewTrial] = useState(false);
@@ -80,7 +91,16 @@ export default function PremiumPage() {
         .catch(() => {});
     }
     /* eslint-disable react-hooks/set-state-in-effect */
-    setReason(params.get("from") === "result" ? "result" : params.get("limit") === "1" ? "limit" : null);
+    const from = params.get("from");
+    setReason(
+      from === "result" || from === "challenge" || from === "daily" || from === "level" || from === "practice"
+        ? from
+        : params.get("limit") === "1"
+          ? "limit"
+          : null,
+    );
+    const c = params.get("c");
+    if (isChallengeType(c)) setChallenge(c);
     setPreviewTrial(process.env.NODE_ENV !== "production" && params.has("previewTrial"));
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
@@ -146,7 +166,9 @@ export default function PremiumPage() {
       setView("trial");
       return;
     }
-    if (window.history.length > 1) router.back();
+    // After the first practice there is nothing "back" to go to: the app.
+    if (hardLocked) router.replace("/home");
+    else if (window.history.length > 1) router.back();
     else router.push(native ? "/home" : "/profile");
   }
 
@@ -194,6 +216,28 @@ export default function PremiumPage() {
 
   const parentsSheet = parentsOpen && <AskParentsSheet onClose={() => setParentsOpen(false)} />;
 
+  // One line on what brought them here: what they were about to do, or how
+  // far they have come — never the same generic "limit reached" each time.
+  const a = d.appUi;
+  const nextLevelName = progress.level.next === null ? null : d.challenges.levels[progress.level.index + 1];
+  const toNext = progress.level.next === null ? 0 : progress.level.next - progress.xp;
+  const contextText: string | null =
+    reason === "result"
+      ? a.resultLockedBanner
+      : reason === "challenge" && challenge
+        ? fill(a.paywallChallenge, { name: d.challenges.types[challenge].name })
+        : reason === "daily" && challenge
+          ? fill(a.paywallDaily, { name: d.challenges.types[challenge].name })
+          : reason === "level" && nextLevelName
+            ? fill(a.paywallLevel, { xp: toNext, level: nextLevelName })
+            : reason === "practice"
+              ? a.paywallPractice
+              : reason === "limit" || hardLocked
+                ? progress.xp > 0 && nextLevelName
+                  ? fill(a.paywallProgress, { xp: progress.xp, level: nextLevelName })
+                  : a.limitReached
+                : null;
+
   if (view === "trial" && trialDays && prices.yearly && !premium.isPremium) {
     return (
       <>
@@ -202,7 +246,7 @@ export default function PremiumPage() {
           trialDays={trialDays}
           priceString={prices.yearly.priceString}
           busy={busy || storeLoading}
-          locked={hardLocked}
+          context={contextText ?? undefined}
           onStart={() => {
             setSelected("yearly");
             void handleContinue("yearly");
@@ -226,24 +270,14 @@ export default function PremiumPage() {
         aria-hidden
         className="pointer-events-none absolute -inset-x-4 -top-24 -z-10 h-[460px] bg-[radial-gradient(ellipse_110%_70%_at_50%_0%,color-mix(in_srgb,#facc15_16%,transparent)_0%,transparent_70%)]"
       />
-      {hardLocked ? (
-        <Link
-          href="/settings"
-          aria-label={d.appUi.settings}
-          className="-ml-1 flex h-9 w-9 items-center justify-center rounded-full bg-surface text-muted"
-        >
-          <Settings className="h-5 w-5" />
-        </Link>
-      ) : (
-        <button
-          type="button"
-          onClick={close}
-          aria-label={m.close}
-          className="-ml-1 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-surface text-muted"
-        >
-          <X className="h-5 w-5" />
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={close}
+        aria-label={m.close}
+        className="-ml-1 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-surface text-muted"
+      >
+        <X className="h-5 w-5" />
+      </button>
 
       <div className="-mt-7 text-center">
         <span className="mx-auto flex h-[60px] w-[60px] items-center justify-center rounded-[20px] bg-[linear-gradient(140deg,#fde047,#f59e0b)] text-[#422006] shadow-[0_18px_50px_-14px_#f59e0b]">
@@ -264,9 +298,9 @@ export default function PremiumPage() {
         </p>
       )}
 
-      {reason && !premium.isPremium && (
+      {contextText && !premium.isPremium && (
         <p className="mt-4 rounded-2xl bg-[#facc15]/15 px-4 py-2.5 text-center text-[13.5px] font-semibold text-[var(--xp)]">
-          {reason === "result" ? d.appUi.resultLockedBanner : d.appUi.limitReached}
+          {contextText}
         </p>
       )}
 

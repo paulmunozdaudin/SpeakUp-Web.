@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Briefcase, ChevronRight, Presentation } from "lucide-react";
+import { Briefcase, ChevronRight, Lock, Presentation } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useDict } from "@/lib/i18n";
+import { useFreeQuota } from "@/hooks/use-free-quota";
+import { paywallHref } from "@/lib/paywall-entry";
 import { cn } from "@/utils/cn";
 
 export type PracticeKind = "presentation" | "interview" | "exam" | "reading" | "challenges";
@@ -73,6 +75,8 @@ export function PracticeList({
   className?: string;
 }) {
   const h = useDict().appHome;
+  // After the first practice, without Premium: both lead to Premium.
+  const locked = useFreeQuota()?.left === 0;
   const rows: { id: PracticeKind; href: string; icon: LucideIcon; title: string; hint: string }[] = [
     { id: "presentation", href: "/practice?section=presentation", icon: Presentation, title: h.rowPresentation, hint: h.rowPresentationHint },
     { id: "interview", href: "/interview", icon: Briefcase, title: h.rowInterview, hint: h.rowInterviewHint },
@@ -84,8 +88,9 @@ export function PracticeList({
       {rows.map((row) => (
         <ListRow
           key={row.id}
-          href={row.id === "presentation" && onPresentation ? undefined : row.href}
-          onClick={row.id === "presentation" ? onPresentation : undefined}
+          href={locked ? paywallHref("practice") : row.id === "presentation" && onPresentation ? undefined : row.href}
+          onClick={!locked && row.id === "presentation" ? onPresentation : undefined}
+          trailing={locked ? <Lock className="h-[18px] w-[18px] shrink-0 text-[#eab308]" /> : undefined}
           icon={row.icon}
           title={row.title}
           hint={row.hint}

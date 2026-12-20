@@ -16,6 +16,7 @@ import { CHALLENGE_ICONS } from "@/components/challenges/challenge-icons";
 import { ListRow } from "@/components/app/practice-list";
 import { XpCard, XP_COLOR } from "@/components/app/xp-card";
 import { useFreeQuota } from "@/hooks/use-free-quota";
+import { paywallHref } from "@/lib/paywall-entry";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/utils/cn";
 
@@ -60,12 +61,15 @@ export function AppChallenges() {
         <div className="mt-1 divide-y divide-border">
           {types.map((type) => {
             const today = type === daily;
-            // The first go at today's challenge is always free.
-            const closed = locked && !(today && dailyOpen);
+            const closed = locked;
             return (
               <ListRow
                 key={type}
-                href={closed ? "/premium?limit=1" : `/challenges/play?type=${type}${today && dailyOpen ? "&daily=1" : ""}`}
+                href={
+                  closed
+                    ? paywallHref(today ? "daily" : "challenge", type)
+                    : `/challenges/play?type=${type}${today && dailyOpen ? "&daily=1" : ""}`
+                }
                 icon={CHALLENGE_ICONS[type]}
                 title={c.types[type].name}
                 hint={c.types[type].description}
