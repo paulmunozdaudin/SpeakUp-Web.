@@ -52,7 +52,16 @@ export function planForAppleProduct(productId: string): PlanId | null {
 const LOCALE_TAGS = { es: "es-ES", fr: "fr-FR", en: "en-IE" } as const;
 
 export function formatEuros(amount: number, locale: keyof typeof LOCALE_TAGS): string {
-  return new Intl.NumberFormat(LOCALE_TAGS[locale], { style: "currency", currency: "EUR" }).format(amount);
+  return formatPrice(amount, locale, "EUR");
+}
+
+/** An amount in the given currency (the store's own, in the apps). */
+export function formatPrice(amount: number, locale: keyof typeof LOCALE_TAGS, currency = "EUR"): string {
+  try {
+    return new Intl.NumberFormat(LOCALE_TAGS[locale], { style: "currency", currency }).format(amount);
+  } catch {
+    return new Intl.NumberFormat(LOCALE_TAGS[locale], { style: "currency", currency: "EUR" }).format(amount);
+  }
 }
 
 /** What a plan costs per week, to compare them at a glance. */

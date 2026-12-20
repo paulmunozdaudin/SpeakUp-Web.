@@ -63,6 +63,8 @@ export interface DevicePremium {
 export interface StoreProduct {
   price: number;
   priceString: string;
+  /** The store's currency for this person (ISO code, e.g. "EUR", "USD"). */
+  currency?: string;
   /** Length of the free trial this person can still get on this plan
    *  (an introductory offer set up in App Store Connect); absent when there
    *  is none or it was already used. */
@@ -230,7 +232,7 @@ export async function loadStoreProducts(): Promise<Partial<Record<PlanId, StoreP
             : intro && intro.price === 0 && eligibility[product.identifier]?.status === 2
               ? trialLength(intro.periodUnit, intro.periodNumberOfUnits, intro.cycles)
               : undefined;
-        result[plan] = { price: product.price, priceString: product.priceString, ...(trialDays ? { trialDays } : {}) };
+        result[plan] = { price: product.price, priceString: product.priceString, currency: product.currencyCode || undefined, ...(trialDays ? { trialDays } : {}) };
       }
     } else {
       const { NativePurchases, PURCHASE_TYPE } = await storeKit();
@@ -252,7 +254,7 @@ export async function loadStoreProducts(): Promise<Partial<Record<PlanId, StoreP
               offer.numberOfPeriods,
             )
           : undefined;
-        result[plan] = { price: product.price, priceString: product.priceString, ...(trialDays ? { trialDays } : {}) };
+        result[plan] = { price: product.price, priceString: product.priceString, currency: product.currencyCode || undefined, ...(trialDays ? { trialDays } : {}) };
       }
     }
   } catch {

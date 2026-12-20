@@ -4,13 +4,15 @@ import { Check } from "lucide-react";
 import { useDict, useLocale } from "@/lib/i18n";
 import { PAYWALL_COPY, storeCopy } from "@/lib/paywall-copy";
 import { fill } from "@/lib/challenges";
-import { formatEuros, PLAN_IDS, pricePerWeek, savingVsWeekly, type PlanId } from "@/lib/plans";
+import { formatPrice, PLAN_IDS, pricePerWeek, savingVsWeekly, type PlanId } from "@/lib/plans";
 import { cn } from "@/utils/cn";
 
 export interface PlanPrice {
   price: number;
   /** As it should be shown, currency included. */
   priceString: string;
+  /** The store's currency (ISO code); euros when absent (the website). */
+  currency?: string;
   /** Free-trial days this person can still get on the plan. */
   trialDays?: number;
 }
@@ -91,7 +93,7 @@ export function PlanPicker({
               ) : (
                 plan !== "weekly" && (
                   <span className="mt-0.5 block text-[12.5px] text-muted">
-                    {fill(m.perWeek, { price: formatEuros(pricePerWeek(price.price, plan), locale) })}
+                    {fill(m.perWeek, { price: formatPrice(pricePerWeek(price.price, plan), locale, price.currency) })}
                   </span>
                 )
               )}
