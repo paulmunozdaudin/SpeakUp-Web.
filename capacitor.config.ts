@@ -18,8 +18,8 @@ const config: CapacitorConfig = {
     allowNavigation: ["eloq-oral.com", "www.eloq-oral.com"],
   },
   android: {
-    // Same native plugins as iOS (see there): purchases through RevenueCat
-    // (Google Play Billing on Android), not the older StoreKit-only plugin.
+    // Same native plugins as iOS (see there): purchases straight through
+    // Google Play Billing, RevenueCat only in a build without that plugin.
     includePlugins: [
       "@capacitor-community/keep-awake",
       "@capacitor/app",
@@ -29,17 +29,17 @@ const config: CapacitorConfig = {
       "@capacitor/share",
       "@capacitor/splash-screen",
       "@capacitor/status-bar",
+      "@capgo/native-purchases",
       "@revenuecat/purchases-capacitor",
     ],
     backgroundColor: "#09090b",
   },
   ios: {
-    // The native plugins built into the app. In-app purchases go through
-    // RevenueCat; the older StoreKit plugin (@capgo/native-purchases) is
-    // left out so the two never both handle the same transactions. Its
-    // JavaScript stays in the website for apps installed before this build
-    // (lib/purchases.ts picks whichever plugin the installed app has).
-    // A new native plugin must be added to this list to be included.
+    // The native plugins built into the app. In-app purchases go straight
+    // to the store (@capgo/native-purchases); lib/purchases.ts only uses
+    // RevenueCat in a build without that plugin, so the two never handle
+    // the same transactions. A new native plugin must be added to this list
+    // to be included.
     includePlugins: [
       "@capacitor-community/keep-awake",
       "@capacitor/app",
@@ -49,6 +49,7 @@ const config: CapacitorConfig = {
       "@capacitor/share",
       "@capacitor/splash-screen",
       "@capacitor/status-bar",
+      "@capgo/native-purchases",
       "@revenuecat/purchases-capacitor",
     ],
     contentInset: "never",

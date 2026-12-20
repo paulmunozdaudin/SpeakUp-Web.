@@ -5,18 +5,20 @@
  * sold inside an iOS app to go through StoreKit; the website keeps using
  * Lemon Squeezy.
  *
- * Two ways to reach StoreKit, chosen at runtime:
+ * Two ways to reach the store, chosen at runtime by what the installed app
+ * includes:
  *
- * - RevenueCat (@revenuecat/purchases-capacitor), when its public key for
- *   the platform is set (NEXT_PUBLIC_REVENUECAT_IOS_KEY, or
- *   NEXT_PUBLIC_REVENUECAT_ANDROID_KEY for Google Play) and the installed
- *   app includes the plugin. Purchases are tied to the Eloq account (the Supabase user
- *   id is the RevenueCat app user id), so Premium follows the person to
- *   any device and to the website, and RevenueCat tells the server about
- *   every renewal, cancellation or refund (api/revenuecat/webhook).
- * - Otherwise, StoreKit directly (@capgo/native-purchases), as before:
- *   the entitlement follows the Apple ID and lives on the device. This is
- *   what an app installed before the RevenueCat build keeps using.
+ * - The store directly (@capgo/native-purchases): StoreKit on iPhone,
+ *   Google Play Billing on Android. The entitlement follows the Apple ID /
+ *   Google account and lives on the device. Apps built with this plugin
+ *   always use it, so it never shares transactions with RevenueCat.
+ * - RevenueCat (@revenuecat/purchases-capacitor), for a build without the
+ *   plugin above, when its public key for the platform is set
+ *   (NEXT_PUBLIC_REVENUECAT_IOS_KEY / NEXT_PUBLIC_REVENUECAT_ANDROID_KEY).
+ *   Purchases are tied to the Eloq account (the Supabase user id is the
+ *   RevenueCat app user id), so Premium follows the person to any device
+ *   and to the website, and RevenueCat tells the server about every
+ *   renewal, cancellation or refund (api/revenuecat/webhook).
  *
  * Either way, the answer is cached in localStorage so the rest of the app
  * can check it synchronously, and guests can subscribe too.
@@ -116,7 +118,13 @@ function syncAccount() {
 /* ── RevenueCat ──────────────────────────────────────────────────────── */
 
 function revenueCatAvailable(): boolean {
-  return Boolean(revenueCatKey()) && isNativeApp() && Capacitor.isPluginAvailable("Purchases");
+  return (
+    Boolean(revenueCatKey()) &&
+    isNativeApp() &&
+    Capacitor.isPluginAvailable("Purchases") &&
+    // A build that includes the direct store plugin always uses it.
+    !Capacitor.isPluginAvailable("NativePurchases")
+  );
 }
 
 async function revenueCat() {
@@ -200,6 +208,10 @@ interface IntroOffer {
   subscriptionPeriod: { numberOfUnits: number; unit: number; unitString?: string };
 }
 
+/** Google Play base plan of each subscription, as the store reports it
+ *  (the defaults are the ones set up in Play Console). */
+const ANDROID_BASE_PLANS: Record<PlanId, string> = { weekly: "semanal", monthly: "mensual", yearly: "anual" };
+
 async function storeKit() {
   const { NativePurchases, PURCHASE_TYPE } = await import("@capgo/native-purchases");
   return { NativePurchases, PURCHASE_TYPE };
@@ -240,9 +252,13 @@ export async function loadStoreProducts(): Promise<Partial<Record<PlanId, StoreP
         productIdentifiers: PLAN_IDS.map((id) => PLANS[id].appleProductId),
         productType: PURCHASE_TYPE.SUBS,
       });
+      const android = Capacitor.getPlatform() === "android";
       for (const product of products) {
-        const plan = planForAppleProduct(product.identifier);
+        // Google Play: `identifier` is the base plan, `planIdentifier` the
+        // subscription, and there is one entry per offer the person can get.
+        const plan = planForAppleProduct((android ? product.planIdentifier : product.identifier) ?? "");
         if (!plan) continue;
+        if (android) ANDROID_BASE_PLANS[plan] = product.identifier;
         const offer = product.introductoryPrice as IntroOffer | null;
         // introEligibility 1 = this Apple ID already used its trial;
         // paymentMode 2 = free trial (a price of 0 means the same).
@@ -254,6 +270,8 @@ export async function loadStoreProducts(): Promise<Partial<Record<PlanId, StoreP
               offer.numberOfPeriods,
             )
           : undefined;
+        // Keep the entry that carries the free trial when there is one.
+        if (result[plan]?.trialDays && !trialDays) continue;
         result[plan] = { price: product.price, priceString: product.priceString, currency: product.currencyCode || undefined, ...(trialDays ? { trialDays } : {}) };
       }
     }
@@ -316,6 +334,7 @@ export async function purchasePlan(plan: PlanId): Promise<PurchaseOutcome> {
     const transaction = await NativePurchases.purchaseProduct({
       productIdentifier: PLANS[plan].appleProductId,
       productType: PURCHASE_TYPE.SUBS,
+      ...(Capacitor.getPlatform() === "android" ? { planIdentifier: ANDROID_BASE_PLANS[plan] } : {}),
     });
     // Unlock straight away; the sync below then confirms it with StoreKit.
     write({ plan, expiresAt: transaction.expirationDate ?? null });
