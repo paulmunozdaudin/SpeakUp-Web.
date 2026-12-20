@@ -31,6 +31,7 @@ import { usePremium } from "@/hooks/use-premium";
 import { useDict, useLocale, type Locale } from "@/lib/i18n";
 import { fill } from "@/lib/challenges";
 import { isAdminEmail } from "@/lib/admin";
+import { formatEuros, PLANS, pricePerWeek } from "@/lib/plans";
 import { ADMIN_PREVIEW_EVENT, adminUsesPremium, setAdminUsesPremium } from "@/lib/admin-preview";
 import {
   AI_CONSENT_CHANGE_EVENT,
@@ -240,7 +241,11 @@ export default function SettingsPage() {
           <RowIcon icon={Crown} color="#eab308" />
           <span className="flex-1">{d.premium.name}</span>
           <span className="text-[14.5px] text-muted">
-            {premium.loading ? "" : premium.isPremium ? d.premium.profileActiveHint : d.profile.freePlan}
+            {premium.loading
+              ? ""
+              : premium.isPremium
+                ? d.premium.profileActiveHint
+                : fill(d.premium.profileHint, { price: formatEuros(pricePerWeek(PLANS.yearly.price, "yearly"), locale) })}
           </span>
           <ChevronRight className="h-4.5 w-4.5 shrink-0 text-muted/60" />
         </Link>

@@ -15,7 +15,6 @@ import {
 import { CHALLENGE_ICONS } from "@/components/challenges/challenge-icons";
 import { ListRow } from "@/components/app/practice-list";
 import { XpCard, XP_COLOR } from "@/components/app/xp-card";
-import { FreeQuotaPill } from "@/components/billing/free-quota-pill";
 import { useFreeQuota } from "@/hooks/use-free-quota";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/utils/cn";
@@ -49,8 +48,6 @@ export function AppChallenges() {
       <p className="mt-3 text-[15px] leading-snug text-muted">{c.subtitle}</p>
 
       {loading ? <Skeleton className="mt-8 h-[72px] rounded-xl" /> : <XpCard progress={progress} className="mt-8" />}
-
-      <FreeQuotaPill className="mt-6" />
 
       <section className="mt-9">
         <div className="flex items-baseline justify-between gap-3">

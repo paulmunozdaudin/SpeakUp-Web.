@@ -8,6 +8,7 @@ import { fill } from "@/lib/challenges";
 import { PAYWALL_COPY, storeCopy } from "@/lib/paywall-copy";
 import { EloqMark } from "@/components/ui/eloq-mark";
 import { cn } from "@/utils/cn";
+import { scoreLabelKey } from "@/utils/score";
 
 const LOCALE_TAGS = { es: "es-ES", fr: "fr-FR", en: "en-US" } as const;
 
@@ -28,7 +29,10 @@ export function TrialOffer({
   onAskParents,
   onRestore,
   onClose,
+  score,
 }: {
+  /** The score of the practice just made, shown above the offer. */
+  score?: number;
   trialDays: number;
   /** The yearly price after the trial, as the store formats it. */
   priceString: string;
@@ -84,6 +88,11 @@ export function TrialOffer({
       <div className="text-center">
         <h1 className="text-[32px] font-extrabold uppercase leading-none tracking-tight">{t.title}</h1>
         <p className="mt-2 text-[17px] text-muted">{t.subtitle}</p>
+        {score !== undefined && (
+          <p className="mx-auto mt-4 w-fit rounded-full bg-[#facc15]/15 px-4 py-1.5 text-[14px] font-semibold text-[var(--xp)]">
+            {fill(d.appUi.paywallScore, { score, label: d.scoreLabels[scoreLabelKey(score)] })}
+          </p>
+        )}
         <div className="mt-6 flex justify-center">
           <span className="flex h-[92px] w-[92px] items-center justify-center rounded-[26px] border border-white/10 bg-[#0f0a1f] shadow-[0_18px_50px_-14px_var(--accent)]">
             <EloqMark className="h-12 w-12" />

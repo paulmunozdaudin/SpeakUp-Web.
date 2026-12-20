@@ -2,6 +2,7 @@
 
 import { use, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { FileQuestion, RotateCcw } from "lucide-react";
 import type { PracticeSession } from "@/types";
@@ -49,6 +50,15 @@ export default function ResultsPage({
   const detailRef = useRef<HTMLDivElement>(null);
   useImmersive(native && !loading && session !== null);
   const premium = usePremium();
+  const router = useRouter();
+  // Just finished (not reopened from the history): without Premium, the
+  // practice leads straight to the Premium screen, which shows the score.
+  const [justMade, setJustMade] = useState(false);
+  const toPaywall =
+    justMade && session !== null && isResultLockable(session) && !premium.loading && !premium.isPremium;
+  useEffect(() => {
+    if (toPaywall && session) router.replace(`/premium?from=result&id=${session.id}`);
+  }, [toPaywall, session, router]);
 
   useEffect(() => {
     if (detailOpen) detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -58,18 +68,18 @@ export default function ResultsPage({
     getSession(id)
       .then((result) => {
         setSession(result);
+        const fresh = result !== null && Date.now() - new Date(result.createdAt).getTime() < 2 * 60_000;
+        setJustMade(fresh);
         // A little "done!" buzz in the app right after finishing a challenge.
-        if (
-          result?.mode === "challenge" &&
-          Date.now() - new Date(result.createdAt).getTime() < 2 * 60_000
-        ) {
+        if (fresh && result?.mode === "challenge") {
           hapticSuccess();
         }
       })
       .finally(() => setLoading(false));
   }, [id]);
 
-  if (loading) {
+  // Also while Premium is still loading for a result that may go to the paywall.
+  if (loading || toPaywall || (justMade && session !== null && isResultLockable(session) && premium.loading)) {
     return (
       <div className="space-y-6">
         <Skeleton className="h-48" />

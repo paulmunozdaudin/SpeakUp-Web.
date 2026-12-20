@@ -37,7 +37,6 @@ import { AnalyzingOverlay, type AnalyzingTake } from "@/components/recording/ana
 import { analyzeAndSave } from "@/services/analysis.service";
 import { checkFreeQuota, QuotaExceededError } from "@/services/sessions.service";
 import { QuotaExceededNotice } from "@/components/billing/quota-exceeded-notice";
-import { FreeQuotaPill } from "@/components/billing/free-quota-pill";
 import { useDict } from "@/lib/i18n";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { PracticeList } from "@/components/app/practice-list";
@@ -214,7 +213,6 @@ export default function PracticePage() {
               {d.appHome.challengesElsewhere}
               <ChevronRight className="h-4.5 w-4.5 shrink-0" />
             </Link>
-            <FreeQuotaPill className="mt-8" />
           </motion.div>
         ) : step === "setup" ? (
           <motion.div
@@ -240,8 +238,6 @@ export default function PracticePage() {
                     {d.appHome.newPractice}
                   </h1>
                 </div>
-
-                <FreeQuotaPill />
 
                 <div className="space-y-2.5">
                   <span className={fieldLabel}>{d.appHome.topicLabel}</span>

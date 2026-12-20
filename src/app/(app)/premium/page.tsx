@@ -29,6 +29,8 @@ import { TrialOffer } from "@/components/billing/trial-offer";
 import { AskParentsSheet } from "@/components/billing/ask-parents-sheet";
 import { PAYWALL_COPY, storeCopy } from "@/lib/paywall-copy";
 import { scheduleTrialReminder } from "@/lib/reminders";
+import { getSession } from "@/services/sessions.service";
+import { scoreLabelKey } from "@/utils/score";
 
 
 /**
@@ -65,8 +67,18 @@ export default function PremiumPage() {
   // Development only: ?previewTrial shows the free-trial screens in a
   // browser, where the App Store (and its trial) isn't available.
   const [previewTrial, setPreviewTrial] = useState(false);
+  // The practice that brought them here (?id=), to show its score.
+  const [score, setScore] = useState<number | undefined>(undefined);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get("id");
+    if (sessionId) {
+      getSession(sessionId)
+        .then((found) => {
+          if (found) setScore(found.analysis.overallScore);
+        })
+        .catch(() => {});
+    }
     /* eslint-disable react-hooks/set-state-in-effect */
     setReason(params.get("from") === "result" ? "result" : params.get("limit") === "1" ? "limit" : null);
     setPreviewTrial(process.env.NODE_ENV !== "production" && params.has("previewTrial"));
@@ -186,6 +198,7 @@ export default function PremiumPage() {
     return (
       <>
         <TrialOffer
+          score={score}
           trialDays={trialDays}
           priceString={prices.yearly.priceString}
           busy={busy || storeLoading}
@@ -244,6 +257,12 @@ export default function PremiumPage() {
           {premium.isPremium ? m.activeText : m.subtitle}
         </p>
       </div>
+
+      {score !== undefined && !premium.isPremium && (
+        <p className="mx-auto mt-4 w-fit rounded-full bg-surface px-4 py-1.5 text-[14px] font-semibold">
+          {fill(d.appUi.paywallScore, { score, label: d.scoreLabels[scoreLabelKey(score)] })}
+        </p>
+      )}
 
       {reason && !premium.isPremium && (
         <p className="mt-4 rounded-2xl bg-[#facc15]/15 px-4 py-2.5 text-center text-[13.5px] font-semibold text-[var(--xp)]">

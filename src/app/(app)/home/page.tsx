@@ -13,7 +13,6 @@ import { computeChallengeProgress, DAILY_BONUS_XP, dailyChallenge, fill } from "
 import { weekActivity, EMPTY_WEEK } from "@/lib/app-progress";
 import { ListRow, PracticeList } from "@/components/app/practice-list";
 import { XP_COLOR } from "@/components/app/xp-card";
-import { FreeQuotaPill } from "@/components/billing/free-quota-pill";
 import { FirstRunTutorial, tutorialSeen } from "@/components/app/first-run-tutorial";
 import { scoreColor } from "@/components/app/ring";
 import { hapticTap } from "@/lib/native";
@@ -216,8 +215,6 @@ export default function HomePage() {
           </div>
         </section>
       )}
-
-      <FreeQuotaPill className="mt-8" />
 
       {tutorialOpen && daily && (
         <FirstRunTutorial startHref={challengeHref} onClose={() => setTutorialOpen(false)} />
