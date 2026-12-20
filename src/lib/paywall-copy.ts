@@ -40,6 +40,23 @@ export interface PaywallCopy {
     reminderTitle: string;
     reminderBody: string;
   };
+  /** "Before you go", after closing the free-trial screen. */
+  exit: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    weeklyTitle: string;
+    perWeekShort: string;
+    weeklyText: string;
+    weeklyCta: string;
+    parentsTitle: string;
+    parentsText: string;
+    remindTitle: string;
+    remindText: string;
+    reminded: string;
+    notifTitle: string;
+    notifBody: string;
+  };
   parents: {
     button: string;
     link: string;
@@ -107,6 +124,22 @@ const es: PaywallCopy = {
     reminderBody: "Si no quieres seguir, cancélala hoy en Google Play › Pagos y suscripciones › Suscripciones.",
     theirPhoneNote: "Con el grupo familiar de Google",
     yourPhoneNote: "Si no usáis grupo familiar",
+  },
+  exit: {
+    eyebrow: "Sin compromiso",
+    title: "Antes de irte",
+    subtitle: "Si el plan anual no te encaja ahora, hay otras formas de empezar.",
+    weeklyTitle: "Plan semanal",
+    perWeekShort: "/ sem",
+    weeklyText: "El mismo acceso completo, semana a semana: todos los retos, tu análisis completo y tu progreso.",
+    weeklyCta: "Empezar por {price} a la semana",
+    parentsTitle: "Que lo vean tus padres",
+    parentsText: "Les envías qué es Eloq y cuánto cuesta. Ellos deciden.",
+    remindTitle: "Recordármelo mañana",
+    remindText: "Te avisamos para que lo retomes",
+    reminded: "Hecho: mañana te avisamos",
+    notifTitle: "Tu reto de hoy te espera",
+    notifBody: "Un minuto hablando y ves cuánto has mejorado. Sigue donde lo dejaste.",
   },
   parents: {
     button: "Pídeselo a tus padres",
@@ -176,6 +209,22 @@ const en: PaywallCopy = {
     theirPhoneNote: "With a Google family group",
     yourPhoneNote: "If you don't use a family group",
   },
+  exit: {
+    eyebrow: "No commitment",
+    title: "Before you go",
+    subtitle: "If the yearly plan isn't right for you now, there are other ways to start.",
+    weeklyTitle: "Weekly plan",
+    perWeekShort: "/ wk",
+    weeklyText: "The same full access, week by week: every challenge, your full analysis and your progress.",
+    weeklyCta: "Start for {price} a week",
+    parentsTitle: "Let your parents see it",
+    parentsText: "Send them what Eloq is and what it costs. They decide.",
+    remindTitle: "Remind me tomorrow",
+    remindText: "We'll let you know so you can pick it up again",
+    reminded: "Done: we'll remind you tomorrow",
+    notifTitle: "Today's challenge is waiting",
+    notifBody: "One minute of speaking and you'll see how much you've improved. Pick up where you left off.",
+  },
   parents: {
     button: "Ask your parents",
     link: "No card? Ask your parents",
@@ -243,6 +292,22 @@ const fr: PaywallCopy = {
     reminderBody: "Si tu ne veux pas continuer, annule aujourd'hui dans Google Play › Paiements et abonnements › Abonnements.",
     theirPhoneNote: "Avec le groupe familial Google",
     yourPhoneNote: "Sans groupe familial",
+  },
+  exit: {
+    eyebrow: "Sans engagement",
+    title: "Avant de partir",
+    subtitle: "Si la formule annuelle ne te convient pas maintenant, il y a d'autres façons de commencer.",
+    weeklyTitle: "Formule hebdomadaire",
+    perWeekShort: "/ sem",
+    weeklyText: "Le même accès complet, semaine après semaine : tous les défis, ton analyse complète et ta progression.",
+    weeklyCta: "Commencer pour {price} par semaine",
+    parentsTitle: "Montre-le à tes parents",
+    parentsText: "Envoie-leur ce qu'est Eloq et combien ça coûte. Ils décident.",
+    remindTitle: "Me le rappeler demain",
+    remindText: "On te prévient pour que tu reprennes",
+    reminded: "C'est noté : on te prévient demain",
+    notifTitle: "Ton défi du jour t'attend",
+    notifBody: "Une minute à parler et tu vois combien tu as progressé. Reprends là où tu t'es arrêté.",
   },
   parents: {
     button: "Demande à tes parents",

@@ -26,9 +26,10 @@ import { ManualPaymentNotice } from "@/components/billing/manual-payment-notice"
 import { PlanPicker, type PlanPrice } from "@/components/billing/plan-picker";
 import { PremiumCarousel } from "@/components/billing/premium-carousel";
 import { TrialOffer } from "@/components/billing/trial-offer";
+import { ExitOffer } from "@/components/billing/exit-offer";
 import { AskParentsSheet } from "@/components/billing/ask-parents-sheet";
 import { PAYWALL_COPY, storeCopy } from "@/lib/paywall-copy";
-import { scheduleTrialReminder } from "@/lib/reminders";
+import { scheduleComeBackReminder, scheduleTrialReminder } from "@/lib/reminders";
 import { getSession } from "@/services/sessions.service";
 import { useSessions } from "@/hooks/use-sessions";
 import { computeChallengeProgress } from "@/lib/challenges";
@@ -101,8 +102,9 @@ export default function PremiumPage() {
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
   const p = storeCopy(PAYWALL_COPY[locale]);
-  const [view, setView] = useState<"plans" | "trial">("plans");
+  const [view, setView] = useState<"plans" | "trial" | "exit">("plans");
   const [trialSeen, setTrialSeen] = useState(false);
+  const [exitSeen, setExitSeen] = useState(false);
   const [parentsOpen, setParentsOpen] = useState(false);
 
   useEffect(() => {
@@ -155,11 +157,24 @@ export default function PremiumPage() {
   const storeMissing = native && store === null;
   const chosen = prices[selected];
 
+  // Closing walks through the other offers before leaving: the free trial,
+  // then "before you go" (weekly plan, parents, a reminder tomorrow).
+  const exitAvailable = !premium.isPremium && Boolean(prices.weekly) && (!storeMissing || previewTrial);
   function close() {
     if (trialDays && !trialSeen && !premium.isPremium) {
       setTrialSeen(true);
       setSelected("yearly");
       setView("trial");
+      return;
+    }
+    if (exitAvailable && !exitSeen) {
+      setExitSeen(true);
+      setView("exit");
+      return;
+    }
+    // After the first practice there is nothing to go back to.
+    if (hardLocked) {
+      setView("exit");
       return;
     }
     if (window.history.length > 1) router.back();
@@ -232,6 +247,30 @@ export default function PremiumPage() {
                   : a.limitReached
                 : null;
 
+  if (view === "exit" && prices.weekly && !premium.isPremium) {
+    return (
+      <>
+        <ExitOffer
+          weeklyPriceString={prices.weekly.priceString}
+          busy={busy || storeLoading}
+          locked={hardLocked}
+          onBuyWeekly={() => {
+            setSelected("weekly");
+            void handleContinue("weekly");
+          }}
+          onAskParents={() => setParentsOpen(true)}
+          onRemind={() => scheduleComeBackReminder({ title: p.exit.notifTitle, body: p.exit.notifBody })}
+          onAllPlans={() => setView("plans")}
+          onClose={() => (window.history.length > 1 ? router.back() : router.push(native ? "/home" : "/profile"))}
+        />
+        {message && (
+          <p className="mx-auto mt-3 max-w-md rounded-2xl bg-danger/10 px-4 py-2.5 text-center text-sm text-danger">{message.text}</p>
+        )}
+        {parentsSheet}
+      </>
+    );
+  }
+
   if (view === "trial" && trialDays && prices.yearly && !premium.isPremium) {
     return (
       <>
@@ -240,7 +279,6 @@ export default function PremiumPage() {
           trialDays={trialDays}
           priceString={prices.yearly.priceString}
           busy={busy || storeLoading}
-          locked={hardLocked}
           context={contextText ?? undefined}
           onStart={() => {
             setSelected("yearly");
@@ -265,7 +303,7 @@ export default function PremiumPage() {
         aria-hidden
         className="pointer-events-none absolute -inset-x-4 -top-24 -z-10 h-[460px] bg-[radial-gradient(ellipse_110%_70%_at_50%_0%,color-mix(in_srgb,#facc15_16%,transparent)_0%,transparent_70%)]"
       />
-      {hardLocked ? (
+      {hardLocked && !trialDays && !exitAvailable ? (
         // Nothing to go back to without Premium: Settings instead (account,
         // restoring a purchase, legal, deleting the account).
         <Link

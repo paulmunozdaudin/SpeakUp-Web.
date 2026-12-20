@@ -97,3 +97,24 @@ export async function scheduleTrialReminder(trialDays: number, text: { title: st
     // Not available in this build: the trial simply goes on without it.
   }
 }
+
+const COMEBACK_NOTIFICATION_ID = 1003;
+
+/** "Remind me tomorrow" on the Premium screen: one notification 24 h from
+ *  now. Resolves to whether it could be set (notifications allowed). */
+export async function scheduleComeBackReminder(text: { title: string; body: string }): Promise<boolean> {
+  if (!isNativeApp()) return false;
+  try {
+    const { LocalNotifications } = await import("@capacitor/local-notifications");
+    const permission = await LocalNotifications.requestPermissions();
+    if (permission.display !== "granted") return false;
+    const at = new Date(Date.now() + 24 * 3_600_000);
+    await LocalNotifications.cancel({ notifications: [{ id: COMEBACK_NOTIFICATION_ID }] });
+    await LocalNotifications.schedule({
+      notifications: [{ id: COMEBACK_NOTIFICATION_ID, title: text.title, body: text.body, schedule: { at, allowWhileIdle: true } }],
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}

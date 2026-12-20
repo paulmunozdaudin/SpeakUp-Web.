@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Settings, Users, X } from "lucide-react";
+import { CheckCircle2, Users, X } from "lucide-react";
 import { useDict, useLocale } from "@/lib/i18n";
 import { fill } from "@/lib/challenges";
 import { PAYWALL_COPY, storeCopy } from "@/lib/paywall-copy";
@@ -23,7 +23,6 @@ export function TrialOffer({
   trialDays,
   priceString,
   busy,
-  locked,
   onStart,
   onAllPlans,
   onAskParents,
@@ -40,8 +39,6 @@ export function TrialOffer({
   /** The yearly price after the trial, as the store formats it. */
   priceString: string;
   busy: boolean;
-  /** First practice used, no Premium: no closing, Settings instead. */
-  locked: boolean;
   onStart: () => void;
   onAllPlans: () => void;
   onAskParents: () => void;
@@ -59,6 +56,13 @@ export function TrialOffer({
     month: "short",
   });
 
+  // The close button appears after a moment, once the offer has been seen.
+  const [closable, setClosable] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setClosable(true), 3000);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const steps = [
     { label: t.today, text: t.todayText, done: true },
     ...(trialDays >= 2 ? [{ label: fill(t.remindDay, { d: trialDays }), text: t.remindText, done: false }] : []),
@@ -67,25 +71,18 @@ export function TrialOffer({
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-8rem)] max-w-md flex-col">
-      <div className="flex justify-end">
-        {locked ? (
-          <Link
-            href="/settings"
-            aria-label={d.appUi.settings}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-surface text-muted"
-          >
-            <Settings className="h-5 w-5" />
-          </Link>
-        ) : (
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={d.premium.close}
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-surface text-muted"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        )}
+      <div className="flex h-9 justify-end">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={d.premium.close}
+          className={cn(
+            "flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-muted transition-opacity duration-500",
+            closable ? "opacity-100" : "pointer-events-none opacity-0",
+          )}
+        >
+          <X className="h-5 w-5" />
+        </button>
       </div>
 
       <div className="text-center">
