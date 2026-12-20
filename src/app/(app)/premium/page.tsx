@@ -139,19 +139,8 @@ export default function PremiumPage() {
   const trialDays = prices.yearly?.trialDays;
   const canAskParents = native || previewTrial;
 
-  // With a free trial on offer, someone who just saw their score (or ran
-  // out of free practice) sees it first; anyone closing the plans sees it
-  // once before leaving.
-  useEffect(() => {
-    if (!trialDays || premium.isPremium || trialSeen) return;
-    if (reason || hardLocked) {
-      /* eslint-disable react-hooks/set-state-in-effect */
-      setView("trial");
-      setTrialSeen(true);
-      setSelected("yearly");
-      /* eslint-enable react-hooks/set-state-in-effect */
-    }
-  }, [trialDays, premium.isPremium, trialSeen, reason, hardLocked, setSelected]);
+  // The order, always: all the plans first; closing them shows the yearly
+  // plan's free trial; closing that, "before you go" (see close()).
 
   const storeLoading = native && store === undefined;
   const storeMissing = native && store === null;
