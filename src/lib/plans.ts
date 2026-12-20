@@ -19,8 +19,8 @@ export interface Plan {
 
 export const PLANS: Record<PlanId, Plan> = {
   weekly: { price: 5.99, periodsPerYear: 52, appleProductId: "com.eloqoral.app.premium.weekly" },
-  monthly: { price: 12.99, periodsPerYear: 12, appleProductId: "com.eloqoral.app.premium.monthly" },
-  yearly: { price: 59.99, periodsPerYear: 1, appleProductId: "com.eloqoral.app.premium.yearly" },
+  monthly: { price: 9.99, periodsPerYear: 12, appleProductId: "com.eloqoral.app.premium.monthly" },
+  yearly: { price: 49.99, periodsPerYear: 1, appleProductId: "com.eloqoral.app.premium.yearly" },
 };
 
 /** The plan highlighted and preselected on the paywall. */

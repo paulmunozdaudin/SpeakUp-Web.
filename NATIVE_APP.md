@@ -77,8 +77,8 @@ Three auto-renewable subscriptions, defined in `src/lib/plans.ts`:
 | Plan | Product ID | Price |
 |---|---|---|
 | Weekly | `com.eloqoral.app.premium.weekly` | 5,99 € |
-| Monthly | `com.eloqoral.app.premium.monthly` | 12,99 € |
-| Yearly | `com.eloqoral.app.premium.yearly` | 59,99 € |
+| Monthly | `com.eloqoral.app.premium.monthly` | 9,99 € |
+| Yearly | `com.eloqoral.app.premium.yearly` | 49,99 € |
 
 The app asks StoreKit for those three ids (`@capgo/native-purchases`), shows
 the prices the App Store returns and keeps the active subscription on the

@@ -136,7 +136,7 @@ export const en = {
       },
       {
         name: "Premium",
-        price: "€12.99",
+        price: "€9.99",
         period: "per month",
         description: "For serious speakers who practice weekly.",
         features: [
@@ -1267,7 +1267,7 @@ export const es: Dictionary = {
       },
       {
         name: "Premium",
-        price: "12,99 €",
+        price: "9,99 €",
         period: "al mes",
         description: "Para quienes se toman en serio practicar cada semana.",
         features: [
@@ -2397,7 +2397,7 @@ export const fr: Dictionary = {
       },
       {
         name: "Premium",
-        price: "12,99 €",
+        price: "9,99 €",
         period: "par mois",
         description: "Pour les orateurs sérieux qui s'entraînent chaque semaine.",
         features: [
