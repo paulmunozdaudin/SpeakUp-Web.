@@ -12,7 +12,7 @@ import { useSessions } from "@/hooks/use-sessions";
 import { useUser } from "@/hooks/use-user";
 import { useDict, useLocale } from "@/lib/i18n";
 import { computeChallengeProgress, fill } from "@/lib/challenges";
-import { formatEuros, PLANS, pricePerWeek } from "@/lib/plans";
+import { lowestWeeklyPrice } from "@/lib/plans";
 import { weekActivity, EMPTY_WEEK } from "@/lib/app-progress";
 import { ListRow } from "@/components/app/practice-list";
 import { Figures, SectionTitle } from "@/components/app/plain";
@@ -124,7 +124,7 @@ export function AppProfile() {
             hint={
               premium.isPremium
                 ? d.premium.profileActiveHint
-                : fill(d.premium.profileHint, { price: formatEuros(pricePerWeek(PLANS.yearly.price, "yearly"), locale) })
+                : fill(d.premium.profileHint, { price: lowestWeeklyPrice(locale) })
             }
           />
         )}

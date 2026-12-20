@@ -1,4 +1,12 @@
 import type { LegalContent } from "./types";
+import { formatEuros, PLANS } from "@/lib/plans";
+
+/** The website prices, from plans.ts: change them there, never here. */
+const eur = (locale: "es" | "en" | "fr") => ({
+  weekly: formatEuros(PLANS.weekly.price, locale),
+  monthly: formatEuros(PLANS.monthly.price, locale),
+  yearly: formatEuros(PLANS.yearly.price, locale),
+});
 
 /**
  * Terms of use content. This is not legal advice — have it reviewed by a
@@ -48,7 +56,7 @@ export const termsContent: LegalContent = {
       {
         heading: "6. Planes y pagos",
         paragraphs: [
-          "Eloq AI ofrece un plan gratuito y un plan de pago, Eloq Premium, con tres periodos de facturación: semanal (5,99 €), mensual (12,99 €) y anual (59,99 €). Sin suscripción puedes hacer tu primera práctica gratis y ver su nota; el análisis completo y el resto de prácticas requieren Eloq Premium, que incluye prácticas ilimitadas. El plan anual puede incluir unos días de prueba gratis: si no cancelas antes de que termine la prueba, se cobra el plan anual. El precio que se aplica es el que se muestra en el momento de la contratación (en las apps, el que indica la tienda de tu país).",
+          `Eloq AI ofrece una práctica de prueba y un plan de pago, Eloq Premium, con tres periodos de facturación: semanal (${eur("es").weekly}), mensual (${eur("es").monthly}) y anual (${eur("es").yearly}). Sin suscripción puedes hacer tu primera práctica gratis y ver su nota; el análisis completo y el resto de prácticas requieren Eloq Premium, que incluye prácticas ilimitadas. El plan anual puede incluir unos días de prueba gratis: si no cancelas antes de que termine la prueba, se cobra el plan anual. El precio que se aplica es el que se muestra en el momento de la contratación (en las apps, el que indica la tienda de tu país).`,
           "La suscripción se renueva automáticamente al final de cada periodo (semana, mes o año) por el mismo importe hasta que la canceles. Si cancelas, conservas el acceso Premium hasta el final del periodo ya pagado.",
           "En la web, los pagos se procesan a través de Lemon Squeezy; nosotros no almacenamos los datos completos de tu tarjeta, y puedes cancelar en cualquier momento desde tu perfil (portal de facturación).",
           "En la app de iOS, la compra se hace con tu cuenta de Apple: el cobro se carga a tu Apple ID al confirmar la compra y la suscripción se renueva salvo que la canceles al menos 24 horas antes del final del periodo. Se gestiona y se cancela desde los ajustes de tu cuenta de Apple (Ajustes → tu nombre → Suscripciones). Una suscripción comprada en la app queda asociada a tu Apple ID y se puede recuperar con «Restaurar compras».",
@@ -147,7 +155,7 @@ export const termsContent: LegalContent = {
       {
         heading: "6. Formules et paiement",
         paragraphs: [
-          "Eloq AI propose une formule gratuite et une formule payante, Eloq Premium, avec trois périodes de facturation : hebdomadaire (5,99 €), mensuelle (12,99 €) et annuelle (59,99 €). Sans abonnement, tu peux faire ton premier entraînement gratuitement et voir sa note ; l'analyse complète et les entraînements suivants nécessitent Eloq Premium, qui inclut des entraînements illimités. La formule annuelle peut inclure quelques jours d'essai gratuit : si tu n'annules pas avant la fin de l'essai, la formule annuelle est facturée. Le prix appliqué est celui affiché au moment de la souscription (dans les applications, celui indiqué par la boutique de ton pays).",
+          `Eloq AI propose un entraînement d'essai et une formule payante, Eloq Premium, avec trois périodes de facturation : hebdomadaire (${eur("fr").weekly}), mensuelle (${eur("fr").monthly}) et annuelle (${eur("fr").yearly}). Sans abonnement, tu peux faire ton premier entraînement gratuitement et voir sa note ; l'analyse complète et les entraînements suivants nécessitent Eloq Premium, qui inclut des entraînements illimités. La formule annuelle peut inclure quelques jours d'essai gratuit : si tu n'annules pas avant la fin de l'essai, la formule annuelle est facturée. Le prix appliqué est celui affiché au moment de la souscription (dans les applications, celui indiqué par la boutique de ton pays).`,
           "L'abonnement se renouvelle automatiquement à la fin de chaque période (semaine, mois ou année) pour le même montant jusqu'à ce que tu l'annules. Si tu annules, tu conserves l'accès Premium jusqu'à la fin de la période déjà payée.",
           "Sur le site, les paiements sont traités via Lemon Squeezy ; nous ne stockons jamais les données complètes de ta carte, et tu peux annuler à tout moment depuis ton profil (portail de facturation).",
           "Dans l'app iOS, l'achat se fait avec ton compte Apple : le paiement est débité de ton identifiant Apple à la confirmation de l'achat et l'abonnement se renouvelle sauf annulation au moins 24 heures avant la fin de la période. Il se gère et s'annule dans les réglages de ton compte Apple (Réglages → ton nom → Abonnements). Un abonnement acheté dans l'app est lié à ton identifiant Apple et peut être récupéré avec « Restaurer les achats ».",
@@ -246,7 +254,7 @@ export const termsContent: LegalContent = {
       {
         heading: "6. Plans and payment",
         paragraphs: [
-          "Eloq AI offers a free plan and a paid plan, Eloq Premium, with three billing periods: weekly (€5.99), monthly (€12.99) and yearly (€59.99). Without a subscription you can do your first practice for free and see its score; the full analysis and further practices require Eloq Premium, which includes unlimited practices. The yearly plan may include a few free trial days: if you don't cancel before the trial ends, the yearly plan is charged. The price that applies is the one shown when you subscribe (in the apps, the one shown by your country's store).",
+          `Eloq AI offers a trial practice and a paid plan, Eloq Premium, with three billing periods: weekly (${eur("en").weekly}), monthly (${eur("en").monthly}) and yearly (${eur("en").yearly}). Without a subscription you can do your first practice for free and see its score; the full analysis and further practices require Eloq Premium, which includes unlimited practices. The yearly plan may include a few free trial days: if you don't cancel before the trial ends, the yearly plan is charged. The price that applies is the one shown when you subscribe (in the apps, the one shown by your country's store).`,
           "The subscription renews automatically at the end of each period (week, month or year) for the same amount until you cancel. If you cancel, you keep Premium access until the end of the period already paid for.",
           "On the website, payments are processed through Lemon Squeezy; we never store your full card details, and you can cancel at any time from your profile (billing portal).",
           "In the iOS app, the purchase is made with your Apple account: payment is charged to your Apple ID when you confirm the purchase, and the subscription renews unless it is cancelled at least 24 hours before the end of the period. You manage and cancel it in your Apple account settings (Settings → your name → Subscriptions). A subscription bought in the app is tied to your Apple ID and can be recovered with “Restore purchases”.",

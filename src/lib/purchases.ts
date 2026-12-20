@@ -26,7 +26,7 @@
 
 import { Capacitor } from "@capacitor/core";
 import { isNativeApp } from "@/lib/native";
-import { PLAN_IDS, PLANS, planForAppleProduct, type PlanId } from "@/lib/plans";
+import { PLAN_IDS, PLANS, planForAppleProduct, STORE_PRICES_KEY, type PlanId, type StoredPrices } from "@/lib/plans";
 import type { CustomerInfo, PurchasesStoreProduct } from "@revenuecat/purchases-capacitor";
 
 const STORAGE_KEY = "eloq-premium";
@@ -278,7 +278,19 @@ export async function loadStoreProducts(): Promise<Partial<Record<PlanId, StoreP
   } catch {
     return null;
   }
-  return Object.keys(result).length > 0 ? result : null;
+  if (Object.keys(result).length === 0) return null;
+  // Remembered for the price hints elsewhere in the app (Home, Settings…).
+  try {
+    const stored: StoredPrices = {};
+    for (const plan of PLAN_IDS) {
+      const product = result[plan];
+      if (product) stored[plan] = { price: product.price, currency: product.currency };
+    }
+    window.localStorage.setItem(STORE_PRICES_KEY, JSON.stringify(stored));
+  } catch {
+    // Storage unavailable: the hints fall back to the website prices.
+  }
+  return result;
 }
 
 /** Asks the store what is active right now and updates the cached answer.

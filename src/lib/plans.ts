@@ -64,6 +64,30 @@ export function formatPrice(amount: number, locale: keyof typeof LOCALE_TAGS, cu
   }
 }
 
+/* The store's prices (App Store / Google Play), as the app last loaded them.
+ * In the apps these are the real prices: whatever is set in App Store
+ * Connect or Play Console shows up everywhere without a code change. */
+export const STORE_PRICES_KEY = "eloq-store-prices";
+
+export type StoredPrices = Partial<Record<PlanId, { price: number; currency?: string }>>;
+
+export function storedStorePrices(): StoredPrices | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(STORE_PRICES_KEY);
+    return raw ? (JSON.parse(raw) as StoredPrices) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** "From X a week": the yearly plan per week, at the store's price in the
+ *  apps (once known), at the website price otherwise. */
+export function lowestWeeklyPrice(locale: keyof typeof LOCALE_TAGS): string {
+  const yearly = storedStorePrices()?.yearly;
+  return formatPrice(pricePerWeek(yearly?.price ?? PLANS.yearly.price, "yearly"), locale, yearly?.currency ?? "EUR");
+}
+
 /** What a plan costs per week, to compare them at a glance. */
 export function pricePerWeek(price: number, plan: PlanId): number {
   return (price * PLANS[plan].periodsPerYear) / 52;

@@ -95,7 +95,11 @@ export function NativeBridge() {
   // expired or bought on another device since the last launch).
   useEffect(() => {
     if (!isNativeApp()) return;
-    void import("@/lib/purchases").then(({ syncDevicePremium }) => syncDevicePremium());
+    void import("@/lib/purchases").then(({ syncDevicePremium, loadStoreProducts }) => {
+      void syncDevicePremium();
+      // Keeps the prices shown around the app equal to the store's.
+      void loadStoreProducts();
+    });
   }, []);
 
   // Purchases belong to the signed-in account (with RevenueCat), so Premium
