@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Users, X } from "lucide-react";
+import { CheckCircle2, Settings, Users, X } from "lucide-react";
 import { useDict, useLocale } from "@/lib/i18n";
 import { fill } from "@/lib/challenges";
 import { PAYWALL_COPY, storeCopy } from "@/lib/paywall-copy";
@@ -23,6 +23,7 @@ export function TrialOffer({
   trialDays,
   priceString,
   busy,
+  locked,
   onStart,
   onAllPlans,
   onAskParents,
@@ -39,6 +40,8 @@ export function TrialOffer({
   /** The yearly price after the trial, as the store formats it. */
   priceString: string;
   busy: boolean;
+  /** First practice used, no Premium: no closing, Settings instead. */
+  locked: boolean;
   onStart: () => void;
   onAllPlans: () => void;
   onAskParents: () => void;
@@ -65,14 +68,24 @@ export function TrialOffer({
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-8rem)] max-w-md flex-col">
       <div className="flex justify-end">
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={d.premium.close}
-          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-surface text-muted"
-        >
-          <X className="h-5 w-5" />
-        </button>
+        {locked ? (
+          <Link
+            href="/settings"
+            aria-label={d.appUi.settings}
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-surface text-muted"
+          >
+            <Settings className="h-5 w-5" />
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={d.premium.close}
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-surface text-muted"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        )}
       </div>
 
       <div className="text-center">

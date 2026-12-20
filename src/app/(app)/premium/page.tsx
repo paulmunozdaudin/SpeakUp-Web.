@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Crown, Users, X } from "lucide-react";
+import { Crown, Settings, Users, X } from "lucide-react";
 import { useImmersive } from "@/hooks/use-immersive";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { usePremium } from "@/hooks/use-premium";
@@ -32,7 +32,7 @@ import { scheduleTrialReminder } from "@/lib/reminders";
 import { getSession } from "@/services/sessions.service";
 import { useSessions } from "@/hooks/use-sessions";
 import { computeChallengeProgress } from "@/lib/challenges";
-import { isChallengeType, markPaywallSeen } from "@/lib/paywall-entry";
+import { isChallengeType } from "@/lib/paywall-entry";
 import type { ChallengeType } from "@/types";
 import { scoreLabelKey } from "@/utils/score";
 
@@ -57,10 +57,6 @@ export default function PremiumPage() {
   // restore a plan bought elsewhere, legal.
   const quota = useFreeQuota();
   const hardLocked = quota !== null && quota.left === 0;
-  // Seen for this launch: closing it now lets them look around the app.
-  useEffect(() => {
-    if (hardLocked) markPaywallSeen();
-  }, [hardLocked]);
   const { sessions } = useSessions();
   const progress = computeChallengeProgress(sessions);
 
@@ -166,9 +162,7 @@ export default function PremiumPage() {
       setView("trial");
       return;
     }
-    // After the first practice there is nothing "back" to go to: the app.
-    if (hardLocked) router.replace("/home");
-    else if (window.history.length > 1) router.back();
+    if (window.history.length > 1) router.back();
     else router.push(native ? "/home" : "/profile");
   }
 
@@ -246,6 +240,7 @@ export default function PremiumPage() {
           trialDays={trialDays}
           priceString={prices.yearly.priceString}
           busy={busy || storeLoading}
+          locked={hardLocked}
           context={contextText ?? undefined}
           onStart={() => {
             setSelected("yearly");
@@ -270,14 +265,26 @@ export default function PremiumPage() {
         aria-hidden
         className="pointer-events-none absolute -inset-x-4 -top-24 -z-10 h-[460px] bg-[radial-gradient(ellipse_110%_70%_at_50%_0%,color-mix(in_srgb,#facc15_16%,transparent)_0%,transparent_70%)]"
       />
-      <button
-        type="button"
-        onClick={close}
-        aria-label={m.close}
-        className="-ml-1 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-surface text-muted"
-      >
-        <X className="h-5 w-5" />
-      </button>
+      {hardLocked ? (
+        // Nothing to go back to without Premium: Settings instead (account,
+        // restoring a purchase, legal, deleting the account).
+        <Link
+          href="/settings"
+          aria-label={d.appUi.settings}
+          className="-ml-1 flex h-9 w-9 items-center justify-center rounded-full bg-surface text-muted"
+        >
+          <Settings className="h-5 w-5" />
+        </Link>
+      ) : (
+        <button
+          type="button"
+          onClick={close}
+          aria-label={m.close}
+          className="-ml-1 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-surface text-muted"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      )}
 
       <div className="-mt-7 text-center">
         <span className="mx-auto flex h-[60px] w-[60px] items-center justify-center rounded-[20px] bg-[linear-gradient(140deg,#fde047,#f59e0b)] text-[#422006] shadow-[0_18px_50px_-14px_#f59e0b]">
