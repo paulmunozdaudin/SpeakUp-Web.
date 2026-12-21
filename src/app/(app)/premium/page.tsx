@@ -103,7 +103,7 @@ export default function PremiumPage() {
     if (isPlanId(plan)) setSelected(plan);
     setPreviewTrial(process.env.NODE_ENV !== "production" && params.has("previewTrial"));
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, []);
+  }, [setSelected]);
   const p = storeCopy(PAYWALL_COPY[locale]);
   const [view, setView] = useState<"plans" | "trial" | "exit">("plans");
   const [trialSeen, setTrialSeen] = useState(false);
@@ -192,6 +192,14 @@ export default function PremiumPage() {
       if (outcome === "purchased") {
         void hapticSuccess();
         if (trial) void scheduleTrialReminder(trial, { title: p.trial.reminderTitle, body: p.trial.reminderBody });
+        // Paid without an account (a new person, straight from the first
+        // questions): next, the account, so Premium follows them to any
+        // phone. The purchase itself already belongs to their Apple ID /
+        // Google account, so "Restore purchases" keeps working too.
+        if (!user) {
+          router.push("/account");
+          return;
+        }
       }
       if (outcome === "failed") setMessage({ tone: "error", text: m.purchaseFailed });
       setBusy(false);
@@ -223,6 +231,24 @@ export default function PremiumPage() {
     }
     setBusy(false);
   }
+
+  // Back from "already have an account": if the account (or, in the app,
+  // the store on this phone) has Premium, straight into the app.
+  const [restoreTried, setRestoreTried] = useState(false);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("restore") !== "1") return;
+    if (premium.loading || userLoading) return;
+    if (premium.isPremium) {
+      router.replace("/home");
+      return;
+    }
+    if (!native || restoreTried) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setRestoreTried(true);
+    void restorePurchases().then((found) => {
+      if (found) router.replace("/home");
+    });
+  }, [premium.loading, premium.isPremium, userLoading, native, restoreTried, router]);
 
   const parentsSheet = parentsOpen && <AskParentsSheet onClose={() => setParentsOpen(false)} />;
 
@@ -443,6 +469,13 @@ export default function PremiumPage() {
           <button type="button" disabled={busy} onClick={handleRestore} className="cursor-pointer underline underline-offset-4">
             {m.restore}
           </button>
+        )}
+        {/* Someone who already has an account (a new phone, a reinstall):
+            sign in, and the plan they have comes back without paying. */}
+        {!userLoading && !user && !premium.isPremium && (
+          <Link href={`/login?next=${encodeURIComponent("/premium?restore=1")}`} className="underline underline-offset-4">
+            {d.onboarding.haveAccount}
+          </Link>
         )}
         <Link href="/terms" className="underline underline-offset-4">
           {d.appLegal.terms}

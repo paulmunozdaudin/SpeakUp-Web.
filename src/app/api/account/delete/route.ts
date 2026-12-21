@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
+import { revokeAppleSignIn } from "@/services/auth/apple-revoke";
 
 export const runtime = "nodejs";
 
@@ -9,8 +10,12 @@ export const runtime = "nodejs";
  * account. Deleting the auth user cascades to their profile and every
  * practice session (see migration 00001). Required by the App Store for
  * any app that lets people create an account.
+ *
+ * An account made with Apple can send { appleAuthorizationCode } (from the
+ * iPhone app's Apple sheet): Apple's access is revoked first, as Apple
+ * asks. Best effort: the account is deleted either way.
  */
-export async function POST() {
+export async function POST(request: Request) {
   const serverClient = await getSupabaseServerClient();
   if (!serverClient) {
     return NextResponse.json({ error: "Not configured" }, { status: 503 });
@@ -29,6 +34,11 @@ export async function POST() {
       { status: 503 },
     );
   }
+
+  const body = (await request.json().catch(() => null)) as { appleAuthorizationCode?: unknown } | null;
+  const appleCode = typeof body?.appleAuthorizationCode === "string" ? body.appleAuthorizationCode : null;
+  const usesApple = user.identities?.some((identity) => identity.provider === "apple");
+  if (appleCode && usesApple) await revokeAppleSignIn(appleCode);
 
   const { error } = await admin.auth.admin.deleteUser(user.id);
   if (error) {

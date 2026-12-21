@@ -27,6 +27,7 @@ import { getLocale, DICTIONARIES } from "@/lib/i18n";
 import { accountPremiumHidden } from "@/lib/admin-preview";
 import { isAdminEmail, isReviewAccount } from "@/lib/admin";
 import { FREE_PRACTICES } from "@/lib/plans";
+import { isNativeApp } from "@/lib/native";
 import { getDevicePremium } from "@/lib/purchases";
 import { sessionsCache } from "@/lib/sessions-cache";
 
@@ -67,6 +68,14 @@ function countDevicePractice() {
  *  ever done on this device. */
 export function freePracticesUsed(sessions: PracticeSession[]): number {
   return Math.max(sessions.length, readLocal().length, devicePracticeCount());
+}
+
+/** Free practices here. In the apps there are none: a new person answers
+ *  the first questions and goes straight to the Premium screen, whose
+ *  yearly plan has the store's free trial. The website keeps its free
+ *  practice (it has no free trial). */
+export function freePracticeLimit(): number {
+  return isNativeApp() ? 0 : FREE_PRACTICES;
 }
 
 export interface CreateSessionInput {
@@ -201,7 +210,7 @@ export async function checkFreeQuota(): Promise<void> {
     if (profile?.subscription_status === "pro" && !accountPremiumHidden(email)) return;
   }
 
-  if (freePracticesUsed(await listSessions()) >= FREE_PRACTICES) {
+  if (freePracticesUsed(await listSessions()) >= freePracticeLimit()) {
     throw new QuotaExceededError(DICTIONARIES[getLocale()].billing.quotaExceeded);
   }
 }

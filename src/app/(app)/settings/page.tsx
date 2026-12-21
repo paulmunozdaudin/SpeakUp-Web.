@@ -25,6 +25,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { useMounted } from "@/hooks/use-mounted";
 import { useUser } from "@/hooks/use-user";
+import { appleCodeForAccountDeletion } from "@/lib/social-auth";
 import { useTheme, type Theme } from "@/components/theme/theme-provider";
 import { useOnboarding } from "@/hooks/use-onboarding";
 import { usePremium } from "@/hooks/use-premium";
@@ -193,7 +194,13 @@ export default function SettingsPage() {
   async function handleDelete() {
     setAccountBusy(true);
     setDeleteError(false);
-    const response = await fetch("/api/account/delete", { method: "POST" }).catch(() => null);
+    // Made with Apple: Apple asks to confirm, so its access can be revoked.
+    const appleAuthorizationCode = await appleCodeForAccountDeletion(user?.app_metadata?.providers as string[] | undefined);
+    const response = await fetch("/api/account/delete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(appleAuthorizationCode ? { appleAuthorizationCode } : {}),
+    }).catch(() => null);
     if (!response?.ok) {
       setDeleteError(true);
       setAccountBusy(false);

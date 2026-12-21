@@ -189,3 +189,28 @@ async function sha256Hex(value: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+/* ── Deleting an account made with Apple ─────────────────────────────── */
+
+/** Apple asks apps that offer Sign in with Apple to revoke Apple's access
+ *  when the account is deleted. That takes a fresh one-time code from
+ *  Apple: in the iPhone app (1.1+) the Apple sheet asks the person to
+ *  confirm, and the server trades the code in (api/account/delete). Null
+ *  when it doesn't apply (not an Apple account, not the iPhone app) or the
+ *  person closed the sheet: the account is deleted all the same. */
+export async function appleCodeForAccountDeletion(providers: string[] | undefined): Promise<string | null> {
+  if (!providers?.includes("apple") || platform() !== "ios" || !hasNativeSignIn()) return null;
+  try {
+    const { SocialLogin } = await import("@capgo/capacitor-social-login");
+    initialized ??= SocialLogin.initialize({ apple: {} });
+    await initialized;
+    const res = await SocialLogin.login({ provider: "apple", options: { scopes: [] } });
+    // Without proper token exchange, the plugin hands Apple's
+    // authorization code over as the "access token".
+    const result = res.result as { accessToken?: { token?: string } | null; authorizationCode?: string };
+    return result.authorizationCode ?? result.accessToken?.token ?? null;
+  } catch {
+    initialized = null;
+    return null;
+  }
+}

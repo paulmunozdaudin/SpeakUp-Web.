@@ -12,7 +12,6 @@ import {
   Frown,
   GraduationCap,
   Laugh,
-  MailCheck,
   Meh,
   Presentation,
   Rocket,
@@ -21,10 +20,8 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { signUp } from "@/services/auth.service";
+import { usePremium } from "@/hooks/use-premium";
 import { useDict } from "@/lib/i18n";
-import { fill } from "@/lib/challenges";
 import { hapticSuccess, hapticTap } from "@/lib/native";
 import {
   FEELINGS,
@@ -38,17 +35,12 @@ import {
   type Goal,
 } from "@/lib/onboarding";
 import { cn } from "@/utils/cn";
-import { checkForm } from "@/lib/form-check";
-import { SocialButtons } from "@/components/auth/social-buttons";
-import { availableProviders } from "@/lib/social-auth";
-import { useUser } from "@/hooks/use-user";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-import type { OnboardingAnswers } from "@/lib/onboarding";
 
 /**
- * First-run flow of the app: a welcome, three quick questions, account
- * creation (optional — the app works without one) and a summary of the
- * plan. With ?edit=1 it is just the questions, opened from the profile.
+ * First-run flow of the app: a welcome and three quick questions, then
+ * the Premium screen (free trial on the yearly plan) and, once paid, the
+ * account (/account). With ?edit=1 it is just the questions, opened from
+ * the profile.
  */
 
 const GOAL_STYLE: Record<Goal, { icon: LucideIcon; color: string }> = {
@@ -66,7 +58,7 @@ const FEELING_STYLE: Record<Feeling, { icon: LucideIcon; color: string }> = {
   good: { icon: Laugh, color: "#34d399" },
 };
 
-type Step = "hello" | "goal" | "feeling" | "focus" | "account" | "done";
+type Step = "hello" | "goal" | "feeling" | "focus";
 const QUESTIONS: Step[] = ["goal", "feeling", "focus"];
 
 function EloqMark({ size }: { size: number }) {
@@ -135,37 +127,7 @@ export default function WelcomePage() {
   const [feeling, setFeeling] = useState<Feeling | undefined>();
   const [focus, setFocus] = useState<FocusArea[]>([]);
   const [name, setName] = useState("");
-  const [agreed, setAgreed] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [confirmEmail, setConfirmEmail] = useState(false);
-  const { user, loading: userLoading } = useUser();
-  // Apple / Google on the first screen, where this device can offer them
-  // (see lib/social-auth.ts); otherwise the screen stays as it was.
-  const [social, setSocial] = useState(false);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSocial(availableProviders().length > 0);
-  }, []);
-
-  // Signed in on the first screen (Apple / Google), here or on the way back
-  // from a browser sheet: someone who already has an account with answers
-  // goes straight home with them; a new account goes on to the questions
-  // (and skips the account step at the end).
-  useEffect(() => {
-    if (editing || step !== "hello" || userLoading || !user) return;
-    const remote = user.user_metadata?.onboarding as OnboardingAnswers | undefined;
-    if (remote) {
-      saveOnboarding(remote);
-      router.replace("/home");
-      return;
-    }
-    const fullName = (user.user_metadata?.full_name as string | undefined)?.trim();
-    /* eslint-disable react-hooks/set-state-in-effect */
-    if (fullName && !name) setName(fullName.split(" ")[0]);
-    setStep("goal");
-    /* eslint-enable react-hooks/set-state-in-effect */
-  }, [editing, step, user, userLoading, router, name]);
+  const premium = usePremium();
 
   // Opened from the profile to change the answers: start on the questions
   // with what was chosen before. Read after mount — the URL and the stored
@@ -184,8 +146,8 @@ export default function WelcomePage() {
   }, []);
 
   const questionIndex = QUESTIONS.indexOf(step);
-  const totalSteps = editing ? QUESTIONS.length : QUESTIONS.length + 1;
-  const progressIndex = step === "account" ? QUESTIONS.length : questionIndex;
+  const totalSteps = QUESTIONS.length;
+  const progressIndex = questionIndex;
 
   const answers = () => ({ name: name.trim() || undefined, goal, goals, feeling, focus });
 
@@ -199,9 +161,7 @@ export default function WelcomePage() {
         saveOnboarding(answers());
         return router.push("/profile");
       }
-      // Already signed in with Apple / Google: no account step.
-      if (user) return finish();
-      return setStep("account");
+      return finish();
     }
   }
 
@@ -209,45 +169,26 @@ export default function WelcomePage() {
     if (step === "goal") return editing ? router.push("/profile") : setStep("hello");
     if (step === "feeling") return setStep("goal");
     if (step === "focus") return setStep("feeling");
-    if (step === "account") return setStep("focus");
   }
 
   function skipQuestions() {
     if (editing) return router.push("/profile");
-    if (user) return finish();
-    setStep("account");
+    finish();
   }
 
+  // The answers are kept on the device and travel with the account once
+  // it is created (signUp, or AccountSync for Apple / Google). Then the
+  // Premium screen, whose yearly plan has the store's free trial: there is
+  // no free practice before paying. The account comes after paying.
   function finish() {
-    const stored = saveOnboarding({ ...answers(), skipped: !goal && !feeling && focus.length === 0 });
-    // The answers follow the account to other devices (an e-mail sign-up
-    // carries them in signUp(); Apple / Google sign-ins get them here).
-    if (user) void getSupabaseBrowserClient()?.auth.updateUser({ data: { onboarding: stored } });
-    void hapticSuccess();
-    setStep("done");
-  }
-
-  async function handleCreateAccount(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError(null);
-    const invalid = checkForm(event.currentTarget, d);
-    if (invalid) return setError(invalid);
-    if (!agreed) return setError(d.auth.mustAgreeToTerms);
-    setLoading(true);
-    // Stored first, so the answers travel with the sign-up.
     saveOnboarding({ ...answers(), skipped: !goal && !feeling && focus.length === 0 });
-    const form = new FormData(event.currentTarget);
-    const result = await signUp(name.trim(), form.get("email") as string, form.get("password") as string);
-    setLoading(false);
-    if (!result.ok) return setError(result.error ?? d.auth.genericError);
-    setConfirmEmail(Boolean(result.needsEmailConfirmation));
     void hapticSuccess();
-    setStep("done");
+    router.push(premium.isPremium ? "/home?tutorial=1" : "/premium?from=onboarding");
   }
 
   const canContinue =
     step === "goal" ? Boolean(goal) : step === "feeling" ? Boolean(feeling) : step === "focus" ? focus.length > 0 : true;
-  const showHeader = step !== "hello" && step !== "done";
+  const showHeader = step !== "hello";
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-[calc(env(safe-area-inset-top)+0.75rem)]">
@@ -301,25 +242,14 @@ export default function WelcomePage() {
                 <h1 className="mt-9 text-[40px] font-bold leading-[1.05] tracking-tight">{o.tagline}</h1>
                 <p className="mt-4 max-w-xs text-[17px] leading-snug text-muted">{o.welcomeSubtitle}</p>
               </div>
-              {social ? (
-                <>
-                  <SocialButtons large next="/welcome" onSignedIn={() => {}} />
-                  {/* E-mail: the questions first, then the account step. */}
-                  <button
-                    type="button"
-                    onClick={next}
-                    className="mt-5 block w-full cursor-pointer text-center text-[15px] font-medium text-muted"
-                  >
-                    {d.auth.continueWithEmail}
-                  </button>
-                </>
-              ) : (
-                <Button size="lg" className="h-14 w-full rounded-2xl text-base" onClick={next}>
-                  {o.start}
-                  <ArrowRight className="h-4.5 w-4.5" />
-                </Button>
-              )}
-              <Link href="/login" className="mt-4 block text-center text-[15px] font-medium text-muted">
+              <Button size="lg" className="h-14 w-full rounded-2xl text-base" onClick={next}>
+                {o.start}
+                <ArrowRight className="h-4.5 w-4.5" />
+              </Button>
+              <Link
+                href={`/login?next=${encodeURIComponent("/premium?restore=1")}`}
+                className="mt-4 block text-center text-[15px] font-medium text-muted"
+              >
                 {o.haveAccount}
               </Link>
             </div>
@@ -392,118 +322,6 @@ export default function WelcomePage() {
             </Question>
           )}
 
-          {step === "account" && (
-            <form noValidate onSubmit={handleCreateAccount} className="flex flex-1 flex-col">
-              <div className="flex-1">
-                <h1 className="mt-6 text-[30px] font-bold leading-tight tracking-tight">{o.accountTitle}</h1>
-                <p className="mt-2 text-[16px] leading-snug text-muted">{o.accountSubtitle}</p>
-                <div className="mt-7 space-y-3.5">
-                  <Input
-                    name="fullName"
-                    type="text"
-                    placeholder={o.name}
-                    autoComplete="given-name"
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                    required
-                  />
-                  <Input name="email" type="email" placeholder={d.auth.email} autoComplete="email" required />
-                  <Input
-                    name="password"
-                    type="password"
-                    placeholder={d.auth.passwordPlaceholder}
-                    autoComplete="new-password"
-                    minLength={8}
-                    required
-                  />
-                  <label className="flex items-start gap-2.5 pt-1 text-sm text-muted">
-                    <input
-                      type="checkbox"
-                      checked={agreed}
-                      onChange={(event) => setAgreed(event.target.checked)}
-                      className="mt-0.5 h-4.5 w-4.5 shrink-0 cursor-pointer rounded border-border accent-accent"
-                    />
-                    <span>
-                      {d.auth.agreeToTermsPrefix}{" "}
-                      <Link href="/terms" className="font-medium text-accent">
-                        {d.auth.agreeToTermsLinkTerms}
-                      </Link>{" "}
-                      {d.auth.agreeToTermsMiddle}{" "}
-                      <Link href="/privacy" className="font-medium text-accent">
-                        {d.auth.agreeToTermsLinkPrivacy}
-                      </Link>
-                    </span>
-                  </label>
-                  {error && <p className="rounded-xl bg-danger/10 px-3.5 py-2.5 text-sm text-danger">{error}</p>}
-                </div>
-              </div>
-              <Button type="submit" size="lg" loading={loading} className="mt-6 h-14 w-full rounded-2xl text-base">
-                {d.auth.createAccount}
-              </Button>
-              <button type="button" onClick={finish} className="mt-4 cursor-pointer text-center text-[15px] font-medium text-muted">
-                {o.notNow}
-              </button>
-            </form>
-          )}
-
-          {step === "done" && (
-            <div className="flex flex-1 flex-col">
-              <div className="flex flex-1 flex-col justify-center">
-                <motion.span
-                  initial={{ scale: 0.4, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  transition={{ type: "spring", stiffness: 260, damping: 16, delay: 0.1 }}
-                  className="flex h-20 w-20 items-center justify-center rounded-full bg-[linear-gradient(140deg,#8b7cf8,#4f46e5)] text-white shadow-[0_18px_44px_-14px_#4f46e5]"
-                >
-                  <Check className="h-10 w-10" strokeWidth={2.6} />
-                </motion.span>
-                <h1 className="mt-7 text-[34px] font-bold leading-tight tracking-tight">
-                  {name.trim() ? fill(o.doneTitleName, { name: name.trim().split(" ")[0] }) : o.doneTitle}
-                </h1>
-                <p className="mt-1.5 text-[17px] text-muted">{o.doneSubtitle}</p>
-
-                {(goals.length > 0 || focus.length > 0) && (
-                  <div className="mt-7 space-y-4 rounded-3xl bg-surface p-5">
-                    {goal && (
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-wide text-muted">{o.planGoal}</p>
-                        <p className="mt-1 text-[16px] font-semibold">{goals.map((g) => o.goals[g]).join(" · ")}</p>
-                      </div>
-                    )}
-                    {focus.length > 0 && (
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-wide text-muted">{o.planFocus}</p>
-                        <div className="mt-2 flex flex-wrap gap-2">
-                          {focus.map((value) => (
-                            <span key={value} className="rounded-full bg-accent-soft px-3 py-1.5 text-sm font-medium text-accent">
-                              {o.focus[value]}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-                {confirmEmail && (
-                  <p className="mt-5 flex items-start gap-2.5 text-sm leading-snug text-muted">
-                    <MailCheck className="mt-0.5 h-4.5 w-4.5 shrink-0 text-accent" />
-                    {o.confirmEmail}
-                  </p>
-                )}
-              </div>
-              {/* Home opens with the short tutorial, which ends on the first
-                  challenge. */}
-              <Link href="/home?tutorial=1" className="block">
-                <Button size="lg" className="h-14 w-full rounded-2xl text-base">
-                  {o.firstChallenge}
-                  <ArrowRight className="h-4.5 w-4.5" />
-                </Button>
-              </Link>
-              <Link href="/home" className="mt-4 block text-center text-[15px] font-medium text-muted">
-                {o.goHome}
-              </Link>
-            </div>
-          )}
         </motion.div>
       </AnimatePresence>
 
