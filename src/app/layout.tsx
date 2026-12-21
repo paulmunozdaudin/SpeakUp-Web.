@@ -8,6 +8,7 @@ import { CookieNotice } from "@/components/legal/cookie-notice";
 import { ErrorReporter } from "@/components/monitoring/error-reporter";
 import { AppIntro } from "@/components/native/app-intro";
 import { NativeBridge } from "@/components/native/native-bridge";
+import { AccountSync } from "@/components/auth/account-sync";
 import { nativeInitScript } from "@/lib/native";
 import { ReferralCapture } from "@/components/referral/referral-capture";
 import "./globals.css";
@@ -90,6 +91,7 @@ export default function RootLayout({
         <CookieNotice />
         <ErrorReporter />
         <NativeBridge />
+        <AccountSync />
         <ReferralCapture />
       </body>
     </html>

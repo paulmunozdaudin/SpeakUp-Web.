@@ -39,6 +39,11 @@ import {
 } from "@/lib/onboarding";
 import { cn } from "@/utils/cn";
 import { checkForm } from "@/lib/form-check";
+import { SocialButtons } from "@/components/auth/social-buttons";
+import { availableProviders } from "@/lib/social-auth";
+import { useUser } from "@/hooks/use-user";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import type { OnboardingAnswers } from "@/lib/onboarding";
 
 /**
  * First-run flow of the app: a welcome, three quick questions, account
@@ -134,6 +139,33 @@ export default function WelcomePage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmEmail, setConfirmEmail] = useState(false);
+  const { user, loading: userLoading } = useUser();
+  // Apple / Google on the first screen, where this device can offer them
+  // (see lib/social-auth.ts); otherwise the screen stays as it was.
+  const [social, setSocial] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSocial(availableProviders().length > 0);
+  }, []);
+
+  // Signed in on the first screen (Apple / Google), here or on the way back
+  // from a browser sheet: someone who already has an account with answers
+  // goes straight home with them; a new account goes on to the questions
+  // (and skips the account step at the end).
+  useEffect(() => {
+    if (editing || step !== "hello" || userLoading || !user) return;
+    const remote = user.user_metadata?.onboarding as OnboardingAnswers | undefined;
+    if (remote) {
+      saveOnboarding(remote);
+      router.replace("/home");
+      return;
+    }
+    const fullName = (user.user_metadata?.full_name as string | undefined)?.trim();
+    /* eslint-disable react-hooks/set-state-in-effect */
+    if (fullName && !name) setName(fullName.split(" ")[0]);
+    setStep("goal");
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [editing, step, user, userLoading, router, name]);
 
   // Opened from the profile to change the answers: start on the questions
   // with what was chosen before. Read after mount — the URL and the stored
@@ -167,6 +199,8 @@ export default function WelcomePage() {
         saveOnboarding(answers());
         return router.push("/profile");
       }
+      // Already signed in with Apple / Google: no account step.
+      if (user) return finish();
       return setStep("account");
     }
   }
@@ -180,11 +214,15 @@ export default function WelcomePage() {
 
   function skipQuestions() {
     if (editing) return router.push("/profile");
+    if (user) return finish();
     setStep("account");
   }
 
   function finish() {
-    saveOnboarding({ ...answers(), skipped: !goal && !feeling && focus.length === 0 });
+    const stored = saveOnboarding({ ...answers(), skipped: !goal && !feeling && focus.length === 0 });
+    // The answers follow the account to other devices (an e-mail sign-up
+    // carries them in signUp(); Apple / Google sign-ins get them here).
+    if (user) void getSupabaseBrowserClient()?.auth.updateUser({ data: { onboarding: stored } });
     void hapticSuccess();
     setStep("done");
   }
@@ -263,10 +301,24 @@ export default function WelcomePage() {
                 <h1 className="mt-9 text-[40px] font-bold leading-[1.05] tracking-tight">{o.tagline}</h1>
                 <p className="mt-4 max-w-xs text-[17px] leading-snug text-muted">{o.welcomeSubtitle}</p>
               </div>
-              <Button size="lg" className="h-14 w-full rounded-2xl text-base" onClick={next}>
-                {o.start}
-                <ArrowRight className="h-4.5 w-4.5" />
-              </Button>
+              {social ? (
+                <>
+                  <SocialButtons large next="/welcome" onSignedIn={() => {}} />
+                  {/* E-mail: the questions first, then the account step. */}
+                  <button
+                    type="button"
+                    onClick={next}
+                    className="mt-5 block w-full cursor-pointer text-center text-[15px] font-medium text-muted"
+                  >
+                    {d.auth.continueWithEmail}
+                  </button>
+                </>
+              ) : (
+                <Button size="lg" className="h-14 w-full rounded-2xl text-base" onClick={next}>
+                  {o.start}
+                  <ArrowRight className="h-4.5 w-4.5" />
+                </Button>
+              )}
               <Link href="/login" className="mt-4 block text-center text-[15px] font-medium text-muted">
                 {o.haveAccount}
               </Link>

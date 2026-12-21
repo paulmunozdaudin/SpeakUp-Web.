@@ -29,6 +29,7 @@ const config: CapacitorConfig = {
       "@capacitor/share",
       "@capacitor/splash-screen",
       "@capacitor/status-bar",
+      "@capgo/capacitor-social-login",
       "@capgo/native-purchases",
       "@revenuecat/purchases-capacitor",
     ],
@@ -49,6 +50,7 @@ const config: CapacitorConfig = {
       "@capacitor/share",
       "@capacitor/splash-screen",
       "@capacitor/status-bar",
+      "@capgo/capacitor-social-login",
       "@capgo/native-purchases",
       "@revenuecat/purchases-capacitor",
     ],
@@ -58,6 +60,19 @@ const config: CapacitorConfig = {
     allowsLinkPreview: false,
   },
   plugins: {
+    // Native sign-in (1.1): the Apple sheet on iPhone, Google's account
+    // picker on Android (see src/lib/social-auth.ts). Only the providers
+    // used are bundled; Facebook is left out entirely (no SDK, no
+    // advertising-ID permission).
+    SocialLogin: {
+      providers: {
+        google: true,
+        apple: true,
+        facebook: false,
+        twitter: false,
+      },
+      logLevel: 1,
+    },
     // The launch image (the logo) stays on screen while the site downloads,
     // and the site hides it the moment its loading screen is painted
     // (nativeInitScript) — otherwise there is a blank web view in between.

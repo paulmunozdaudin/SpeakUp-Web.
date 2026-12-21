@@ -247,6 +247,58 @@ export async function createSession(
   return saved;
 }
 
+export const SESSIONS_CHANGED_EVENT = "eloq-sessions-changed";
+
+/** Practices done as a guest on this device move into the account when
+ *  someone signs in (with Apple, Google or e-mail), so their history, XP
+ *  and streak aren't left behind. They keep their original dates. The
+ *  free practice is not given back: the device's own counter already
+ *  holds every practice done here (raised to at least the guest ones, for
+ *  practices from before that counter existed). Returns how many moved. */
+export async function moveGuestSessionsToAccount(): Promise<number> {
+  const local = readLocal();
+  if (local.length === 0) return 0;
+  const { supabase, userId } = await getCurrentUserId();
+  if (!supabase || !userId) return 0;
+
+  // One move at a time, even with two tabs open.
+  const LOCK_KEY = "eloq-sessions-moving";
+  try {
+    const started = Number(localStorage.getItem(LOCK_KEY));
+    if (started && Date.now() - started < 30_000) return 0;
+    localStorage.setItem(LOCK_KEY, String(Date.now()));
+  } catch {
+    // No storage: nothing to move anyway.
+    return 0;
+  }
+
+  try {
+    const { error } = await supabase.from("practice_sessions").insert(
+      local.map((session) => ({
+        user_id: userId,
+        topic: session.topic,
+        mode: session.mode,
+        duration_seconds: session.durationSeconds,
+        analysis: session.analysis,
+        created_at: session.createdAt,
+      })),
+    );
+    // Not moved: they stay on the device and the next sign-in tries again.
+    if (error) return 0;
+    localStorage.setItem(DEVICE_COUNT_KEY, String(Math.max(devicePracticeCount(), local.length)));
+    writeLocal([]);
+    await listSessions();
+    window.dispatchEvent(new Event(SESSIONS_CHANGED_EVENT));
+    return local.length;
+  } finally {
+    try {
+      localStorage.removeItem(LOCK_KEY);
+    } catch {
+      // Ignore.
+    }
+  }
+}
+
 export async function deleteSession(id: string): Promise<void> {
   sessionsCache.remove(id);
   const { supabase, userId } = await getCurrentUserId();

@@ -11,7 +11,13 @@ export const runtime = "nodejs";
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "/dashboard";
+  // Where to go once signed in (e.g. back to the plan chosen on the
+  // Premium screen). Only a path on this site, never another address.
+  const nextParam = searchParams.get("next");
+  const next =
+    nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//") && !nextParam.startsWith("/\\")
+      ? nextParam
+      : "/dashboard";
   const ref = searchParams.get("ref");
 
   if (code) {
@@ -32,7 +38,7 @@ export async function GET(request: Request) {
 
 /**
  * Google sign-ups skip signUp()'s options.data (see auth.service.ts), so
- * the referral code also travels here via signInWithGoogle's redirectTo —
+ * the referral code also travels here via signInWithProvider's redirectTo (lib/social-auth.ts) —
  * a second path alongside ReferralCapture's localStorage-based
  * /api/referral/attach, since an in-app-browser-to-system-browser switch
  * mid-OAuth can lose localStorage but never the URL itself. Written with

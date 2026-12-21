@@ -5,10 +5,11 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { GoogleButton } from "@/components/auth/google-button";
+import { SocialButtons } from "@/components/auth/social-buttons";
 import { signIn } from "@/services/auth.service";
 import { useDict } from "@/lib/i18n";
 import { checkForm } from "@/lib/form-check";
+import { safeNext } from "@/lib/social-auth";
 
 function LoginForm() {
   const d = useDict();
@@ -35,7 +36,7 @@ function LoginForm() {
       setLoading(false);
       return;
     }
-    router.push(searchParams.get("next") ?? "/home");
+    router.push(safeNext(searchParams.get("next")) ?? "/home");
     router.refresh();
   }
 
@@ -46,16 +47,9 @@ function LoginForm() {
       </h1>
       <p className="mt-1.5 text-sm text-muted">{d.auth.loginSubtitle}</p>
 
-      <div className="web-only mt-8">
-        <GoogleButton />
-      </div>
-      <div className="web-only my-6 flex items-center gap-3 text-xs text-muted">
-        <span className="h-px flex-1 bg-border" />
-        {d.auth.orDivider}
-        <span className="h-px flex-1 bg-border" />
-      </div>
+      <SocialButtons next={safeNext(searchParams.get("next"))} divider className="mt-8" />
 
-      <form noValidate onSubmit={handleSubmit} className="space-y-4">
+      <form noValidate onSubmit={handleSubmit} className="mt-6 space-y-4">
         <Input
           label={d.auth.email}
           name="email"

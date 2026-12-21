@@ -13,7 +13,7 @@ import { useWebPlans } from "@/hooks/use-web-plans";
 import { useDict, useLocale } from "@/lib/i18n";
 import { fill } from "@/lib/challenges";
 import { hapticSuccess, isAndroidApp } from "@/lib/native";
-import { DEFAULT_PLAN, PLAN_IDS, type PlanId } from "@/lib/plans";
+import { DEFAULT_PLAN, isPlanId, PLAN_IDS, type PlanId } from "@/lib/plans";
 import {
   loadStoreProducts,
   manageSubscription,
@@ -98,6 +98,9 @@ export default function PremiumPage() {
     );
     const c = params.get("c");
     if (isChallengeType(c)) setChallenge(c);
+    // Back from creating an account: the plan chosen before is still chosen.
+    const plan = params.get("plan");
+    if (isPlanId(plan)) setSelected(plan);
     setPreviewTrial(process.env.NODE_ENV !== "production" && params.has("previewTrial"));
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
@@ -145,6 +148,15 @@ export default function PremiumPage() {
   // No prices to show: the store (apps) or Lemon Squeezy (website) didn't answer.
   const storeMissing = native ? store === null : webLoaded && Object.keys(prices).length === 0;
   const chosen = prices[selected];
+  // Creating the account comes back here, with the same plan chosen.
+  const [returnSearch, setReturnSearch] = useState("");
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setReturnSearch(window.location.search);
+  }, []);
+  const returnParams = new URLSearchParams(returnSearch);
+  returnParams.set("plan", selected);
+  const signupHref = `/signup?next=${encodeURIComponent(`/premium?${returnParams.toString()}`)}`;
 
   // Closing walks through the other offers before leaving: the free trial,
   // then "before you go" (weekly plan, parents, a reminder tomorrow).
@@ -374,7 +386,7 @@ export default function PremiumPage() {
             <div className="mx-auto max-w-md">
               {!native && !userLoading && !user ? (
                 <Link
-                  href="/signup"
+                  href={signupHref}
                   className="flex h-[54px] w-full items-center justify-center rounded-[18px] bg-accent text-base font-semibold text-white"
                 >
                   {m.webAccount}
