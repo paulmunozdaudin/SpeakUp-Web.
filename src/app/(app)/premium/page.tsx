@@ -13,7 +13,7 @@ import { useWebPlans } from "@/hooks/use-web-plans";
 import { useDict, useLocale } from "@/lib/i18n";
 import { fill } from "@/lib/challenges";
 import { hapticSuccess, isAndroidApp } from "@/lib/native";
-import { DEFAULT_PLAN, formatEuros, PLAN_IDS, PLANS, type PlanId } from "@/lib/plans";
+import { DEFAULT_PLAN, PLAN_IDS, type PlanId } from "@/lib/plans";
 import {
   loadStoreProducts,
   manageSubscription,
@@ -62,7 +62,7 @@ export default function PremiumPage() {
   const progress = computeChallengeProgress(sessions);
 
   // On the website only the plans with a checkout behind them are offered.
-  const { plans: webPlans, selected, setSelected } = useWebPlans(!native);
+  const { prices: webPrices, loaded: webLoaded, selected, setSelected } = useWebPlans(!native);
   // undefined: still asking the App Store; null: it has no products.
   const [store, setStore] = useState<Partial<Record<PlanId, StoreProduct>> | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
@@ -124,15 +124,14 @@ export default function PremiumPage() {
     };
   }, [native]);
 
-  // In the app: what the App Store reports. On the website: our own prices.
+  // No price is ever written in the code. In the app: what the store
+  // (App Store / Google Play) reports. On the website: Lemon Squeezy.
   const prices: Partial<Record<PlanId, PlanPrice>> = {};
-  // (Also our own when the App Store has no products yet, so the plans can
-  // still be seen — the button stays off.)
   for (const plan of PLAN_IDS) {
-    if (native && store) {
-      if (store[plan]) prices[plan] = store[plan];
-    } else if (native || webPlans.includes(plan)) {
-      prices[plan] = { price: PLANS[plan].price, priceString: formatEuros(PLANS[plan].price, locale) };
+    if (native) {
+      if (store?.[plan]) prices[plan] = store[plan];
+    } else if (webPrices[plan]) {
+      prices[plan] = webPrices[plan];
     }
   }
   if (previewTrial && prices.yearly) prices.yearly = { ...prices.yearly, trialDays: 3 };
@@ -143,7 +142,8 @@ export default function PremiumPage() {
   // plan's free trial; closing that, "before you go" (see close()).
 
   const storeLoading = native && store === undefined;
-  const storeMissing = native && store === null;
+  // No prices to show: the store (apps) or Lemon Squeezy (website) didn't answer.
+  const storeMissing = native ? store === null : webLoaded && Object.keys(prices).length === 0;
   const chosen = prices[selected];
 
   // Closing walks through the other offers before leaving: the free trial,

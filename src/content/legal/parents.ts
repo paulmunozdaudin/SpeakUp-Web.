@@ -1,8 +1,7 @@
-import { formatEuros, PLANS, pricePerWeek } from "@/lib/plans";
 import type { LegalContent } from "./types";
 
-const price = (plan: keyof typeof PLANS, locale: "es" | "en" | "fr") => formatEuros(PLANS[plan].price, locale);
-const yearlyPerWeek = (locale: "es" | "en" | "fr") => formatEuros(pricePerWeek(PLANS.yearly.price, "yearly"), locale);
+/* No prices here: they are set in the stores and in Lemon Squeezy, and
+ * shown on the Premium screen before paying. */
 
 /** /padres — the page a student's "Ask your parents" message links to:
  *  what Eloq is, what it costs and how parents can pay. */
@@ -24,7 +23,7 @@ export const parentsContent: LegalContent = {
         heading: "Cuánto cuesta",
         paragraphs: [
           "Eloq Premium da acceso a todo: el análisis completo de cada práctica y retos sin límite.",
-          `Semanal: ${price("weekly", "es")} a la semana. Mensual: ${price("monthly", "es")} al mes. Anual: ${price("yearly", "es")} al año (unos ${yearlyPerWeek("es")} a la semana).`,
+          "Hay tres planes: semanal, mensual y anual. El anual es el que sale más barato por semana. El precio de cada uno aparece en la pantalla de Eloq Premium de la app, y puede variar según el país.",
           "Si el plan anual tiene una prueba gratis, no se cobra nada hasta que termina, y si se cancela antes no se paga nada. La tienda (Apple o Google Play) muestra siempre el precio exacto y la fecha del primer cobro antes de confirmar.",
         ],
       },
@@ -73,7 +72,7 @@ export const parentsContent: LegalContent = {
         heading: "What it costs",
         paragraphs: [
           "Eloq Premium unlocks everything: the full analysis of every practice and unlimited challenges.",
-          `Weekly: ${price("weekly", "en")} a week. Monthly: ${price("monthly", "en")} a month. Yearly: ${price("yearly", "en")} a year (about ${yearlyPerWeek("en")} a week).`,
+          "There are three plans: weekly, monthly and yearly. The yearly plan is the cheapest per week. Each plan's price is shown on the Eloq Premium screen in the app, and it may vary by country.",
           "If the yearly plan has a free trial, nothing is charged until it ends, and cancelling before then costs nothing. The store (Apple or Google Play) always shows the exact price and the date of the first charge before you confirm.",
         ],
       },
@@ -122,7 +121,7 @@ export const parentsContent: LegalContent = {
         heading: "Combien ça coûte",
         paragraphs: [
           "Eloq Premium débloque tout : l'analyse complète de chaque entraînement et des défis illimités.",
-          `Hebdomadaire : ${price("weekly", "fr")} par semaine. Mensuel : ${price("monthly", "fr")} par mois. Annuel : ${price("yearly", "fr")} par an (environ ${yearlyPerWeek("fr")} par semaine).`,
+          "Il y a trois formules : hebdomadaire, mensuelle et annuelle. L'annuelle est la moins chère par semaine. Le prix de chacune est affiché sur l'écran Eloq Premium de l'application, et il peut varier selon le pays.",
           "Si l'offre annuelle comprend un essai gratuit, rien n'est facturé avant la fin de l'essai, et annuler avant ne coûte rien. La boutique (Apple ou Google Play) affiche toujours le prix exact et la date du premier paiement avant de confirmer.",
         ],
       },

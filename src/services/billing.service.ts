@@ -61,13 +61,31 @@ export function openBillingPortal(): Promise<BillingResult> {
 
 /** The plans the website can sell right now (see GET on the checkout
  *  route). Falls back to all of them if the question can't be asked. */
-export async function fetchWebPlans(): Promise<PlanId[]> {
+export interface WebPlans {
+  plans: PlanId[];
+  /** The store currency and each plan's price, as set in Lemon Squeezy. */
+  currency?: string;
+  prices: Partial<Record<PlanId, number>>;
+}
+
+export async function fetchWebPlans(): Promise<WebPlans> {
   try {
     const response = await fetch("/api/lemonsqueezy/checkout");
-    const body = (await response.json()) as { plans?: unknown };
+    const body = (await response.json()) as { plans?: unknown; currency?: unknown; prices?: unknown };
     const plans = Array.isArray(body.plans) ? body.plans.filter(isPlanId) : [];
-    return plans.length > 0 ? plans : [...PLAN_IDS];
+    const prices: WebPlans["prices"] = {};
+    if (body.prices && typeof body.prices === "object") {
+      for (const plan of PLAN_IDS) {
+        const value = (body.prices as Record<string, unknown>)[plan];
+        if (typeof value === "number" && value > 0) prices[plan] = value;
+      }
+    }
+    return {
+      plans: plans.length > 0 ? plans : [...PLAN_IDS],
+      currency: typeof body.currency === "string" ? body.currency : undefined,
+      prices,
+    };
   } catch {
-    return [...PLAN_IDS];
+    return { plans: [...PLAN_IDS], prices: {} };
   }
 }

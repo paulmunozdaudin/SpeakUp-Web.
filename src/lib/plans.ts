@@ -1,16 +1,15 @@
 /**
- * Eloq Premium: the three ways to pay for it. One place for the prices
- * shown on the website and as a fallback in the app — inside the iOS app
- * the price actually charged (and shown) is the one set for each product
- * in App Store Connect, which StoreKit reports at runtime.
+ * Eloq Premium: the three ways to pay for it.
+ *
+ * NO PRICES LIVE IN THE CODE. In the apps every price comes from the store
+ * (App Store Connect / Play Console); on the website, from Lemon Squeezy
+ * (/api/lemonsqueezy/checkout). To change a price, change it there.
  */
 
 export const PLAN_IDS = ["yearly", "monthly", "weekly"] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
 
 export interface Plan {
-  /** Price in euros per billing period. */
-  price: number;
   /** Billing periods of this plan in one year. */
   periodsPerYear: number;
   /** Auto-renewable subscription id in App Store Connect. */
@@ -18,9 +17,9 @@ export interface Plan {
 }
 
 export const PLANS: Record<PlanId, Plan> = {
-  weekly: { price: 5.99, periodsPerYear: 52, appleProductId: "com.eloqoral.app.premium.weekly" },
-  monthly: { price: 9.99, periodsPerYear: 12, appleProductId: "com.eloqoral.app.premium.monthly" },
-  yearly: { price: 49.99, periodsPerYear: 1, appleProductId: "com.eloqoral.app.premium.yearly" },
+  weekly: { periodsPerYear: 52, appleProductId: "com.eloqoral.app.premium.weekly" },
+  monthly: { periodsPerYear: 12, appleProductId: "com.eloqoral.app.premium.monthly" },
+  yearly: { periodsPerYear: 1, appleProductId: "com.eloqoral.app.premium.yearly" },
 };
 
 /** The plan highlighted and preselected on the paywall. */
@@ -64,9 +63,9 @@ export function formatPrice(amount: number, locale: keyof typeof LOCALE_TAGS, cu
   }
 }
 
-/* The store's prices (App Store / Google Play), as the app last loaded them.
- * In the apps these are the real prices: whatever is set in App Store
- * Connect or Play Console shows up everywhere without a code change. */
+/* The prices the app last loaded: from the store (App Store / Google Play)
+ * in the apps, from Lemon Squeezy on the website. Used for the price hints
+ * outside the paywall (Home, Profile, Settings). */
 export const STORE_PRICES_KEY = "eloq-store-prices";
 
 export type StoredPrices = Partial<Record<PlanId, { price: number; currency?: string }>>;
@@ -81,11 +80,31 @@ export function storedStorePrices(): StoredPrices | null {
   }
 }
 
-/** "From X a week": the yearly plan per week, at the store's price in the
- *  apps (once known), at the website price otherwise. */
-export function lowestWeeklyPrice(locale: keyof typeof LOCALE_TAGS): string {
+export function rememberPrices(prices: StoredPrices) {
+  if (Object.keys(prices).length === 0) return;
+  try {
+    window.localStorage.setItem(STORE_PRICES_KEY, JSON.stringify(prices));
+  } catch {
+    // Storage unavailable: the hints simply show no price.
+  }
+}
+
+/** "From X a week": the yearly plan per week, at the last price loaded.
+ *  Null until a price has been loaded — callers then show no price. */
+export function lowestWeeklyPrice(locale: keyof typeof LOCALE_TAGS): string | null {
   const yearly = storedStorePrices()?.yearly;
-  return formatPrice(pricePerWeek(yearly?.price ?? PLANS.yearly.price, "yearly"), locale, yearly?.currency ?? "EUR");
+  if (!yearly?.price) return null;
+  return formatPrice(pricePerWeek(yearly.price, "yearly"), locale, yearly.currency ?? "EUR");
+}
+
+/** The Premium hint under a button: with "from X a week" once a price is
+ *  known, without a price otherwise. */
+export function premiumHint(
+  premium: { profileHint: string; profileHintNoPrice: string },
+  locale: keyof typeof LOCALE_TAGS,
+): string {
+  const price = lowestWeeklyPrice(locale);
+  return price ? premium.profileHint.replace("{price}", price) : premium.profileHintNoPrice;
 }
 
 /** What a plan costs per week, to compare them at a glance. */

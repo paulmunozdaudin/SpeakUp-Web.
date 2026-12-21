@@ -136,7 +136,7 @@ export const en = {
       },
       {
         name: "Premium",
-        price: "€9.99",
+        price: "",
         period: "per month",
         description: "For serious speakers who practice weekly.",
         features: [
@@ -1120,6 +1120,7 @@ export const en = {
     webAccount: "Create your account and continue",
     profileCta: "Go Premium",
     profileHint: "Unlimited practice · from {price} a week",
+    profileHintNoPrice: "Unlimited practice and full analysis",
     profileActive: "You are Premium",
     profileActiveHint: "Unlimited practice",
     close: "Close",
@@ -1267,7 +1268,7 @@ export const es: Dictionary = {
       },
       {
         name: "Premium",
-        price: "9,99 €",
+        price: "",
         period: "al mes",
         description: "Para quienes se toman en serio practicar cada semana.",
         features: [
@@ -2252,6 +2253,7 @@ export const es: Dictionary = {
     webAccount: "Crea tu cuenta y continúa",
     profileCta: "Hazte Premium",
     profileHint: "Prácticas ilimitadas · desde {price} a la semana",
+    profileHintNoPrice: "Prácticas ilimitadas y análisis completo",
     profileActive: "Eres Premium",
     profileActiveHint: "Prácticas ilimitadas",
     close: "Cerrar",
@@ -2397,7 +2399,7 @@ export const fr: Dictionary = {
       },
       {
         name: "Premium",
-        price: "9,99 €",
+        price: "",
         period: "par mois",
         description: "Pour les orateurs sérieux qui s'entraînent chaque semaine.",
         features: [
@@ -3377,6 +3379,7 @@ export const fr: Dictionary = {
     webAccount: "Crée ton compte et continue",
     profileCta: "Passer à Premium",
     profileHint: "Entraînements illimités · dès {price} par semaine",
+    profileHintNoPrice: "Entraînements illimités et analyse complète",
     profileActive: "Tu es Premium",
     profileActiveHint: "Entraînements illimités",
     close: "Fermer",
