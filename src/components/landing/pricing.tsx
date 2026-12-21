@@ -79,13 +79,7 @@ export function Pricing() {
               {highlighted ? (
                 // Premium comes in three billing periods: pick one here.
                 <div className="mt-5">
-                  {pricesLoading || noPlans ? (
-                    <p className="rounded-2xl bg-background px-4 py-6 text-center text-sm text-muted">
-                      {pricesLoading ? d.premium.loadingStore : d.premium.webPricesUnavailable}
-                    </p>
-                  ) : (
-                    <PlanPicker prices={prices} selected={plan} onSelect={setPlan} disabled={checkoutPending} />
-                  )}
+                  <PlanPicker prices={prices} selected={plan} onSelect={setPlan} disabled={checkoutPending} />
                 </div>
               ) : (
                 <div className="mt-4 flex items-baseline gap-1.5">
@@ -116,7 +110,6 @@ export function Pricing() {
                     variant="primary"
                     className="w-full"
                     loading={checkoutPending}
-                    disabled={pricesLoading || noPlans}
                     onClick={handleProClick}
                   >
                     {checkoutPending ? d.profile.redirecting : tier.cta}

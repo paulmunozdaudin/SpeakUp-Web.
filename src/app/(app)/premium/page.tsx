@@ -405,9 +405,7 @@ export default function PremiumPage() {
               )}
               <p className="mt-2.5 text-center text-[11.5px] leading-snug text-muted">
                 {storeMissing
-                  ? native
-                    ? m.storeUnavailable
-                    : m.webPricesUnavailable
+                  ? m.storeUnavailable
                   : chosen?.trialDays
                     ? fill(p.trial.legal, { n: chosen.trialDays, price: chosen.priceString })
                     : chosen && !storeLoading

@@ -6,7 +6,7 @@
  * request/response shape stays a one-file change.
  */
 
-import { isPlanId, WEB_PRICES_KEY, type PlanId, type WebPrices } from "@/lib/plans";
+import { isPlanId, PLAN_IDS, type PlanId } from "@/lib/plans";
 
 export interface BillingResult {
   ok: boolean;

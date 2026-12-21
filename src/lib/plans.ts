@@ -50,6 +50,10 @@ export function planForAppleProduct(productId: string): PlanId | null {
 
 const LOCALE_TAGS = { es: "es-ES", fr: "fr-FR", en: "en-IE" } as const;
 
+export function formatEuros(amount: number, locale: keyof typeof LOCALE_TAGS): string {
+  return formatPrice(amount, locale, "EUR");
+}
+
 /** An amount in the given currency (the store's own, in the apps). */
 export function formatPrice(amount: number, locale: keyof typeof LOCALE_TAGS, currency = "EUR"): string {
   try {
@@ -65,12 +69,6 @@ export function formatPrice(amount: number, locale: keyof typeof LOCALE_TAGS, cu
 export const STORE_PRICES_KEY = "eloq-store-prices";
 
 export type StoredPrices = Partial<Record<PlanId, { price: number; currency?: string }>>;
-
-/** The website's prices as Lemon Squeezy has them (see /api/lemonsqueezy/checkout). */
-export type WebPrices = Partial<Record<PlanId, { price: number; currency: string }>>;
-
-/* The website's prices, as the website last loaded them from Lemon Squeezy. */
-export const WEB_PRICES_KEY = "eloq-web-prices";
 
 export function storedStorePrices(): StoredPrices | null {
   if (typeof window === "undefined") return null;
