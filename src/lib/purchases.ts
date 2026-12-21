@@ -329,6 +329,34 @@ function cancelled(error: unknown): boolean {
   return Boolean(e?.userCancelled) || e?.code === "1" || /cancel/i.test(e?.message ?? String(error));
 }
 
+/** Google Play: which offer of a plan to buy. Play lists the base plan and
+ *  each of its offers (the free trial is one) as separate entries, and
+ *  only lists an offer to people who can still get it. Buying with the base
+ *  plan alone lets the plugin take whichever entry Play lists first, so the
+ *  free trial could be skipped. This picks the entry with a free first
+ *  phase when there is one, else the base plan itself (the full price).
+ *  Asked right before buying, since an offer token belongs to the query
+ *  that returned it. Null on failure: the purchase then falls back to the
+ *  base plan id. */
+async function androidOfferToken(plan: PlanId): Promise<string | null> {
+  try {
+    const { NativePurchases, PURCHASE_TYPE } = await storeKit();
+    const { products } = await NativePurchases.getProducts({
+      productIdentifiers: [PLANS[plan].appleProductId],
+      productType: PURCHASE_TYPE.SUBS,
+    });
+    const entries = products.filter(
+      (product) => planForAppleProduct(product.planIdentifier ?? "") === plan && product.identifier === ANDROID_BASE_PLANS[plan] && product.offerToken,
+    );
+    const trial = entries.find((product) => product.offerId && product.introductoryPrice?.price === 0);
+    const base = entries.find((product) => !product.offerId);
+    return (trial ?? base)?.offerToken ?? null;
+  } catch (error) {
+    console.error("[purchases] Google Play offers failed:", error);
+    return null;
+  }
+}
+
 /** Opens Apple's purchase sheet for a plan. */
 export async function purchasePlan(plan: PlanId): Promise<PurchaseOutcome> {
   if (!isNativeApp()) return "failed";
@@ -343,10 +371,12 @@ export async function purchasePlan(plan: PlanId): Promise<PurchaseOutcome> {
       return "purchased";
     }
     const { NativePurchases, PURCHASE_TYPE } = await storeKit();
+    const android = Capacitor.getPlatform() === "android";
+    const offerToken = android ? await androidOfferToken(plan) : null;
     const transaction = await NativePurchases.purchaseProduct({
       productIdentifier: PLANS[plan].appleProductId,
       productType: PURCHASE_TYPE.SUBS,
-      ...(Capacitor.getPlatform() === "android" ? { planIdentifier: ANDROID_BASE_PLANS[plan] } : {}),
+      ...(android ? { planIdentifier: ANDROID_BASE_PLANS[plan], ...(offerToken ? { offerToken } : {}) } : {}),
     });
     // Unlock straight away; the sync below then confirms it with StoreKit.
     write({ plan, expiresAt: transaction.expirationDate ?? null });
