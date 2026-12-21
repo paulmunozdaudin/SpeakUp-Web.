@@ -1,16 +1,13 @@
 "use client";
 
-import Link from "next/link";
 import { motion } from "framer-motion";
-import { MessageSquareWarning, Presentation, Sparkles, Trophy, User, Zap } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { MessageSquareWarning, Sparkles, Trophy, Zap } from "lucide-react";
+import { DownloadButtons } from "@/components/landing/download-buttons";
 import { WaveformBackground } from "@/components/landing/waveform-background";
-import { useUser } from "@/hooks/use-user";
 import { useDict } from "@/lib/i18n";
 
 export function Hero() {
   const d = useDict();
-  const { user } = useUser();
 
   const previewMetrics = [
     { label: d.landing.previewMetrics.clarity, value: 82 },
@@ -60,28 +57,9 @@ export function Hero() {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.24 }}
-          className="mt-10 flex flex-col items-center gap-3 sm:flex-row"
+          className="mt-10 flex flex-col items-center gap-3"
         >
-          <Link href="/challenges/play?type=improvise">
-            <Button size="lg">
-              <Zap className="h-4.5 w-4.5" />
-              {d.landing.heroCtaChallenge}
-            </Button>
-          </Link>
-          <Link href="/practice?section=presentation">
-            <Button variant="secondary" size="lg">
-              <Presentation className="h-4.5 w-4.5" />
-              {d.landing.heroCtaPresentation}
-            </Button>
-          </Link>
-          {user && (
-            <Link href="/profile">
-              <Button variant="secondary" size="lg">
-                <User className="h-4.5 w-4.5" />
-                {d.nav.profile}
-              </Button>
-            </Link>
-          )}
+          <DownloadButtons />
         </motion.div>
 
         {/* Stylised product preview */}

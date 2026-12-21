@@ -16,7 +16,6 @@ export function Footer() {
       title: d.landing.footerProduct,
       links: [
         { label: d.nav.features, href: "#features" },
-        { label: d.nav.pricing, href: "#pricing" },
         { label: d.nav.faq, href: "#faq" },
       ],
     },

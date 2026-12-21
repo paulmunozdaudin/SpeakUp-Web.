@@ -6,6 +6,8 @@ import { Logo } from "@/components/ui/logo";
 import { SupabaseNotice } from "@/components/auth/supabase-notice";
 import { LanguageToggle } from "@/components/theme/language-toggle";
 import { useDict } from "@/lib/i18n";
+import { usePathname } from "next/navigation";
+import { AppOnly } from "@/components/web/app-only";
 
 export default function AuthLayout({
   children,
@@ -13,8 +15,9 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   const d = useDict();
+  const pathname = usePathname();
 
-  return (
+  const page = (
     <main className="relative flex flex-1 flex-col items-center justify-center px-4 py-16">
       <div
         aria-hidden
@@ -41,4 +44,7 @@ export default function AuthLayout({
       </div>
     </main>
   );
+  // Signing in only happens inside the apps. Setting a new password stays
+  // open on the website: the reset email opens in the browser.
+  return pathname?.startsWith("/reset-password") ? page : <AppOnly>{page}</AppOnly>;
 }

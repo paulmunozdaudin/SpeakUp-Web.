@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AppOnly } from "@/components/web/app-only";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -120,6 +121,14 @@ function Option({
 }
 
 export default function WelcomePage() {
+  return (
+    <AppOnly>
+      <WelcomeFlow />
+    </AppOnly>
+  );
+}
+
+function WelcomeFlow() {
   const d = useDict();
   const o = d.onboarding;
   const router = useRouter();

@@ -1,6 +1,6 @@
 import type { LegalContent } from "./types";
 
-/* No prices here: they are set in the stores and in Lemon Squeezy, and
+/* No prices here: they are set in the stores, and
  * shown on the Premium screen before paying. */
 
 /** /padres — the page a student's "Ask your parents" message links to:
