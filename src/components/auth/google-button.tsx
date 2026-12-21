@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { signInWithGoogle } from "@/services/auth.service";
-import { isNativeApp } from "@/lib/native";
 import { useDict } from "@/lib/i18n";
 
 /** Google's official 4-color "G" mark — per Google's brand guidelines for
@@ -31,11 +31,11 @@ function GoogleIcon() {
   );
 }
 
-/** "Continue with Google" — used on both /login and /signup. Navigates
- *  the browser away to Google's consent screen on click; only shows an
- *  error inline if something fails before that redirect even happens. */
+/** "Continue with Google" — used on both /login and /signup. Opens
+ *  Google's own window; closing it just leaves the button ready again. */
 export function GoogleButton() {
   const d = useDict();
+  const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -44,14 +44,12 @@ export function GoogleButton() {
     setLoading(true);
     const result = await signInWithGoogle();
     if (!result.ok) {
-      setError(result.error ?? d.auth.genericError);
+      setError(result.error ?? null);
       setLoading(false);
-    } else if (isNativeApp()) {
-      // In the app, Google opens in a sheet over this page — if it's
-      // dismissed without signing in, the button must work again.
-      setLoading(false);
+      return;
     }
-    // On the web, the browser is already navigating away to Google.
+    router.push("/dashboard");
+    router.refresh();
   }
 
   return (

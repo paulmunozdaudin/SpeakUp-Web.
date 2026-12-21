@@ -15,7 +15,7 @@
  * - RevenueCat (@revenuecat/purchases-capacitor), for a build without the
  *   plugin above, when its public key for the platform is set
  *   (NEXT_PUBLIC_REVENUECAT_IOS_KEY / NEXT_PUBLIC_REVENUECAT_ANDROID_KEY).
- *   Purchases are tied to the Eloq account (the Supabase user id is the
+ *   Purchases are tied to the Eloq account (the Firebase user id is the
  *   RevenueCat app user id), so Premium follows the person to any device
  *   and to the website, and RevenueCat tells the server about every
  *   renewal, cancellation or refund (api/revenuecat/webhook).
@@ -27,6 +27,7 @@
 import { Capacitor } from "@capacitor/core";
 import { isNativeApp } from "@/lib/native";
 import { savePass } from "@/lib/ai-access";
+import { authHeaders } from "@/lib/firebase/client";
 import { PLAN_IDS, PLANS, planForAppleProduct, STORE_PRICES_KEY, type PlanId, type StoredPrices } from "@/lib/plans";
 import type { CustomerInfo, PurchasesStoreProduct } from "@revenuecat/purchases-capacitor";
 
@@ -113,7 +114,9 @@ export function getDevicePremium(): DevicePremium | null {
  *  website and other devices see it at once (the webhook may lag). Only
  *  does something for a signed-in person. */
 function syncAccount() {
-  void fetch("/api/revenuecat/sync", { method: "POST" }).catch(() => {});
+  void authHeaders()
+    .then((headers) => fetch("/api/revenuecat/sync", { method: "POST", headers }))
+    .catch(() => {});
 }
 
 /* ── Checked by our server ───────────────────────────────────────────── */
@@ -142,7 +145,7 @@ async function verifyWithServer(transactions: StoreTransaction[]): Promise<Devic
   try {
     const response = await fetch("/api/purchases/verify", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(await authHeaders()) },
       body: JSON.stringify({ receipts: transactions.map(receiptFor) }),
     });
     if (!response.ok) return undefined;

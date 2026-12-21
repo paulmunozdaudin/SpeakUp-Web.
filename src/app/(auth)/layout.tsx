@@ -1,11 +1,17 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
-import { SupabaseNotice } from "@/components/auth/supabase-notice";
+import { AccountsNotice } from "@/components/auth/accounts-notice";
 import { LanguageToggle } from "@/components/theme/language-toggle";
 import { useDict } from "@/lib/i18n";
+import { useUser } from "@/hooks/use-user";
+
+/** Pages that make no sense for someone already signed in. */
+const SIGNED_OUT_PAGES = ["/login", "/signup", "/forgot-password"];
 
 export default function AuthLayout({
   children,
@@ -13,6 +19,18 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   const d = useDict();
+  const router = useRouter();
+  const pathname = usePathname();
+  const { user, loading } = useUser();
+
+  // Already signed in when the page opened: to the app. Only looked at
+  // once: someone who signs in here goes where the form sends them.
+  const checked = useRef(false);
+  useEffect(() => {
+    if (loading || checked.current) return;
+    checked.current = true;
+    if (user && SIGNED_OUT_PAGES.includes(pathname)) router.replace("/dashboard");
+  }, [loading, user, pathname, router]);
 
   return (
     <main className="relative flex flex-1 flex-col items-center justify-center px-4 py-16">
@@ -34,7 +52,7 @@ export default function AuthLayout({
         <div className="mb-8 flex justify-center">
           <Logo />
         </div>
-        <SupabaseNotice />
+        <AccountsNotice />
         <div className="rounded-3xl border border-border bg-surface p-8 shadow-xl shadow-black/5">
           {children}
         </div>

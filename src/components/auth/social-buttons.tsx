@@ -44,7 +44,7 @@ interface SocialButtonsProps {
   /** Where to go once signed in. Defaults to the home screen. */
   next?: string | null;
   /** Called instead of navigating when sign-in finished on this page (the
-   *  native sheets). Browser sign-ins come back through /auth/callback. */
+   *  native sheets). Apple on Android comes back through /auth/callback. */
   onSignedIn?: () => void;
   /** Taller buttons, for the app's first screen. */
   large?: boolean;
@@ -87,9 +87,8 @@ export function SocialButtons({ next, onSignedIn, large, divider, note, classNam
       }
       return;
     }
-    if (result.status === "error") setError(d.auth.genericError);
-    // On the web the browser is already leaving for Apple/Google. In the
-    // app a sheet is open over this page: if it is closed without signing
+    if (result.status === "error") setError(result.error ?? d.auth.genericError);
+    // A sheet may be open over this page: if it is closed without signing
     // in, the buttons must work again.
     setBusy(null);
   }

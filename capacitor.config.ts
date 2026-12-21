@@ -29,6 +29,7 @@ const config: CapacitorConfig = {
       "@capacitor/share",
       "@capacitor/splash-screen",
       "@capacitor/status-bar",
+      "@capacitor-firebase/analytics",
       "@capgo/capacitor-social-login",
       "@capgo/native-purchases",
       "@revenuecat/purchases-capacitor",
@@ -50,6 +51,7 @@ const config: CapacitorConfig = {
       "@capacitor/share",
       "@capacitor/splash-screen",
       "@capacitor/status-bar",
+      "@capacitor-firebase/analytics",
       "@capgo/capacitor-social-login",
       "@capgo/native-purchases",
       "@revenuecat/purchases-capacitor",
@@ -58,6 +60,18 @@ const config: CapacitorConfig = {
     backgroundColor: "#09090b",
     // No Safari-style page previews on long-press: it's an app, not a browser.
     allowsLinkPreview: false,
+  },
+  experimental: {
+    ios: {
+      spm: {
+        // Google Analytics without Apple's advertising id (IDFA): no "allow
+        // tracking" prompt, and Eloq keeps declaring that it doesn't track.
+        swiftToolsVersion: "6.1",
+        packageTraits: { "@capacitor-firebase/analytics": ["AnalyticsWithoutAdIdSupport"] },
+        // Its folder is called "analytics", which clashes with another package.
+        packageOptions: { "@capacitor-firebase/analytics": { symlink: true } },
+      },
+    },
   },
   plugins: {
     // Native sign-in (1.1): the Apple sheet on iPhone, Google's account

@@ -1,0 +1,56 @@
+rules_version = '2';
+
+// Everything is closed unless it is opened here. Our server
+// (firebase-admin) doesn't go through these rules: it is the only one that
+// writes subscriptions, purchases, the waitlist and who referred whom.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // E-mail accounts must have confirmed their address (Google and Apple
+    // already did).
+    function isConfirmed() {
+      return request.auth.token.email_verified == true
+        || request.auth.token.firebase.sign_in_provider != 'password';
+    }
+
+    // Name and first-run answers. Written at sign-up, before the e-mail is
+    // confirmed. "referredBy" is only written by the server.
+    match /profiles/{uid} {
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid) && validProfile(request.resource.data.keys());
+      allow update: if isOwner(uid)
+        && validProfile(request.resource.data.diff(resource.data).affectedKeys());
+
+      function validProfile(changed) {
+        let data = request.resource.data;
+        return changed.hasOnly(['fullName', 'onboarding', 'createdAt'])
+          && data.get('fullName', '') is string
+          && data.get('fullName', '').size() <= 200
+          && (data.get('onboarding', null) == null || data.onboarding is map)
+          && (!changed.hasAny(['createdAt']) || data.createdAt == request.time);
+      }
+
+      match /practices/{practiceId} {
+        allow read, delete: if isOwner(uid) && isConfirmed();
+        allow create, update: if isOwner(uid) && isConfirmed()
+          && request.resource.data.keys().hasOnly(['topic', 'mode', 'durationSeconds', 'createdAt', 'analysis'])
+          && request.resource.data.topic is string
+          && request.resource.data.mode is string
+          && request.resource.data.durationSeconds is number
+          && request.resource.data.createdAt is timestamp
+          && request.resource.data.analysis is map;
+      }
+    }
+
+    // Premium: each person reads their own; only the server writes.
+    match /subscriptions/{uid} {
+      allow get: if isOwner(uid) && isConfirmed();
+    }
+
+    // Not opened to anyone: purchases (which account each store purchase
+    // belongs to) and waitlist.
+  }
+}

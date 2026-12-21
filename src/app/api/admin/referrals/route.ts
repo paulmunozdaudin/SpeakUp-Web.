@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
-import { getSupabaseServerClient } from "@/lib/supabase/server";
-import { getSupabaseAdminClient } from "@/lib/supabase/admin";
+import { Timestamp } from "firebase-admin/firestore";
+import { getAdminAuth, getAdminDb } from "@/lib/firebase/admin";
+import { getSessionUser } from "@/lib/firebase/session";
 import { isAdminEmail } from "@/lib/admin";
+import { getSubscription, givesPremium } from "@/services/billing/subscriptions";
 
 export const runtime = "nodejs";
 
@@ -11,61 +13,34 @@ export const runtime = "nodejs";
  * (eloq-oral.com/?ref=code), for crediting creator affiliate commissions.
  */
 export async function GET(request: Request) {
-  const serverClient = await getSupabaseServerClient();
-  if (!serverClient) {
-    return NextResponse.json({ error: "Not configured" }, { status: 503 });
+  const auth = getAdminAuth();
+  const db = getAdminDb();
+  if (!auth || !db) {
+    return NextResponse.json({ error: "FIREBASE_SERVICE_ACCOUNT_JSON is not configured" }, { status: 503 });
   }
-
-  const {
-    data: { user },
-  } = await serverClient.auth.getUser();
-
+  const user = await getSessionUser(request);
   if (!isAdminEmail(user?.email)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const admin = getSupabaseAdminClient();
-  if (!admin) {
-    return NextResponse.json(
-      { error: "SUPABASE_SERVICE_ROLE_KEY is not configured" },
-      { status: 503 },
-    );
-  }
-
   const code = new URL(request.url).searchParams.get("code")?.trim();
-  if (!code) {
-    return NextResponse.json({ error: "Missing code" }, { status: 400 });
-  }
+  if (!code) return NextResponse.json({ error: "Missing code" }, { status: 400 });
 
-  const { data: profiles, error: profilesError } = await admin
-    .from("profiles")
-    .select("id, created_at, subscription_status")
-    .eq("referred_by", code)
-    .order("created_at", { ascending: false });
-
-  if (profilesError) {
-    return NextResponse.json({ error: profilesError.message }, { status: 500 });
-  }
-
-  if (!profiles || profiles.length === 0) {
-    return NextResponse.json({ referrals: [] });
-  }
-
-  // Same "list and match" approach as /api/admin/set-pro — profiles has no
-  // email column, so emails only live in the Admin Auth API.
-  const { data: usersPage, error: listError } =
-    await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-  if (listError) {
-    return NextResponse.json({ error: listError.message }, { status: 500 });
-  }
-
-  const emailById = new Map(usersPage.users.map((u) => [u.id, u.email ?? ""]));
-
-  const referrals = profiles.map((p) => ({
-    email: emailById.get(p.id) || "(unknown)",
-    createdAt: p.created_at as string,
-    subscriptionStatus: p.subscription_status as string,
-  }));
-
+  const profiles = await db.collection("profiles").where("referredBy", "==", code).get();
+  const referrals = await Promise.all(
+    profiles.docs.map(async (doc) => {
+      const [account, subscription] = await Promise.all([
+        auth.getUser(doc.id).catch(() => null),
+        getSubscription(doc.id),
+      ]);
+      const createdAt = doc.data().createdAt;
+      return {
+        email: account?.email || "(unknown)",
+        createdAt: createdAt instanceof Timestamp ? createdAt.toDate().toISOString() : "",
+        subscriptionStatus: givesPremium(subscription) ? "pro" : "free",
+      };
+    }),
+  );
+  referrals.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return NextResponse.json({ referrals });
 }

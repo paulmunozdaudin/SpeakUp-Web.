@@ -44,7 +44,7 @@ export function AppProfile() {
   const [selected, setSelected] = useState<number | null>(null);
 
   const name =
-    (user?.user_metadata?.full_name as string | undefined) || plan?.name || d.profile.guestName;
+    user?.fullName || plan?.name || d.profile.guestName;
   const week = mounted ? weekActivity(sessions) : EMPTY_WEEK;
   const weekDone = week.filter((day) => day.done).length;
 

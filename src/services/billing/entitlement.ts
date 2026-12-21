@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { getSupabaseAdminClient } from "@/lib/supabase/admin";
-import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/firebase/session";
 import { isAdminEmail, isReviewAccount } from "@/lib/admin";
+import { getSubscription, givesPremium } from "@/services/billing/subscriptions";
 import { storeConfigured, type Store } from "@/services/billing/store-verify";
 
 /**
@@ -27,7 +27,7 @@ const PURPOSE_HEADER = "x-eloq-purpose";
 const TEASER_MAX_BYTES = 420_000;
 
 function passSecret(): string | null {
-  const secret = process.env.ELOQ_PASS_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const secret = process.env.ELOQ_PASS_SECRET || process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
   return secret ? createHmac("sha256", secret).update("eloq-pass-v1").digest("hex") : null;
 }
 
@@ -63,25 +63,12 @@ function readPass(value: string | null): PassClaims | null {
   }
 }
 
-/** Premium on the account of whoever is signed in (cookie session). */
-export async function accountHasPremium(): Promise<boolean> {
-  const supabase = await getSupabaseServerClient();
-  const user = (await supabase?.auth.getUser())?.data.user;
+/** Premium on the account of whoever is signed in. */
+export async function accountHasPremium(request: Request): Promise<boolean> {
+  const user = await getSessionUser(request);
   if (!user) return false;
   if (isAdminEmail(user.email) || isReviewAccount(user.email)) return true;
-  const admin = getSupabaseAdminClient();
-  const { data } = await (admin ?? supabase)!
-    .from("profiles")
-    .select("subscription_status, current_period_end, store, lemonsqueezy_subscription_id")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (data?.subscription_status !== "pro") return false;
-  // A website subscription is kept up to date by its webhook.
-  if (!data.store || data.lemonsqueezy_subscription_id) return true;
-  // An app one, until the date the store gave (a day of slack, as on the
-  // phone: each opening of the app checks it again).
-  const end = data.current_period_end ? Date.parse(data.current_period_end) : NaN;
-  return !Number.isNaN(end) && end + 86_400_000 > Date.now();
+  return givesPremium(await getSubscription(user.id));
 }
 
 export type AiUse = "transcribe" | "analyze";
@@ -101,6 +88,6 @@ export async function checkAiAccess(request: Request, use: AiUse, bytes = 0): Pr
   if (use === "transcribe" && request.headers.get(PURPOSE_HEADER) === "teaser" && bytes > 0 && bytes <= TEASER_MAX_BYTES) {
     return null;
   }
-  if (await accountHasPremium().catch(() => false)) return null;
+  if (await accountHasPremium(request).catch(() => false)) return null;
   return Response.json({ error: "premium-required" }, { status: 402 });
 }

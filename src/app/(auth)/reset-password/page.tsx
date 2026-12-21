@@ -1,21 +1,22 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { updatePassword } from "@/services/auth.service";
+import { resetPassword } from "@/services/auth.service";
 import { useDict } from "@/lib/i18n";
 import { checkForm } from "@/lib/form-check";
 
 /**
- * Landing page for the Supabase password-recovery link.
- * The recovery link signs the user in with a temporary session,
- * so we only need to set the new password.
+ * Where the password-recovery e-mail lands (through /auth/action). The
+ * link carries a one-time code that Firebase trades for the new password.
  */
-export default function ResetPasswordPage() {
+function ResetPasswordForm() {
   const d = useDict();
   const router = useRouter();
+  const code = useSearchParams().get("oobCode");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -35,15 +36,25 @@ export default function ResetPasswordPage() {
     }
 
     setLoading(true);
-    const result = await updatePassword(password);
+    const result = await resetPassword(code!, password);
 
     if (!result.ok) {
       setError(result.error ?? d.auth.genericError);
       setLoading(false);
       return;
     }
-    router.push("/dashboard");
-    router.refresh();
+    router.push("/login?done=password");
+  }
+
+  if (!code) {
+    return (
+      <div className="text-center">
+        <p className="text-sm text-muted">{d.auth.errors.linkExpired}</p>
+        <Link href="/forgot-password" className="mt-6 inline-block">
+          <Button variant="secondary">{d.auth.sendResetLink}</Button>
+        </Link>
+      </div>
+    );
   }
 
   return (
@@ -81,5 +92,13 @@ export default function ResetPasswordPage() {
         </Button>
       </form>
     </>
+  );
+}
+
+export default function ResetPasswordPage() {
+  return (
+    <Suspense>
+      <ResetPasswordForm />
+    </Suspense>
   );
 }

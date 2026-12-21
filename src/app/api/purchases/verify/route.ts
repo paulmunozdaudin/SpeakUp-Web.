@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { getSupabaseAdminClient } from "@/lib/supabase/admin";
-import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { getAdminDb } from "@/lib/firebase/admin";
+import { getSessionUser } from "@/lib/firebase/session";
 import { signPass } from "@/services/billing/entitlement";
+import { getSubscription, savePurchase } from "@/services/billing/subscriptions";
 import {
   StoreNotConfigured,
   verifyReceipt,
-  type Store,
   type StoreReceipt,
   type VerifiedPurchase,
 } from "@/services/billing/store-verify";
@@ -13,14 +13,6 @@ import {
 export const runtime = "nodejs";
 
 const MAX_RECEIPTS = 10;
-
-interface ProfileRow {
-  subscription_status: string | null;
-  current_period_end: string | null;
-  lemonsqueezy_subscription_id: string | null;
-  store: Store | null;
-  store_id: string | null;
-}
 
 function cleanReceipts(value: unknown): StoreReceipt[] {
   if (!Array.isArray(value)) return [];
@@ -61,28 +53,15 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { receipts?: unknown } | null;
   const receipts = cleanReceipts(body?.receipts);
 
-  const supabase = await getSupabaseServerClient();
-  const user = (await supabase?.auth.getUser())?.data.user ?? null;
-  const admin = getSupabaseAdminClient();
-
-  let profile: ProfileRow | null = null;
-  if (user && admin) {
-    const { data } = await admin
-      .from("profiles")
-      .select("subscription_status, current_period_end, lemonsqueezy_subscription_id, store, store_id")
-      .eq("id", user.id)
-      .maybeSingle();
-    profile = (data as ProfileRow | null) ?? null;
-  }
+  const user = getAdminDb() ? await getSessionUser(request) : null;
+  const saved = user ? await getSubscription(user.id) : null;
 
   // The account's own saved purchase is checked again too (renewals,
   // cancellations), unless this phone sent it already.
-  if (profile?.store && profile.store_id && !receipts.some((r) => (r.purchaseToken ?? r.transactionId) === profile!.store_id)) {
-    receipts.push(
-      profile.store === "google"
-        ? { store: "google", purchaseToken: profile.store_id }
-        : { store: "apple", transactionId: profile.store_id },
-    );
+  const savedId = saved?.purchaseId;
+  if (savedId && !receipts.some((r) => (r.purchaseToken ?? r.transactionId) === savedId)) {
+    if (saved.store === "google") receipts.push({ store: "google", purchaseToken: savedId });
+    if (saved.store === "apple") receipts.push({ store: "apple", transactionId: savedId });
   }
 
   let best: VerifiedPurchase | null = null;
@@ -101,40 +80,18 @@ export async function POST(request: Request) {
   // The store could not be reached: change nothing, the app tries again later.
   if (!best && failed > 0) return NextResponse.json({ error: "store-unreachable" }, { status: 502 });
 
-  let saved = false;
-  if (user && admin) {
-    if (best) {
-      if (best.active) {
-        // The same subscription on another account moves here.
-        await admin
-          .from("profiles")
-          .update({ store: null, store_plan: null, store_id: null, subscription_status: "free", current_period_end: null })
-          .eq("store_id", best.storeId)
-          .neq("id", user.id)
-          .is("lemonsqueezy_subscription_id", null);
-        await admin
-          .from("profiles")
-          .update({ store: null, store_plan: null, store_id: null })
-          .eq("store_id", best.storeId)
-          .neq("id", user.id);
-      }
-      // Premium bought on the website (Lemon Squeezy) is kept up to date by
-      // its own webhook: an app purchase never changes it.
-      const keepWebPlan = profile?.subscription_status === "pro" && Boolean(profile.lemonsqueezy_subscription_id);
-      const ownsIt = best.active || profile?.store_id === best.storeId;
-      if (ownsIt) {
-        const { error } = await admin
-          .from("profiles")
-          .update({
-            store: best.store,
-            store_plan: best.plan,
-            store_id: best.storeId,
-            ...(keepWebPlan ? {} : { subscription_status: best.active ? "pro" : "free", current_period_end: best.expiresAt }),
-          })
-          .eq("id", user.id);
-        if (error) console.error("[purchases/verify] profile update failed:", error.message);
-        saved = !error;
-      }
+  let onAccount = false;
+  if (user && best) {
+    try {
+      onAccount = await savePurchase(user.id, {
+        pro: best.active,
+        expiresAt: best.expiresAt,
+        store: best.store,
+        plan: best.plan,
+        purchaseId: best.storeId,
+      });
+    } catch (error) {
+      console.error("[purchases/verify] saving failed:", error instanceof Error ? error.message : error);
     }
   }
 
@@ -143,7 +100,7 @@ export async function POST(request: Request) {
     plan: best?.plan ?? null,
     expiresAt: best?.expiresAt ?? null,
     store: best?.store ?? null,
-    saved,
+    saved: onAccount,
     pass: best?.active && best.expiresAt ? signPass({ store: best.store, storeId: best.storeId, exp: Date.parse(best.expiresAt) }) : null,
   });
 }

@@ -3,7 +3,7 @@
 /**
  * Answers from the app's first-run questions (/welcome). They live on the
  * device, so guests keep them too; when an account is created they are also
- * sent as sign-up metadata, and a signed-in user without local answers gets
+ * saved on its profile (services/profile.service), and a signed-in user without local answers gets
  * them back from there.
  */
 

@@ -6,6 +6,8 @@
  * request/response shape stays a one-file change.
  */
 
+import { logEvent } from "@/lib/analytics";
+import { authHeaders } from "@/lib/firebase/client";
 import { isPlanId, PLAN_IDS, type PlanId } from "@/lib/plans";
 
 export interface BillingResult {
@@ -27,9 +29,8 @@ export const PRO_CHECKOUT_ENABLED = true;
 async function startFlow(path: string, payload?: unknown): Promise<BillingResult> {
   const response = await fetch(path, {
     method: "POST",
-    ...(payload === undefined
-      ? {}
-      : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }),
+    headers: { "Content-Type": "application/json", ...(await authHeaders()) },
+    body: JSON.stringify(payload ?? {}),
   });
   const body = await response.json().catch(() => null);
 
@@ -50,8 +51,31 @@ async function startFlow(path: string, payload?: unknown): Promise<BillingResult
 }
 
 /** Redirects the browser to Lemon Squeezy Checkout for a Premium plan. */
-export function startProCheckout(plan: PlanId = "monthly"): Promise<BillingResult> {
-  return startFlow("/api/lemonsqueezy/checkout", { plan });
+export async function startProCheckout(plan: PlanId = "monthly"): Promise<BillingResult> {
+  const result = await startFlow("/api/lemonsqueezy/checkout", { plan });
+  if (result.ok) {
+    try {
+      localStorage.setItem(CHECKOUT_KEY, plan);
+    } catch {
+      // Storage unavailable: the purchase just isn't counted.
+    }
+  }
+  return result;
+}
+
+const CHECKOUT_KEY = "eloq-checkout";
+
+/** Back from a finished checkout (/profile?checkout=success): counts the
+ *  purchase, once, and only for a checkout started in this browser. */
+export function countFinishedCheckout(): void {
+  if (new URLSearchParams(window.location.search).get("checkout") !== "success") return;
+  try {
+    const plan = localStorage.getItem(CHECKOUT_KEY);
+    localStorage.removeItem(CHECKOUT_KEY);
+    if (plan) logEvent("subscription_start", { plan });
+  } catch {
+    // Nothing to count.
+  }
 }
 
 /** Redirects the browser to the Lemon Squeezy Customer Portal. */

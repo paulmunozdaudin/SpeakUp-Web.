@@ -1,12 +1,12 @@
-import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { planForAppleProduct } from "@/lib/plans";
+import { getSubscription, setSubscription } from "@/services/billing/subscriptions";
 
 /**
  * Server side of the RevenueCat integration (in-app subscriptions bought in
- * the iOS app). RevenueCat's app user id is the Supabase user id once the
+ * the iOS app). RevenueCat's app user id is the Firebase user id once the
  * person is signed in (lib/purchases.ts calls logIn with it), so an
- * account's Premium can be written to `profiles`, like the website's Lemon
- * Squeezy subscriptions, and is then recognised on every device and on
+ * account's Premium can be saved with the website's Lemon Squeezy
+ * subscriptions (services/billing/subscriptions), and is then recognised on every device and on
  * the website.
  *
  * Server-only. Secrets, set in Vercel, never in code:
@@ -17,11 +17,11 @@ import { planForAppleProduct } from "@/lib/plans";
  */
 
 const API = "https://api.revenuecat.com/v1/subscribers/";
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const FIREBASE_UID = /^[A-Za-z0-9]{20,128}$/;
 
-/** Only Eloq accounts: guests have RevenueCat's anonymous ids instead. */
+/** Only Eloq accounts: guests have RevenueCat's anonymous ids ("$RCAnonymousID:…") instead. */
 export function isAccountId(id: unknown): id is string {
-  return typeof id === "string" && UUID.test(id);
+  return typeof id === "string" && FIREBASE_UID.test(id);
 }
 
 export interface AccountSubscription {
@@ -72,31 +72,24 @@ export async function fetchAccountSubscription(userId: string): Promise<AccountS
   }
 }
 
-/** Writes an account's in-app subscription to its profile. A lapsed in-app
- *  subscription never cancels Premium bought on the website (Lemon Squeezy
- *  manages that one). Resolves to false when the database write failed. */
+/** Saves an account's in-app subscription. A lapsed one never cancels
+ *  Premium bought on the website (Lemon Squeezy manages that one). Resolves
+ *  to false when it could not be saved. */
 export async function applyAccountSubscription(userId: string, state: AccountSubscription): Promise<boolean> {
-  const admin = getSupabaseAdminClient();
-  if (!admin) {
-    console.error("[revenuecat] SUPABASE_SERVICE_ROLE_KEY is not set");
-    return false;
-  }
   if (!state.everSubscribed) return true;
-  if (!state.active) {
-    const { data } = await admin
-      .from("profiles")
-      .select("subscription_status, lemonsqueezy_subscription_id")
-      .eq("id", userId)
-      .maybeSingle();
-    if (data?.subscription_status === "pro" && data.lemonsqueezy_subscription_id) return true;
-  }
-  const { error } = await admin
-    .from("profiles")
-    .update({ subscription_status: state.active ? "pro" : "free", current_period_end: state.expiresAt })
-    .eq("id", userId);
-  if (error) {
-    console.error("[revenuecat] profile update failed:", error.message);
+  try {
+    const current = await getSubscription(userId);
+    if (!state.active && current.pro && current.store !== "revenuecat") return true;
+    await setSubscription(userId, {
+      pro: state.active,
+      expiresAt: state.expiresAt,
+      store: "revenuecat",
+      plan: null,
+      purchaseId: null,
+    });
+    return true;
+  } catch (error) {
+    console.error("[revenuecat] saving failed:", error instanceof Error ? error.message : error);
     return false;
   }
-  return true;
 }

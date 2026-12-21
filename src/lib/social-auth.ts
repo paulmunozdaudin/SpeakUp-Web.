@@ -1,43 +1,44 @@
 "use client";
 
 /**
- * "Continue with Apple" and "Continue with Google": which ones each place
- * shows, and how each one signs in.
+ * "Continue with Apple" and "Continue with Google" in the iPhone and
+ * Android apps: which ones each phone shows, and how each one signs in.
+ * (The website has its own Google button: components/auth/google-button.)
  *
- *  - Website: both through the browser (Supabase redirects to Apple or
- *    Google and back to /auth/callback).
  *  - Android app: Google with Android's own account picker (Credential
- *    Manager, app 1.1+); Apple through a browser sheet that comes back to
- *    the app (com.eloqoral.app://auth/callback, see NativeBridge).
- *  - iPhone app: Apple with the system's Apple sheet (app 1.1+); Google
- *    through the in-app browser sheet. App Store rule 4.8: Google is only
- *    ever shown on iPhone next to Apple, so on iPhone both stay hidden until
- *    Apple is switched on.
+ *    Manager, app 1.1+); Apple, which has no Android sheet, on Apple's web
+ *    page in a browser sheet that comes back to the app (api/auth/apple →
+ *    com.eloqoral.app://auth/callback → NativeBridge → /auth/callback).
+ *  - iPhone app: Apple and Google with their own sheets (app 1.1+). App
+ *    Store rule 4.8: Google is only ever shown on iPhone next to Apple, so
+ *    both stay hidden until Apple is switched on.
  *
- * The apps load this website live, so the 1.0 apps (without the native
- * sign-in plugin) run this code too: there, every sign-in falls back to the
- * browser sheet, which 1.0 already handles.
+ * Each one ends with a token signed by Apple or Google, which Firebase
+ * Authentication checks. The apps load this website live, so the 1.0 apps
+ * (without the native sign-in plugin) run this code too: they only show
+ * e-mail, as today.
  *
- * Apple is off until it is set up in Apple Developer and Supabase; then
- * NEXT_PUBLIC_APPLE_SIGNIN=1 in Vercel switches it on everywhere.
+ * Apple is off until it is set up in Apple Developer and Firebase; then
+ * NEXT_PUBLIC_APPLE_SIGNIN=1 in Vercel switches it on.
  */
 
 import { Capacitor } from "@capacitor/core";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-import { getStoredReferralCode } from "@/lib/referral";
-import { isNativeApp, NATIVE_AUTH_CALLBACK } from "@/lib/native";
+import { GoogleAuthProvider, OAuthProvider, signInWithCredential, updateProfile, type AuthCredential } from "firebase/auth";
+import { getClientAuth } from "@/lib/firebase/client";
+import { isNativeApp } from "@/lib/native";
+import { afterSignIn, authErrorText, rememberPendingCredential } from "@/services/auth.service";
 
 export type SocialProvider = "apple" | "google";
 
 export const APPLE_SIGNIN_ENABLED = process.env.NEXT_PUBLIC_APPLE_SIGNIN === "1";
 
-/** The Google OAuth "Web application" client that Supabase already uses for
- *  Google sign-in. A public identifier (it travels in every Google sign-in
- *  address), not a secret. Android's account picker issues its sign-in
- *  tokens for this client, which is what Supabase checks. */
-const GOOGLE_WEB_CLIENT_ID =
-  process.env.NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID ??
-  "418917842162-ts3gto8qv5v0ouc779gs76ddl4tbsj0j.apps.googleusercontent.com";
+/** Public identifiers (they travel in every sign-in), not secrets. All from
+ *  the Firebase project: Google's "Web client" (Android's picker issues its
+ *  tokens for it), Google's iOS client, and Apple's Services ID (only used
+ *  by Apple's web page, on Android). */
+const GOOGLE_WEB_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? "";
+const GOOGLE_IOS_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? "";
+const APPLE_SERVICE_ID = process.env.NEXT_PUBLIC_APPLE_SERVICE_ID ?? "";
 
 function platform(): "web" | "ios" | "android" {
   if (!isNativeApp()) return "web";
@@ -51,20 +52,25 @@ function hasNativeSignIn(): boolean {
 
 /** Which buttons to show here, top to bottom (Apple first). */
 export function availableProviders(): SocialProvider[] {
-  const where = platform();
-  // The website keeps its own Google button (components/auth/google-button)
-  // and is left as it is: these buttons are for the iPhone and Android apps.
-  if (where === "web") return [];
-  if (where === "ios") return APPLE_SIGNIN_ENABLED ? ["apple", "google"] : [];
-  return APPLE_SIGNIN_ENABLED ? ["apple", "google"] : ["google"];
+  if (!hasNativeSignIn() || !getClientAuth()) return [];
+  const providers: SocialProvider[] = [];
+  if (platform() === "ios") {
+    if (!APPLE_SIGNIN_ENABLED) return [];
+    providers.push("apple");
+    if (GOOGLE_IOS_CLIENT_ID) providers.push("google");
+  } else {
+    if (APPLE_SIGNIN_ENABLED && APPLE_SERVICE_ID) providers.push("apple");
+    if (GOOGLE_WEB_CLIENT_ID) providers.push("google");
+  }
+  return providers;
 }
 
 export interface SocialResult {
-  /** "signedIn": done, the session is on this page now. "redirecting": the
-   *  browser (web) is leaving for Apple/Google, or a sheet opened in the
-   *  app and will come back through /auth/callback. "cancelled": the
-   *  person closed the sheet. */
+  /** "signedIn": done, the session is on this page now. "redirecting": a
+   *  browser sheet opened over the app and will come back through
+   *  /auth/callback. "cancelled": the person closed the sheet. */
   status: "signedIn" | "redirecting" | "cancelled" | "error";
+  /** Ready to show, in the person's language. */
   error?: string;
 }
 
@@ -78,101 +84,136 @@ export async function signInWithProvider(
   provider: SocialProvider,
   next?: string | null,
 ): Promise<SocialResult> {
-  const where = platform();
   try {
-    if (hasNativeSignIn() && where === "ios" && provider === "apple") return await nativeSignIn("apple");
-    if (hasNativeSignIn() && where === "android" && provider === "google") return await nativeSignIn("google");
-    return await browserSignIn(provider, next);
+    if (provider === "google") return await googleSheet();
+    return platform() === "ios" ? await appleSheet() : await openApplePage(next);
   } catch (error) {
     if (isCancel(error)) return { status: "cancelled" };
-    return { status: "error", error: error instanceof Error ? error.message : String(error) };
+    console.error("[social-auth]", error);
+    return { status: "error", error: authErrorText(error) };
   }
 }
 
-/* ── Browser: Supabase's own Apple/Google pages ──────────────────────── */
-
-async function browserSignIn(provider: SocialProvider, next?: string | null): Promise<SocialResult> {
-  const supabase = getSupabaseBrowserClient();
-  if (!supabase) return { status: "error" };
-
-  // In the apps the consent screen opens in a browser sheet and comes back
-  // into the app through its URL scheme (handled by NativeBridge); Google
-  // refuses to sign in inside an embedded web view.
-  const native = isNativeApp();
-  const redirectTo = new URL(native ? NATIVE_AUTH_CALLBACK : `${window.location.origin}/auth/callback`);
-  // Carried in the address itself, so it survives a switch of browser
-  // halfway through (see auth/callback).
-  const referredBy = getStoredReferralCode();
-  if (referredBy) redirectTo.searchParams.set("ref", referredBy);
-  const destination = safeNext(next);
-  if (destination) redirectTo.searchParams.set("next", destination);
-
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider,
-    options: {
-      redirectTo: redirectTo.toString(),
-      // Lets people with more than one Google account (personal + school)
-      // pick, instead of silently reusing the one signed in.
-      queryParams: provider === "google" ? { prompt: "select_account" } : undefined,
-      skipBrowserRedirect: native,
-    },
-  });
-  if (error) return { status: "error", error: error.message };
-  if (native && data.url) {
-    const { Browser } = await import("@capacitor/browser");
-    await Browser.open({ url: data.url, presentationStyle: "popover" });
+/** Gives Firebase the token from Apple or Google. */
+async function finish(provider: SocialProvider, credential: AuthCredential, name?: string): Promise<SocialResult> {
+  const auth = getClientAuth();
+  if (!auth) return { status: "error" };
+  try {
+    const result = await signInWithCredential(auth, credential);
+    // Apple gives the name only the very first time, and never inside the
+    // token: keep it on the account so the app can greet people by name.
+    if (name && !result.user.displayName) {
+      await updateProfile(result.user, { displayName: name }).catch(() => {});
+      // Tells the screens already open about the name.
+      await result.user.getIdToken(true).catch(() => {});
+    }
+    await afterSignIn(result, provider);
+    return { status: "signedIn" };
+  } catch (error) {
+    rememberPendingCredential(error);
+    throw error;
   }
-  return { status: "redirecting" };
 }
 
-/* ── Native: Apple's sheet on iPhone, Google's picker on Android ─────── */
+/* ── The phone's own sheets ──────────────────────────────────────────── */
 
 let initialized: Promise<void> | null = null;
 
-async function nativeSignIn(provider: SocialProvider): Promise<SocialResult> {
-  const supabase = getSupabaseBrowserClient();
-  if (!supabase) return { status: "error" };
+async function initialize() {
   const { SocialLogin } = await import("@capgo/capacitor-social-login");
-
-  initialized ??= SocialLogin.initialize(
-    provider === "apple"
-      ? { apple: {} }
-      : // Only the ID token is needed (Supabase checks it); skipping the
+  const ios = platform() === "ios";
+  initialized ??= SocialLogin.initialize({
+    ...(ios ? { apple: {} } : {}),
+    ...(ios
+      ? GOOGLE_IOS_CLIENT_ID && { google: { iOSClientId: GOOGLE_IOS_CLIENT_ID } }
+      : // Only the ID token is needed (Firebase checks it); skipping the
         // extra Google API authorization avoids a hang on Capacitor's
         // standard activity.
-        { google: { webClientId: GOOGLE_WEB_CLIENT_ID, skipAuthOnlyAuthorizationAfterSignIn: true } },
-  ).catch((error) => {
+        { google: { webClientId: GOOGLE_WEB_CLIENT_ID, skipAuthOnlyAuthorizationAfterSignIn: true } }),
+  }).catch((error) => {
     initialized = null;
     throw error;
   });
   await initialized;
+  return SocialLogin;
+}
 
-  // A fresh random value per sign-in: Apple/Google put its hash inside the
-  // token and Supabase checks it against the original, so a token can't be
-  // replayed.
+async function googleSheet(): Promise<SocialResult> {
+  const SocialLogin = await initialize();
+  // On iPhone the plugin silently reuses the last Google account: forget it
+  // first, so people can always pick.
+  if (platform() === "ios") await SocialLogin.logout({ provider: "google" }).catch(() => {});
+  const { result } = await SocialLogin.login({ provider: "google", options: {} });
+  const idToken = (result as { idToken?: string | null }).idToken;
+  if (!idToken) return { status: "error", error: authErrorText(null) };
+  return finish("google", GoogleAuthProvider.credential(idToken));
+}
+
+function appleCredential(idToken: string, rawNonce: string): AuthCredential {
+  return new OAuthProvider("apple.com").credential({ idToken, rawNonce });
+}
+
+async function appleSheet(): Promise<SocialResult> {
+  const SocialLogin = await initialize();
+  // A fresh random value per sign-in: Apple puts its hash inside the token
+  // and Firebase checks it against the original, so a token can't be reused.
   const rawNonce = randomNonce();
-  const hashedNonce = await sha256Hex(rawNonce);
+  const { result } = await SocialLogin.login({
+    provider: "apple",
+    options: { scopes: ["email", "name"], nonce: await sha256Hex(rawNonce) },
+  });
+  const { idToken, profile } = result as {
+    idToken?: string | null;
+    profile?: { givenName?: string | null; familyName?: string | null };
+  };
+  if (!idToken) return { status: "error", error: authErrorText(null) };
+  const name = [profile?.givenName?.trim(), profile?.familyName?.trim()].filter(Boolean).join(" ");
+  return finish("apple", appleCredential(idToken, rawNonce), name);
+}
 
-  const res = await SocialLogin.login(
-    provider === "apple"
-      ? { provider: "apple", options: { scopes: ["email", "name"], nonce: hashedNonce } }
-      : { provider: "google", options: { nonce: hashedNonce } },
-  );
-  const result = res.result as { idToken?: string | null; profile?: { givenName?: string | null; familyName?: string | null } };
-  const idToken = result.idToken;
-  if (!idToken) return { status: "error" };
+/* ── Apple's web page, from the Android app ──────────────────────────── */
 
-  const { data, error } = await supabase.auth.signInWithIdToken({ provider, token: idToken, nonce: rawNonce });
-  if (error) return { status: "error", error: error.message };
+const APPLE_PENDING_KEY = "eloq-apple-signin";
 
-  // Apple gives the name only the very first time, and never inside the
-  // token: keep it on the account so the app can greet people by name.
-  const given = result.profile?.givenName?.trim();
-  if (provider === "apple" && given && !data.user?.user_metadata?.full_name) {
-    const full = [given, result.profile?.familyName?.trim()].filter(Boolean).join(" ");
-    await supabase.auth.updateUser({ data: { full_name: full } });
+async function openApplePage(next?: string | null): Promise<SocialResult> {
+  const nonce = randomNonce();
+  localStorage.setItem(APPLE_PENDING_KEY, JSON.stringify({ nonce, next: safeNext(next) }));
+  const url = new URL("https://appleid.apple.com/auth/authorize");
+  url.search = new URLSearchParams({
+    client_id: APPLE_SERVICE_ID,
+    redirect_uri: `${window.location.origin}/api/auth/apple`,
+    response_type: "code id_token",
+    response_mode: "form_post",
+    scope: "name email",
+    nonce: await sha256Hex(nonce),
+  }).toString();
+  const { Browser } = await import("@capacitor/browser");
+  await Browser.open({ url: url.toString() });
+  return { status: "redirecting" };
+}
+
+/** Finishes that sign-in on /auth/callback, with what Apple sent back. It
+ *  only works for a sign-in started on this phone: the token must carry the
+ *  random value kept here. Returns where to go next. */
+export async function finishApplePage(answer: URLSearchParams): Promise<SocialResult & { next: string | null }> {
+  let started: { nonce: string; next: string | null } | null = null;
+  try {
+    started = JSON.parse(localStorage.getItem(APPLE_PENDING_KEY) ?? "null");
+    localStorage.removeItem(APPLE_PENDING_KEY);
+  } catch {
+    // Nothing started here.
   }
-  return { status: "signedIn" };
+  const next = safeNext(started?.next);
+  const idToken = answer.get("id_token");
+  if (!idToken || !started) {
+    return { status: answer.get("error") === "user_cancelled_authorize" ? "cancelled" : "error", next };
+  }
+  try {
+    return { ...(await finish("apple", appleCredential(idToken, started.nonce), answer.get("name") ?? undefined)), next };
+  } catch (error) {
+    console.error("[social-auth]", error);
+    return { status: "error", error: authErrorText(error), next };
+  }
 }
 
 function isCancel(error: unknown): boolean {
@@ -202,18 +243,16 @@ async function sha256Hex(value: string): Promise<string> {
  *  when it doesn't apply (not an Apple account, not the iPhone app) or the
  *  person closed the sheet: the account is deleted all the same. */
 export async function appleCodeForAccountDeletion(providers: string[] | undefined): Promise<string | null> {
-  if (!providers?.includes("apple") || platform() !== "ios" || !hasNativeSignIn()) return null;
+  if (!providers?.includes("apple.com") || platform() !== "ios" || !hasNativeSignIn()) return null;
   try {
     const { SocialLogin } = await import("@capgo/capacitor-social-login");
-    initialized ??= SocialLogin.initialize({ apple: {} });
-    await initialized;
+    await initialize();
     const res = await SocialLogin.login({ provider: "apple", options: { scopes: [] } });
     // Without proper token exchange, the plugin hands Apple's
     // authorization code over as the "access token".
     const result = res.result as { accessToken?: { token?: string } | null; authorizationCode?: string };
     return result.authorizationCode ?? result.accessToken?.token ?? null;
   } catch {
-    initialized = null;
     return null;
   }
 }

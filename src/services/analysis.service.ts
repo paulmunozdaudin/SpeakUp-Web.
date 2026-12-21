@@ -57,7 +57,7 @@ export async function analyzeAndSave(
   const { challenge, ...request } = input;
   const response = await fetch("/api/analyze", {
     method: "POST",
-    headers: { "Content-Type": "application/json", ...aiHeaders() },
+    headers: { "Content-Type": "application/json", ...(await aiHeaders()) },
     body: JSON.stringify({ ...request, challengeType: challenge?.type }),
   });
 

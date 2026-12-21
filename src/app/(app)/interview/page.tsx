@@ -103,7 +103,7 @@ export default function InterviewModePage() {
     try {
       const response = await fetch("/api/interview/next-question", {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...aiHeaders() },
+        headers: { "Content-Type": "application/json", ...(await aiHeaders()) },
         body: JSON.stringify({
           language,
           role: role.trim(),

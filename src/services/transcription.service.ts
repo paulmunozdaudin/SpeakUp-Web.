@@ -25,7 +25,7 @@ async function transcribeOne(segment: AudioSegment, language: SpeechLanguage, pu
         headers: {
           "Content-Type": blob.type || "audio/webm",
           "x-speech-seconds": String(speechSeconds),
-          ...aiHeaders(purpose),
+          ...(await aiHeaders(purpose)),
         },
         body: blob,
       });

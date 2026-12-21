@@ -8,7 +8,7 @@ import type { LegalContent } from "./types";
 export const privacyContent: LegalContent = {
   es: {
     title: "Política de Privacidad",
-    updated: "Última actualización: 19 de diciembre de 2026",
+    updated: "Última actualización: 21 de diciembre de 2026",
     intro:
       "Esta política explica qué datos recoge Eloq AI, para qué los usa, con quién los comparte y qué derechos tienes sobre ellos. La hemos escrito intentando reflejar exactamente cómo funciona el producto hoy — sin florituras legales innecesarias.",
     sections: [
@@ -22,7 +22,7 @@ export const privacyContent: LegalContent = {
       {
         heading: "2. Qué datos recogemos",
         paragraphs: [
-          "Datos de cuenta (solo si te registras): nombre, email y contraseña. La contraseña nunca la vemos en texto plano — la gestiona Supabase, nuestro proveedor de autenticación, de forma cifrada.",
+          "Datos de cuenta (solo si te registras): nombre, email y contraseña. La contraseña nunca la vemos en texto plano — la gestiona Firebase Authentication (Google), nuestro proveedor de cuentas, de forma cifrada.",
           "Contenido de tus prácticas: el título y tema que escribes, el modo elegido, la duración, la transcripción de texto de lo que dices, y el informe que genera la IA (puntuaciones, resumen, recomendaciones). No almacenamos el audio de tu voz — se procesa para convertirlo en texto y se descarta.",
           "Cámara (solo si eliges el modo «Voz + cámara»): nunca se activa por defecto y nunca se sube ni se guarda el vídeo. Se extraen unos pocos fotogramas fijos en tu propio navegador y se envían a OpenAI para analizar tu mirada, postura, gestos y presencia; esos fotogramas se descartan en cuanto termina el análisis — no forman parte de tu historial ni se almacenan en ningún sitio.",
           "Cámara en el reto «Mírame»: se usa solo dentro de tu dispositivo para saber hacia dónde miras. La imagen se procesa en el propio móvil o navegador y nunca se graba, se sube ni se envía a nadie, tampoco a nosotros; solo se guarda el porcentaje de tiempo que has mirado al personaje, como parte del resultado del reto.",
@@ -30,6 +30,7 @@ export const privacyContent: LegalContent = {
           "Datos de compra (solo si contratas Eloq Premium): el plan que tienes y si la suscripción está activa. En las apps de iPhone y Android el pago lo gestionan Apple (App Store) o Google (Google Play); en la web, Lemon Squeezy. Nosotros nunca vemos ni almacenamos tus datos de pago (número de tarjeta, etc.).",
           "Datos técnicos básicos: dirección IP y registros de acceso estándar generados por nuestro proveedor de alojamiento (Vercel) al servir la web, con fines de seguridad y disponibilidad.",
           "Estadísticas de uso: usamos Vercel Web Analytics para contar de forma agregada qué pantallas se visitan. No usa cookies, no te identifica y no sigue tu actividad en otras apps o webs.",
+          "Medición con Google Analytics (solo si aceptas): contamos los pasos principales (empezar, grabar, ver los planes, suscribirse, crear cuenta) y qué anuncios de Google traen gente. Google recibe un identificador aleatorio de tu navegador o de la instalación de la app y datos técnicos del dispositivo; nunca tu nombre, tu email, tu voz ni lo que dices. No lo usamos para mostrarte anuncios personalizados. La base legal es tu consentimiento y puedes retirarlo en Perfil → Ajustes → «Estadísticas de uso».",
         ],
       },
       {
@@ -42,7 +43,7 @@ export const privacyContent: LegalContent = {
       {
         heading: "4. Con quién compartimos datos",
         paragraphs: [
-          "Supabase (alojamiento de base de datos y autenticación): si tienes cuenta, almacena tu perfil y el historial de tus prácticas.",
+          "Google Firebase (base de datos y cuentas): si tienes cuenta, almacena tu perfil, el historial de tus prácticas y el estado de tu suscripción. La base de datos está en la Unión Europea.",
           "Apple y Google: si contratas Eloq Premium desde la app, el pago se hace con tu cuenta de Apple o de Google Play y se rige por sus condiciones. RevenueCat, el servicio que usamos para gestionar esas suscripciones, recibe un identificador interno de tu cuenta de Eloq y los datos de la compra (plan, fechas y estado); no recibe tus datos de pago.",
           "Lemon Squeezy: si contratas Eloq Premium en la web, procesa el pago. Lemon Squeezy recibe tu email y los datos de tu tarjeta directamente — nosotros nunca vemos ni almacenamos el número completo de tu tarjeta. De Lemon Squeezy solo recibimos un identificador de cliente y el estado de tu suscripción (activa, cancelada, etc.).",
           "OpenAI: para transcribir y analizar tus prácticas enviamos a la API de OpenAI el audio de tu grabación, el texto de la transcripción y, solo en el modo «Voz + cámara», unos pocos fotogramas fijos. Según la política de OpenAI para su API, estos datos no se usan para entrenar sus modelos. En las apps de iPhone y Android te pedimos permiso antes de la primera grabación y puedes retirarlo desde los ajustes. Si el servicio de IA no está disponible, el análisis lo realiza un motor propio sin salir de nuestra infraestructura.",
@@ -81,7 +82,7 @@ export const privacyContent: LegalContent = {
       {
         heading: "9. Cookies y almacenamiento local",
         paragraphs: [
-          "Usamos almacenamiento local del navegador para recordar tu idioma, tu tema (claro/oscuro) y, si practicas sin cuenta, tu historial de sesiones. Si inicias sesión, Supabase utiliza cookies técnicas necesarias para mantener tu sesión iniciada. No usamos cookies de publicidad ni de seguimiento de terceros.",
+          "Usamos almacenamiento local del navegador para recordar tu idioma, tu tema (claro/oscuro) y, si practicas sin cuenta, tu historial de sesiones. Si inicias sesión, Firebase guarda ahí también lo necesario para mantener tu sesión iniciada. En la web, solo si aceptas, Google Analytics usa cookies de medición. Más detalle en la Política de Cookies.",
         ],
       },
       {
@@ -100,7 +101,7 @@ export const privacyContent: LegalContent = {
   },
   fr: {
     title: "Politique de Confidentialité",
-    updated: "Dernière mise à jour : 19 décembre 2026",
+    updated: "Dernière mise à jour : 21 décembre 2026",
     intro:
       "Cette politique explique quelles données Eloq AI collecte, à quoi elles servent, avec qui elles sont partagées et quels droits tu as sur elles. Nous avons essayé de décrire exactement comment le produit fonctionne aujourd'hui, sans fioritures juridiques inutiles.",
     sections: [
@@ -114,7 +115,7 @@ export const privacyContent: LegalContent = {
       {
         heading: "2. Quelles données nous collectons",
         paragraphs: [
-          "Données de compte (seulement si tu t'inscris) : nom, email et mot de passe. Nous ne voyons jamais ton mot de passe en clair — il est géré de façon chiffrée par Supabase, notre fournisseur d'authentification.",
+          "Données de compte (seulement si tu t'inscris) : nom, email et mot de passe. Nous ne voyons jamais ton mot de passe en clair — il est géré de façon chiffrée par Firebase Authentication (Google), notre fournisseur de comptes.",
           "Contenu de tes entraînements : le titre et le sujet que tu saisis, le mode choisi, la durée, la transcription textuelle de ce que tu dis, et le rapport généré par l'IA (notes, résumé, recommandations). Nous ne stockons pas l'audio de ta voix — il est converti en texte puis supprimé.",
           "Caméra (seulement si tu choisis le mode « Voix + caméra ») : elle n'est jamais activée par défaut et la vidéo n'est jamais envoyée ni conservée. Quelques images fixes sont extraites directement dans ton navigateur et envoyées à OpenAI pour analyser ton regard, ta posture, tes gestes et ta présence, puis supprimées dès que l'analyse est terminée — elles ne font partie d'aucun historique et ne sont stockées nulle part.",
           "Caméra dans le défi « Regarde-moi » : elle sert uniquement, sur ton appareil, à savoir où tu regardes. L'image est traitée sur le téléphone ou dans le navigateur et n'est jamais enregistrée, envoyée ni transmise à qui que ce soit, y compris à nous ; seul le pourcentage de temps passé à regarder le personnage est conservé, dans le résultat du défi.",
@@ -122,6 +123,7 @@ export const privacyContent: LegalContent = {
           "Données d'achat (seulement si tu souscris à Eloq Premium) : ton offre et le statut de ton abonnement. Dans les applications iPhone et Android, le paiement est géré par Apple (App Store) ou Google (Google Play) ; sur le site, par Lemon Squeezy. Nous ne voyons ni ne stockons jamais tes données de paiement (numéro de carte, etc.).",
           "Données techniques de base : adresse IP et journaux d'accès standard générés par notre hébergeur (Vercel) lors de la mise à disposition du site, à des fins de sécurité et de disponibilité.",
           "Statistiques d'utilisation : nous utilisons Vercel Web Analytics pour compter, de façon agrégée, les écrans visités. Il n'utilise pas de cookies, ne t'identifie pas et ne suit pas ton activité dans d'autres applications ou sites.",
+          "Mesure avec Google Analytics (seulement si tu acceptes) : nous comptons les étapes principales (commencer, enregistrer, voir les offres, s'abonner, créer un compte) et quelles publicités Google amènent des personnes. Google reçoit un identifiant aléatoire de ton navigateur ou de l'installation de l'app et des données techniques de l'appareil ; jamais ton nom, ton e-mail, ta voix ni ce que tu dis. Nous ne l'utilisons pas pour te montrer des publicités personnalisées. La base légale est ton consentement, que tu peux retirer dans Profil → Réglages → « Statistiques d'utilisation ».",
         ],
       },
       {
@@ -134,7 +136,7 @@ export const privacyContent: LegalContent = {
       {
         heading: "4. Avec qui nous partageons des données",
         paragraphs: [
-          "Supabase (hébergement de la base de données et authentification) : si tu as un compte, il stocke ton profil et l'historique de tes entraînements.",
+          "Google Firebase (base de données et comptes) : si tu as un compte, il stocke ton profil, l'historique de tes entraînements et l'état de ton abonnement. La base de données se trouve dans l'Union européenne.",
           "Apple et Google : si tu souscris à Eloq Premium depuis l'application, le paiement se fait avec ton compte Apple ou Google Play et suit leurs conditions. RevenueCat, le service que nous utilisons pour gérer ces abonnements, reçoit un identifiant interne de ton compte Eloq et les données de l'achat (offre, dates et statut) ; il ne reçoit pas tes données de paiement.",
           "Lemon Squeezy : si tu souscris à Eloq Premium sur le site, il traite ton paiement. Lemon Squeezy reçoit directement ton email et les détails de ta carte — nous ne voyons ni ne stockons jamais ton numéro de carte complet. De Lemon Squeezy, nous ne recevons qu'un identifiant client et le statut de ton abonnement (actif, annulé, etc.).",
           "OpenAI : pour transcrire et analyser tes entraînements, nous envoyons à l'API d'OpenAI l'audio de ton enregistrement, le texte de la transcription et, uniquement en mode « Voix + caméra », quelques images fixes. Selon la politique d'OpenAI pour son API, ces données ne sont pas utilisées pour entraîner ses modèles. Dans les applications iPhone et Android, nous te demandons ton accord avant le premier enregistrement et tu peux le retirer dans les réglages. Si le service d'IA est indisponible, l'analyse est réalisée par un moteur propre, sans quitter notre infrastructure.",
@@ -173,7 +175,7 @@ export const privacyContent: LegalContent = {
       {
         heading: "9. Cookies et stockage local",
         paragraphs: [
-          "Nous utilisons le stockage local du navigateur pour mémoriser ta langue, ton thème (clair/sombre) et, si tu t'entraînes sans compte, ton historique de sessions. Si tu es connecté, Supabase utilise des cookies techniques nécessaires pour maintenir ta session. Nous n'utilisons pas de cookies publicitaires ni de suivi tiers.",
+          "Nous utilisons le stockage local du navigateur pour mémoriser ta langue, ton thème (clair/sombre) et, si tu t'entraînes sans compte, ton historique de sessions. Si tu te connectes, Firebase y garde aussi le nécessaire pour maintenir ta session. Sur le site web, seulement si tu acceptes, Google Analytics utilise des cookies de mesure. Plus de détails dans la Politique de Cookies.",
         ],
       },
       {
@@ -192,7 +194,7 @@ export const privacyContent: LegalContent = {
   },
   en: {
     title: "Privacy Policy",
-    updated: "Last updated: December 19, 2026",
+    updated: "Last updated: December 21, 2026",
     intro:
       "This policy explains what data Eloq AI collects, what we use it for, who we share it with, and what rights you have over it. We've tried to describe exactly how the product works today, without unnecessary legal padding.",
     sections: [
@@ -206,7 +208,7 @@ export const privacyContent: LegalContent = {
       {
         heading: "2. What data we collect",
         paragraphs: [
-          "Account data (only if you sign up): name, email and password. We never see your password in plain text — it's handled encrypted by Supabase, our authentication provider.",
+          "Account data (only if you sign up): name, email and password. We never see your password in plain text — it's handled encrypted by Firebase Authentication (Google), our account provider.",
           "Practice content: the title and topic you enter, the mode you choose, duration, the text transcript of what you said, and the AI-generated report (scores, summary, recommendations). We do not store your voice audio — it's processed into text and discarded.",
           "Camera (only if you choose \"Voice + camera\"): it's never turned on by default, and the video itself is never uploaded or kept. A handful of still frames are extracted right in your browser and sent to OpenAI to analyze your eye contact, posture, gestures and presence, then discarded as soon as the analysis finishes — they're never part of your history or stored anywhere.",
           "Camera in the \"Look at me\" challenge: it is used only on your device, to tell where you are looking. The image is processed on the phone or in the browser and is never recorded, uploaded or sent to anyone, us included; only the share of time you looked at the character is kept, as part of the challenge result.",
@@ -214,6 +216,7 @@ export const privacyContent: LegalContent = {
           "Purchase data (only if you subscribe to Eloq Premium): your plan and whether the subscription is active. In the iPhone and Android apps, payment is handled by Apple (App Store) or Google (Google Play); on the web, by Lemon Squeezy. We never see or store your payment details (card number, etc.).",
           "Basic technical data: IP address and standard access logs generated by our hosting provider (Vercel) while serving the site, for security and availability purposes.",
           "Usage statistics: we use Vercel Web Analytics to count, in aggregate, which screens are visited. It uses no cookies, does not identify you and does not track your activity in other apps or websites.",
+          "Measurement with Google Analytics (only if you accept): we count the main steps (starting, recording, seeing the plans, subscribing, creating an account) and which Google ads bring people. Google receives a random identifier of your browser or app install and technical device data; never your name, your email, your voice or what you say. We don't use it to show you personalized ads. The legal basis is your consent, which you can withdraw in Profile → Settings → \"Usage statistics\".",
         ],
       },
       {
@@ -226,7 +229,7 @@ export const privacyContent: LegalContent = {
       {
         heading: "4. Who we share data with",
         paragraphs: [
-          "Supabase (database and authentication hosting): if you have an account, it stores your profile and practice history.",
+          "Google Firebase (database and accounts): if you have an account, it stores your profile, your practice history and the state of your subscription. The database is in the European Union.",
           "Apple and Google: if you subscribe to Eloq Premium in the app, you pay with your Apple or Google Play account under their terms. RevenueCat, the service we use to manage those subscriptions, receives an internal identifier of your Eloq account and the purchase details (plan, dates and status); it does not receive your payment details.",
           "Lemon Squeezy: if you subscribe to Eloq Premium on the web, it processes your payment. Lemon Squeezy receives your email and card details directly — we never see or store your full card number. From Lemon Squeezy we only receive a customer identifier and your subscription status (active, cancelled, etc.).",
           "OpenAI: to transcribe and analyze your practice sessions we send the OpenAI API the audio of your recording, the transcript text and, only in \"Voice + camera\" mode, a few still frames. Under OpenAI's API data policy, this data is not used to train their models. In the iPhone and Android apps we ask for your permission before the first recording and you can withdraw it in Settings. If the AI service is unavailable, analysis runs on our own engine without leaving our infrastructure.",
@@ -265,7 +268,7 @@ export const privacyContent: LegalContent = {
       {
         heading: "9. Cookies and local storage",
         paragraphs: [
-          "We use browser local storage to remember your language, your theme (light/dark) and, if you practice without an account, your session history. If you're logged in, Supabase uses necessary technical cookies to keep you signed in. We don't use advertising or third-party tracking cookies.",
+          "We use browser local storage to remember your language, your theme (light/dark) and, if you practice without an account, your session history. If you log in, Firebase also keeps there what it needs to keep you signed in. On the website, only if you accept, Google Analytics uses measurement cookies. More detail in the Cookie Policy.",
         ],
       },
       {

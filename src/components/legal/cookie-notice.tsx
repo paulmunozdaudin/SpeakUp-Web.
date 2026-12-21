@@ -8,8 +8,8 @@ import { useDict } from "@/lib/i18n";
 const STORAGE_KEY = "eloq-cookie-notice-dismissed";
 
 /**
- * Purely informational — we only use a necessary session cookie plus
- * local storage for preferences, neither of which requires opt-in consent
+ * Purely informational — where Analytics isn't switched on (see AnalyticsConsent)
+ * we only keep the session and the preferences on the device, neither of which requires opt-in consent
  * under GDPR/CNIL guidance (see /cookies). This just discloses that, once,
  * rather than asking for a choice that isn't actually there to make.
  */

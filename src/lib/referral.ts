@@ -15,11 +15,9 @@ export function captureReferralCode(search: string): void {
   }
 }
 
-/** Read back by auth.service's signUp() and attached to the new profile
- *  via the handle_new_user trigger (see migration 00006), and separately
- *  by ReferralCapture to self-report to /api/referral/attach once a
- *  session exists — the path that covers Google and any future OAuth
- *  provider, where there's no signUp() call to piggyback metadata onto. */
+/** Sent to /api/referral/attach by auth.service's signUp(), and by
+ *  ReferralCapture once someone is signed in — the path that covers Google
+ *  and Apple. */
 export function getStoredReferralCode(): string | null {
   try {
     return localStorage.getItem(STORAGE_KEY);

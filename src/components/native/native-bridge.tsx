@@ -8,10 +8,9 @@ import { useUser } from "@/hooks/use-user";
 
 /**
  * Native-app glue, mounted once in the root layout (renders nothing):
- * when Google sign-in finishes in the system browser it redirects to
- * com.eloqoral.app://auth/callback?code=… — this catches that, closes the
- * browser sheet and finishes the login through the normal /auth/callback
- * route inside the app's web view (which holds the PKCE verifier cookie).
+ * when Apple sign-in finishes in the browser sheet (Android) it comes back
+ * to com.eloqoral.app://auth/callback?id_token=… — this catches that,
+ * closes the sheet and finishes on the /auth/callback page inside the app.
  * It also routes taps on the daily-reminder notification, and keeps the
  * marketing landing out of the app: any in-app navigation to "/" (sign
  * out, a "home" link) lands on the app's home screen instead.
@@ -72,8 +71,9 @@ export function NativeBridge() {
       const handle = await App.addListener("appUrlOpen", ({ url }) => {
         if (!url.startsWith(NATIVE_AUTH_CALLBACK)) return;
         Browser.close().catch(() => {});
-        const query = url.slice(NATIVE_AUTH_CALLBACK.length);
-        window.location.href = `/auth/callback${query}`;
+        // After "#", so the token never travels to a server.
+        const answer = url.slice(NATIVE_AUTH_CALLBACK.length).replace(/^\?/, "");
+        window.location.href = `/auth/callback#${answer}`;
       });
       // Tapping the daily reminder opens the challenges page.
       const tap = await LocalNotifications.addListener(

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/firebase/session";
 import { applyAccountSubscription, fetchAccountSubscription } from "@/services/billing/revenuecat";
 
 /**
@@ -8,11 +8,8 @@ import { applyAccountSubscription, fetchAccountSubscription } from "@/services/b
  * Premium on the website and other devices at once instead of waiting for
  * the webhook. Only for the signed-in person's own account.
  */
-export async function POST() {
-  const supabase = await getSupabaseServerClient();
-  const {
-    data: { user },
-  } = (await supabase?.auth.getUser()) ?? { data: { user: null } };
+export async function POST(request: Request) {
+  const user = await getSessionUser(request);
   if (!user) return NextResponse.json({ error: "Not signed in." }, { status: 401 });
 
   const state = await fetchAccountSubscription(user.id);

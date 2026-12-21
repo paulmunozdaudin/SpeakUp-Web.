@@ -17,6 +17,7 @@
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
 		A1E10C0A2F00000100E10C02 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1E10C0A2F00000100E10C01 /* PrivacyInfo.xcprivacy */; };
+		A1E10C0B2F00000100E10C02 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = A1E10C0B2F00000100E10C01 /* GoogleService-Info.plist */; };
 		A1E10C0A2F00000100E10C14 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A1E10C0A2F00000100E10C10 /* InfoPlist.strings */; };
 /* End PBXBuildFile section */
 
@@ -33,6 +34,7 @@
 		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 		A1E10C0A2F00000100E10C01 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A1E10C0B2F00000100E10C01 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = GoogleService-Info.plist; sourceTree = "<group>"; };
 		A1E10C0A2F00000100E10C11 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		A1E10C0A2F00000100E10C12 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		A1E10C0A2F00000100E10C13 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -79,6 +81,7 @@
 				504EC3131FED79650016851F /* Info.plist */,
 				A1E10C0A2F00000100E10C10 /* InfoPlist.strings */,
 				A1E10C0A2F00000100E10C01 /* PrivacyInfo.xcprivacy */,
+				A1E10C0B2F00000100E10C01 /* GoogleService-Info.plist */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
 			);
@@ -160,6 +163,7 @@
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
 				A1E10C0A2F00000100E10C14 /* InfoPlist.strings in Resources */,
 				A1E10C0A2F00000100E10C02 /* PrivacyInfo.xcprivacy in Resources */,
+				A1E10C0B2F00000100E10C02 /* GoogleService-Info.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

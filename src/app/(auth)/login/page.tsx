@@ -18,6 +18,9 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Back from the link in an e-mail (/auth/action, /reset-password).
+  const done = searchParams.get("done");
+  const notice = done === "email" ? d.auth.emailConfirmed : done === "password" ? d.auth.passwordChanged : null;
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -47,6 +50,11 @@ function LoginForm() {
         {d.auth.loginTitle}
       </h1>
       <p className="mt-1.5 text-sm text-muted">{d.auth.loginSubtitle}</p>
+      {notice && (
+        <p className="mt-4 rounded-xl bg-accent-soft px-3.5 py-2.5 text-sm" role="status">
+          {notice}
+        </p>
+      )}
 
       <div className="web-only mt-8">
         <GoogleButton />

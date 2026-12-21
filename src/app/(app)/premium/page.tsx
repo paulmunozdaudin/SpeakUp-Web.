@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Crown, Settings, Users, X } from "lucide-react";
@@ -10,6 +10,7 @@ import { usePremium } from "@/hooks/use-premium";
 import { useFreeQuota } from "@/hooks/use-free-quota";
 import { useUser } from "@/hooks/use-user";
 import { useWebPlans } from "@/hooks/use-web-plans";
+import { logEvent } from "@/lib/analytics";
 import { useDict, useLocale } from "@/lib/i18n";
 import { fill } from "@/lib/challenges";
 import { hapticSuccess, isAndroidApp } from "@/lib/native";
@@ -101,6 +102,14 @@ export default function PremiumPage() {
     setPreviewTrial(process.env.NODE_ENV !== "production" && params.has("previewTrial"));
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
+
+  // Seen by someone who could buy: counted once per visit.
+  const counted = useRef(false);
+  useEffect(() => {
+    if (premium.loading || userLoading || premium.isPremium || counted.current) return;
+    counted.current = true;
+    logEvent("paywall_view", { from: new URLSearchParams(window.location.search).get("from") ?? "other" });
+  }, [premium.loading, premium.isPremium, userLoading]);
   const p = storeCopy(PAYWALL_COPY[locale]);
   const [view, setView] = useState<"plans" | "trial" | "exit">("plans");
   const [trialSeen, setTrialSeen] = useState(false);
@@ -179,6 +188,7 @@ export default function PremiumPage() {
       const outcome = await purchasePlan(plan);
       if (outcome === "purchased") {
         void hapticSuccess();
+        logEvent(trial ? "trial_start" : "subscription_start", { plan });
         if (trial) void scheduleTrialReminder(trial, { title: p.trial.reminderTitle, body: p.trial.reminderBody });
         // Paid without an account (a new person, straight from the first
         // questions): next, the account, so Premium follows them to any

@@ -8,10 +8,7 @@
 
 import { Capacitor } from "@capacitor/core";
 
-/** Custom URL scheme registered in ios/App/App/Info.plist — OAuth
- *  redirects back into the app through it. */
-export const APP_URL_SCHEME = "com.eloqoral.app";
-export const NATIVE_AUTH_CALLBACK = `${APP_URL_SCHEME}://auth/callback`;
+export { APP_URL_SCHEME, NATIVE_AUTH_CALLBACK } from "@/lib/native-callback";
 
 /** Inline <head> script: runs before first paint, so the app never
  *  flashes web-only UI. Capacitor injects window.Capacitor at document

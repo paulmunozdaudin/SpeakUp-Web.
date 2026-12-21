@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, Loader2, Mic, MicOff, RotateCcw, Square, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSpeechRecorder, type AudioSegment } from "@/hooks/use-speech-recorder";
+import { logEvent } from "@/lib/analytics";
 import { AI_CONSENT_CHANGE_EVENT, hasAiConsent } from "@/lib/ai-consent";
 import { fill } from "@/lib/challenges";
 import { useLocale } from "@/lib/i18n";
@@ -151,6 +152,7 @@ export function VoiceTeaser({ goal, onDone }: { goal?: Goal; onDone: () => void 
       setView("not-heard");
       return;
     }
+    logEvent("voice_try_recorded");
     void analyse(segments, recorded);
   }, [recorder.status, view, recorder, analyse]);
 

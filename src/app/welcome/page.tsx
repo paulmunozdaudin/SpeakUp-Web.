@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { AiConsentSheet } from "@/components/native/ai-consent-sheet";
 import { VoiceTeaser } from "@/components/onboarding/voice-teaser";
 import { usePremium } from "@/hooks/use-premium";
+import { logEvent } from "@/lib/analytics";
 import { useDict } from "@/lib/i18n";
 import { hapticSuccess, hapticTap } from "@/lib/native";
 import {
@@ -155,7 +156,10 @@ export default function WelcomePage() {
 
   function next() {
     void hapticTap();
-    if (step === "hello") return setStep("goal");
+    if (step === "hello") {
+      logEvent("onboarding_start");
+      return setStep("goal");
+    }
     if (step === "goal") return setStep("feeling");
     if (step === "feeling") return setStep("focus");
     if (step === "focus") {

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/firebase/session";
 import { isAdminEmail } from "@/lib/admin";
 import { TRANSCRIPTION_MODELS, extensionForMime } from "@/services/ai/transcription";
 
@@ -37,11 +37,10 @@ function testTone(): Blob {
 /**
  * GET /api/transcribe/selftest — founder-only diagnostic. Sends a tiny test
  * tone to every transcription model and reports OpenAI's status per model,
- * so a production failure can be diagnosed from the browser in one click.
+ * so a production failure can be diagnosed in one click (button in /admin).
  */
-export async function GET() {
-  const serverClient = await getSupabaseServerClient();
-  const user = serverClient ? (await serverClient.auth.getUser()).data.user : null;
+export async function GET(request: Request) {
+  const user = await getSessionUser(request);
   if (!isAdminEmail(user?.email)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }

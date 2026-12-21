@@ -4,14 +4,15 @@
  * Sessions service: the single data-access layer for practice sessions.
  *
  * Storage strategy:
- *  - Signed-in user + Supabase configured -> `practice_sessions` table
- *    (RLS-protected, synced across devices).
- *  - Everyone else (no Supabase configured, OR Supabase configured but the
- *    visitor isn't logged in) -> localStorage on this device.
+ *  - Signed-in user -> Firestore, profiles/{user id}/practices (each
+ *    person only reaches their own, see firestore.rules; synced across
+ *    devices).
+ *  - Everyone else (not signed in, or no Firebase configured) ->
+ *    localStorage on this device.
  *
  * Practicing and getting AI feedback NEVER requires an account — only
  * syncing history across devices does. This file is the one place that
- * decision is made; every page/hook consumes THIS module, never Supabase
+ * decision is made; every page/hook consumes THIS module, never Firestore
  * directly.
  */
 
@@ -22,7 +23,21 @@ import type {
   PracticeSessionSummary,
   UserStats,
 } from "@/types";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  orderBy,
+  query,
+  setDoc,
+  Timestamp,
+  writeBatch,
+  type DocumentData,
+  type Firestore,
+} from "firebase/firestore/lite";
+import { getCurrentUser, getDb } from "@/lib/firebase/client";
 import { getLocale, DICTIONARIES } from "@/lib/i18n";
 import { accountPremiumHidden } from "@/lib/admin-preview";
 import { isAdminEmail, isReviewAccount } from "@/lib/admin";
@@ -100,52 +115,61 @@ function writeLocal(sessions: PracticeSession[]) {
   localStorage.setItem(LOCAL_KEY, JSON.stringify(sessions));
 }
 
-/* ── Supabase backend (signed-in users) ──────────────────────────────── */
+/* ── Firestore backend (signed-in users) ─────────────────────────────── */
 
-interface SessionRow {
-  id: string;
-  user_id: string;
-  topic: string;
-  mode: PracticeMode;
-  duration_seconds: number;
-  created_at: string;
-  analysis: AnalysisResult;
-}
+const practices = (db: Firestore, userId: string) => collection(db, "profiles", userId, "practices");
 
-function rowToSession(row: SessionRow): PracticeSession {
+function toPractice(id: string, userId: string, data: DocumentData): PracticeSession {
   return {
-    id: row.id,
-    userId: row.user_id,
-    topic: row.topic,
-    mode: row.mode,
-    durationSeconds: row.duration_seconds,
-    createdAt: row.created_at,
-    analysis: row.analysis,
+    id,
+    userId,
+    topic: data.topic,
+    mode: data.mode,
+    durationSeconds: data.durationSeconds,
+    createdAt: (data.createdAt as Timestamp).toDate().toISOString(),
+    analysis: data.analysis,
   };
 }
 
-/** Resolves the current signed-in user, if any — used to decide the
- *  storage backend for every call below. Returns null for guests, and also
- *  when Supabase isn't configured at all. */
-async function getCurrentUserId(): Promise<{
-  supabase: ReturnType<typeof getSupabaseBrowserClient>;
-  userId: string | null;
-  email: string | null;
-}> {
-  const supabase = getSupabaseBrowserClient();
-  if (!supabase) return { supabase: null, userId: null, email: null };
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  return { supabase, userId: user?.id ?? null, email: user?.email ?? null };
+function toDocument(session: PracticeSession): DocumentData {
+  return {
+    topic: session.topic,
+    mode: session.mode,
+    durationSeconds: session.durationSeconds,
+    createdAt: Timestamp.fromDate(new Date(session.createdAt)),
+    analysis: session.analysis,
+  };
+}
+
+/** The signed-in person's place in Firestore, or null for guests (and when
+ *  Firebase isn't configured) — decides the storage for every call below. */
+async function getAccount(): Promise<{ db: Firestore; userId: string; email: string | null } | null> {
+  const user = await getCurrentUser();
+  const db = getDb();
+  return user && db ? { db, userId: user.id, email: user.email } : null;
+}
+
+const DAY = 86_400_000;
+
+/** Whether the account has Premium, as our server saved it
+ *  (subscriptions/{user id}, which only the server can write). One bought
+ *  in the apps counts until its end date, with a day of slack, as on the
+ *  phone and on the server. */
+export async function accountIsPro(userId: string): Promise<boolean> {
+  const db = getDb();
+  if (!db) return false;
+  const data = (await getDoc(doc(db, "subscriptions", userId))).data();
+  if (data?.pro !== true) return false;
+  if (data.store === "web" || data.store === "manual") return true;
+  return data.expiresAt instanceof Timestamp && data.expiresAt.toMillis() + DAY > Date.now();
 }
 
 /* ── Public API ──────────────────────────────────────────────────────── */
 
 /** Newest first. Also refreshes the in-memory copy the screens start from. */
 export async function listSessions(): Promise<PracticeSession[]> {
-  const { supabase, userId } = await getCurrentUserId();
-  if (!supabase || !userId) {
+  const account = await getAccount();
+  if (!account) {
     const local = readLocal().sort(
       (a, b) => +new Date(b.createdAt) - +new Date(a.createdAt),
     );
@@ -153,13 +177,9 @@ export async function listSessions(): Promise<PracticeSession[]> {
     return local;
   }
 
-  const { data, error } = await supabase
-    .from("practice_sessions")
-    .select("*")
-    .order("created_at", { ascending: false });
-
-  if (error) throw new Error(error.message);
-  const sessions = (data as SessionRow[]).map(rowToSession);
+  const { db, userId } = account;
+  const found = await getDocs(query(practices(db, userId), orderBy("createdAt", "desc")));
+  const sessions = found.docs.map((d) => toPractice(d.id, userId, d.data()));
   sessionsCache.set(sessions);
   return sessions;
 }
@@ -169,19 +189,13 @@ export async function getSession(id: string): Promise<PracticeSession | null> {
   // from the history): no need to ask again.
   const known = sessionsCache.get()?.find((s) => s.id === id);
   if (known) return known;
-  const { supabase, userId } = await getCurrentUserId();
-  if (!supabase || !userId) {
+  const account = await getAccount();
+  if (!account) {
     return readLocal().find((s) => s.id === id) ?? null;
   }
 
-  const { data, error } = await supabase
-    .from("practice_sessions")
-    .select("*")
-    .eq("id", id)
-    .maybeSingle();
-
-  if (error) throw new Error(error.message);
-  return data ? rowToSession(data as SessionRow) : null;
+  const found = await getDoc(doc(practices(account.db, account.userId), id));
+  return found.exists() ? toPractice(found.id, account.userId, found.data()) : null;
 }
 
 /** Throws if a free-plan user has used up the week's free practices. A
@@ -189,25 +203,21 @@ export async function getSession(id: string): Promise<PracticeSession | null> {
  *  the practices saved this week — on the account, or on the device for
  *  guests — so it is the same rule everywhere. Callers should run this
  *  BEFORE recording and before spending an OpenAI call on analysis, not
- *  just before the DB insert — otherwise a capped user records a whole
+ *  just before saving — otherwise a capped user records a whole
  *  take (and we pay for its analysis) only to be told they're over quota. */
 export async function checkFreeQuota(): Promise<void> {
   if (getDevicePremium()) return;
 
-  const { supabase, userId, email } = await getCurrentUserId();
+  const account = await getAccount();
+  const email = account?.email;
   // The store reviewers' demo account always has Premium.
   if (isReviewAccount(email)) return;
   // Founders: the Settings switch decides, whatever the database says.
   if (isAdminEmail(email)) {
     if (!accountPremiumHidden(email)) return;
-  } else if (supabase && userId) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("subscription_status")
-      .eq("id", userId)
-      .maybeSingle();
+  } else if (account) {
     // (Founders previewing the app as free users get the limit too.)
-    if (profile?.subscription_status === "pro" && !accountPremiumHidden(email)) return;
+    if ((await accountIsPro(account.userId)) && !accountPremiumHidden(email)) return;
   }
 
   if (freePracticesUsed(await listSessions()) >= freePracticeLimit()) {
@@ -218,15 +228,15 @@ export async function checkFreeQuota(): Promise<void> {
 export async function createSession(
   input: CreateSessionInput,
 ): Promise<PracticeSession> {
-  const { supabase, userId } = await getCurrentUserId();
+  const account = await getAccount();
+  const session: PracticeSession = {
+    id: crypto.randomUUID(),
+    userId: account?.userId ?? GUEST_USER_ID,
+    createdAt: new Date().toISOString(),
+    ...input,
+  };
 
-  if (!supabase || !userId) {
-    const session: PracticeSession = {
-      id: crypto.randomUUID(),
-      userId: GUEST_USER_ID,
-      createdAt: new Date().toISOString(),
-      ...input,
-    };
+  if (!account) {
     writeLocal([session, ...readLocal()]);
     countDevicePractice();
     sessionsCache.add(session);
@@ -237,23 +247,10 @@ export async function createSession(
   // defense-in-depth against a race between two concurrent submissions.
   await checkFreeQuota();
 
-  const { data, error } = await supabase
-    .from("practice_sessions")
-    .insert({
-      user_id: userId,
-      topic: input.topic,
-      mode: input.mode,
-      duration_seconds: input.durationSeconds,
-      analysis: input.analysis,
-    })
-    .select("*")
-    .single();
-
-  if (error) throw new Error(error.message);
+  await setDoc(doc(practices(account.db, account.userId), session.id), toDocument(session));
   countDevicePractice();
-  const saved = rowToSession(data as SessionRow);
-  sessionsCache.add(saved);
-  return saved;
+  sessionsCache.add(session);
+  return session;
 }
 
 export const SESSIONS_CHANGED_EVENT = "eloq-sessions-changed";
@@ -267,8 +264,8 @@ export const SESSIONS_CHANGED_EVENT = "eloq-sessions-changed";
 export async function moveGuestSessionsToAccount(): Promise<number> {
   const local = readLocal();
   if (local.length === 0) return 0;
-  const { supabase, userId } = await getCurrentUserId();
-  if (!supabase || !userId) return 0;
+  const account = await getAccount();
+  if (!account) return 0;
 
   // One move at a time, even with two tabs open.
   const LOCK_KEY = "eloq-sessions-moving";
@@ -282,18 +279,13 @@ export async function moveGuestSessionsToAccount(): Promise<number> {
   }
 
   try {
-    const { error } = await supabase.from("practice_sessions").insert(
-      local.map((session) => ({
-        user_id: userId,
-        topic: session.topic,
-        mode: session.mode,
-        duration_seconds: session.durationSeconds,
-        analysis: session.analysis,
-        created_at: session.createdAt,
-      })),
-    );
-    // Not moved: they stay on the device and the next sign-in tries again.
-    if (error) return 0;
+    // They keep their ids, so trying again never makes copies.
+    const batch = writeBatch(account.db);
+    for (const session of local) {
+      batch.set(doc(practices(account.db, account.userId), session.id), toDocument(session));
+    }
+    // If it fails, they stay on the device and the next sign-in tries again.
+    await batch.commit();
     localStorage.setItem(DEVICE_COUNT_KEY, String(Math.max(devicePracticeCount(), local.length)));
     writeLocal([]);
     await listSessions();
@@ -310,17 +302,13 @@ export async function moveGuestSessionsToAccount(): Promise<number> {
 
 export async function deleteSession(id: string): Promise<void> {
   sessionsCache.remove(id);
-  const { supabase, userId } = await getCurrentUserId();
-  if (!supabase || !userId) {
+  const account = await getAccount();
+  if (!account) {
     writeLocal(readLocal().filter((s) => s.id !== id));
     return;
   }
 
-  const { error } = await supabase
-    .from("practice_sessions")
-    .delete()
-    .eq("id", id);
-  if (error) throw new Error(error.message);
+  await deleteDoc(doc(practices(account.db, account.userId), id));
 }
 
 /* ── Derived data ────────────────────────────────────────────────────── */

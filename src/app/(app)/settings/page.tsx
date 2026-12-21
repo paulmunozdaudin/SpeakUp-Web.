@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  BarChart3,
   Bell,
   Check,
   ChevronLeft,
@@ -49,7 +50,14 @@ import {
   readReminder,
   type ReminderSettings,
 } from "@/lib/reminders";
+import {
+  ANALYTICS_CONSENT_EVENT,
+  analyticsAvailable,
+  getAnalyticsConsent,
+  setAnalyticsConsent,
+} from "@/lib/analytics";
 import { signOut } from "@/services/auth.service";
+import { authHeaders } from "@/lib/firebase/client";
 import { cn } from "@/utils/cn";
 
 const LANGUAGES: { value: Locale; label: string }[] = [
@@ -136,6 +144,8 @@ export default function SettingsPage() {
   const [busy, setBusy] = useState(false);
   const [haptics, setHaptics] = useState(true);
   const [aiGranted, setAiGranted] = useState(false);
+  // null: there is nothing to measure here (1.0 apps).
+  const [analyticsOn, setAnalyticsOn] = useState<boolean | null>(null);
   const [adminPremium, setAdminPremium] = useState(false);
   const [version, setVersion] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -145,14 +155,17 @@ export default function SettingsPage() {
   // Stored preferences and the app's version are browser-only facts.
   useEffect(() => {
     const syncConsent = () => setAiGranted(hasAiConsent());
+    const syncAnalytics = () => setAnalyticsOn(analyticsAvailable() ? getAnalyticsConsent() === "granted" : null);
     const syncAdmin = () => setAdminPremium(adminUsesPremium());
     /* eslint-disable react-hooks/set-state-in-effect */
     setReminder(readReminder());
     setHaptics(hapticsEnabled());
     syncConsent();
+    syncAnalytics();
     syncAdmin();
     /* eslint-enable react-hooks/set-state-in-effect */
     window.addEventListener(AI_CONSENT_CHANGE_EVENT, syncConsent);
+    window.addEventListener(ANALYTICS_CONSENT_EVENT, syncAnalytics);
     window.addEventListener(ADMIN_PREVIEW_EVENT, syncAdmin);
     if (isNativeApp()) {
       import("@capacitor/app")
@@ -162,12 +175,13 @@ export default function SettingsPage() {
     }
     return () => {
       window.removeEventListener(AI_CONSENT_CHANGE_EVENT, syncConsent);
+      window.removeEventListener(ANALYTICS_CONSENT_EVENT, syncAnalytics);
       window.removeEventListener(ADMIN_PREVIEW_EVENT, syncAdmin);
     };
   }, []);
 
   const name =
-    (user?.user_metadata?.full_name as string | undefined) || plan?.name || d.profile.guestName;
+    user?.fullName || plan?.name || d.profile.guestName;
 
   async function turnReminderOn(hour: number, minute: number) {
     setBusy(true);
@@ -195,10 +209,10 @@ export default function SettingsPage() {
     setAccountBusy(true);
     setDeleteError(false);
     // Made with Apple: Apple asks to confirm, so its access can be revoked.
-    const appleAuthorizationCode = await appleCodeForAccountDeletion(user?.app_metadata?.providers as string[] | undefined);
+    const appleAuthorizationCode = await appleCodeForAccountDeletion(user?.providers);
     const response = await fetch("/api/account/delete", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(await authHeaders()) },
       body: JSON.stringify(appleAuthorizationCode ? { appleAuthorizationCode } : {}),
     }).catch(() => null);
     if (!response?.ok) {
@@ -393,6 +407,18 @@ export default function SettingsPage() {
             }}
           />
         </div>
+        {analyticsOn !== null && (
+          <div className={ROW}>
+            <RowIcon icon={BarChart3} color="#0ea5e9" />
+            <span className="min-w-0 flex-1">
+              <span className="block">{d.analyticsConsent.settingsTitle}</span>
+              <span className="block text-[12.5px] leading-snug text-muted">
+                {analyticsOn ? d.analyticsConsent.settingsOn : d.analyticsConsent.settingsOff}
+              </span>
+            </span>
+            <Toggle on={analyticsOn} label={d.analyticsConsent.settingsTitle} onChange={setAnalyticsConsent} />
+          </div>
+        )}
         <Link href="/privacy" className={ROW}>
           <RowIcon icon={FileText} color="#3f3f46" />
           <span className="flex-1">{d.appLegal.privacy}</span>

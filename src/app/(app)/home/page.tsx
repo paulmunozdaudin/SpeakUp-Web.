@@ -44,7 +44,7 @@ export default function HomePage() {
   const plan = useOnboarding();
   const progress = computeChallengeProgress(sessions);
 
-  const fullName = plan?.name || (user?.user_metadata?.full_name as string | undefined);
+  const fullName = plan?.name || user?.fullName;
   const firstName = fullName?.trim().split(" ")[0];
   const recommended = plan?.goal ? GOAL_PRACTICE[plan.goal] : null;
   const last = sessions[0];

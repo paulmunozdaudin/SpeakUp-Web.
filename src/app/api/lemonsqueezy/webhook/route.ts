@@ -4,7 +4,9 @@ import {
   isLemonSqueezyConfigured,
   LEMONSQUEEZY_WEBHOOK_SECRET,
 } from "@/lib/lemonsqueezy/config";
-import { getSupabaseAdminClient } from "@/lib/supabase/admin";
+import { getAdminAuth } from "@/lib/firebase/admin";
+import { isPlanId } from "@/lib/plans";
+import { purchaseOwner, savePurchase } from "@/services/billing/subscriptions";
 
 export const runtime = "nodejs";
 
@@ -62,9 +64,6 @@ async function syncSubscription(
   subscription: SubscriptionEventPayload["data"],
   customData: Record<string, unknown> | undefined,
 ) {
-  const admin = getSupabaseAdminClient();
-  if (!admin) return;
-
   const { attributes } = subscription;
 
   // "cancelled" means the user already paid for the current period and is
@@ -78,33 +77,40 @@ async function syncSubscription(
 
   const isActive = ACTIVE_STATUSES.has(attributes.status) || onCancelledGracePeriod;
 
-  const patch = {
-    subscription_status: isActive ? "pro" : "free",
-    lemonsqueezy_subscription_id: subscription.id,
-    lemonsqueezy_customer_id: String(attributes.customer_id),
-    current_period_end: attributes.renews_at ?? attributes.ends_at,
-  };
+  // The checkout carries the account's id; an event without it is matched
+  // by the subscription saved the first time.
+  const fromCheckout = customData?.user_id;
+  const userId = typeof fromCheckout === "string" ? fromCheckout : await purchaseOwner("web", subscription.id);
+  if (!userId || !(await accountExists(userId))) return;
 
-  // On the very first event (subscription_created) we only know which
-  // Supabase user this is via the custom data passed into the checkout —
-  // every later event matches on the subscription id saved just above.
-  const supabaseUserId = customData?.supabase_user_id;
-  if (typeof supabaseUserId === "string") {
-    await admin.from("profiles").update(patch).eq("id", supabaseUserId);
-    return;
+  await savePurchase(userId, {
+    pro: isActive,
+    expiresAt: attributes.renews_at ?? attributes.ends_at,
+    store: "web",
+    plan: isPlanId(customData?.plan) ? customData.plan : null,
+    purchaseId: subscription.id,
+  });
+}
+
+/** An event can arrive after the account was deleted: nothing is written
+ *  for it then. */
+async function accountExists(userId: string): Promise<boolean> {
+  const auth = getAdminAuth();
+  if (!auth) throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON is not configured");
+  try {
+    await auth.getUser(userId);
+    return true;
+  } catch (error) {
+    if ((error as { code?: string }).code === "auth/user-not-found") return false;
+    throw error;
   }
-
-  await admin
-    .from("profiles")
-    .update(patch)
-    .eq("lemonsqueezy_subscription_id", subscription.id);
 }
 
 /**
  * POST /api/lemonsqueezy/webhook
  * Lemon Squeezy calls this whenever a subscription is created or its status
- * changes. This is the ONLY place `profiles.subscription_status` gets
- * written to "pro" — the client never sets it directly.
+ * changes. The client never writes its own subscription. If saving fails it
+ * answers 500, so Lemon Squeezy sends the event again.
  */
 export async function POST(request: Request) {
   if (!isLemonSqueezyConfigured) {
@@ -122,7 +128,12 @@ export async function POST(request: Request) {
   const { event_name, custom_data } = payload.meta;
 
   if (SUBSCRIPTION_EVENT_NAMES.has(event_name)) {
-    await syncSubscription(payload.data, custom_data);
+    try {
+      await syncSubscription(payload.data, custom_data);
+    } catch (error) {
+      console.error("[lemonsqueezy/webhook]", error instanceof Error ? error.message : error);
+      return NextResponse.json({ error: "Could not save" }, { status: 500 });
+    }
   }
 
   return NextResponse.json({ received: true });
