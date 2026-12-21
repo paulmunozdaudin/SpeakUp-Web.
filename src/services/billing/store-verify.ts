@@ -174,12 +174,19 @@ const APPLE_HOSTS = ["https://api.storekit.itunes.apple.com", "https://api.store
 
 async function verifyApplePurchase(transactionId: string): Promise<VerifiedPurchase | null> {
   const jwt = appStoreJwt();
-  // Production first; TestFlight and Xcode purchases live in the sandbox.
+  // Production first; TestFlight and App Review purchases live in the sandbox.
+  let refused = 0;
   for (const host of APPLE_HOSTS) {
     const response = await fetch(`${host}/inApps/v1/subscriptions/${encodeURIComponent(transactionId)}`, {
       headers: { Authorization: `Bearer ${jwt}` },
     });
     if (response.status === 404 || response.status === 400) continue;
+    // Until the app has a version for sale, Apple's production server answers
+    // 401 to a perfectly good key: the sandbox still has to be asked.
+    if (response.status === 401) {
+      refused = response.status;
+      continue;
+    }
     if (!response.ok) throw new Error(`App Store ${response.status}`);
     const body = (await response.json()) as AppleStatuses;
     const last = (body.data ?? []).flatMap((group) => group.lastTransactions ?? []);
@@ -205,6 +212,8 @@ async function verifyApplePurchase(transactionId: string): Promise<VerifiedPurch
     }
     return best;
   }
+  // One of the two servers didn't look: that isn't "no such purchase".
+  if (refused) throw new Error(`App Store ${refused}`);
   return null;
 }
 

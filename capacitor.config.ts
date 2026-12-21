@@ -5,17 +5,24 @@ import type { CapacitorConfig } from "@capacitor/cli";
  * a bundled copy, so every web deploy reaches the app immediately — the
  * app only needs a new App Store release when native code changes.
  * capacitor-www/ is just the offline fallback page.
+ *
+ * ELOQ_TEST_URL makes a test app that loads a Vercel preview instead (only
+ * for TestFlight, see scripts/ios-app.mjs). It is read when `cap sync`
+ * runs, and never written here: it carries a private link. Xcode refuses to
+ * archive a store build with it (ios/App/check-server-url.sh).
  */
+const TEST_URL = process.env.ELOQ_TEST_URL;
+
 const config: CapacitorConfig = {
   appId: "com.eloqoral.app",
   appName: "Eloq",
   webDir: "capacitor-www",
   server: {
-    url: "https://eloq-oral.com",
+    url: TEST_URL ?? "https://eloq-oral.com",
     errorPath: "index.html",
     // The site may redirect between the bare and the www address. Without
     // this, iOS treats the redirect as an external link and opens Safari.
-    allowNavigation: ["eloq-oral.com", "www.eloq-oral.com"],
+    allowNavigation: TEST_URL ? [new URL(TEST_URL).hostname] : ["eloq-oral.com", "www.eloq-oral.com"],
   },
   android: {
     // Same native plugins as iOS (see there).
@@ -54,6 +61,8 @@ const config: CapacitorConfig = {
     backgroundColor: "#09090b",
     // No Safari-style page previews on long-press: it's an app, not a browser.
     allowsLinkPreview: false,
+    // The test app can be inspected from Safari on a Mac.
+    ...(TEST_URL ? { webContentsDebuggingEnabled: true } : {}),
   },
   experimental: {
     ios: {

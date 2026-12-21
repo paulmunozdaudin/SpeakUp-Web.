@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "ios:prueba": "node scripts/ios-app.mjs prueba",
+    "ios:tienda": "node scripts/ios-app.mjs tienda"
   },
   "dependencies": {
     "@capacitor-community/keep-awake": "^8.0.1",
