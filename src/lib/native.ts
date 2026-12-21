@@ -126,6 +126,10 @@ export function isAndroidApp(): boolean {
   return isNativeApp() && Capacitor.getPlatform() === "android";
 }
 
+export function isIosApp(): boolean {
+  return isNativeApp() && Capacitor.getPlatform() === "ios";
+}
+
 /** Vibration can be turned off in the app's settings (on by default). */
 const HAPTICS_KEY = "eloq-haptics";
 

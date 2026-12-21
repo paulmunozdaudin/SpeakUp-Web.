@@ -867,6 +867,7 @@ export const en = {
   analyticsConsent: {
     title: "Can we measure how Eloq is used?",
     text: "With Google Analytics we count things like how many people finish a practice, and which ads bring them. Never your voice or what you say, and we don't use it to show you personalized ads.",
+    iosText: "With Google Analytics we count things like how many people finish a practice. Never your voice or what you say, and we don't use it for ads.",
     webText: "Can we use Google Analytics cookies to count visits and see which ads work? Never your voice or what you say.",
     accept: "Accept",
     decline: "No, thanks",
@@ -2039,6 +2040,7 @@ export const es: Dictionary = {
   analyticsConsent: {
     title: "¿Podemos medir cómo se usa Eloq?",
     text: "Con Google Analytics contamos cosas como cuánta gente termina una práctica y qué anuncios la traen. Nunca tu voz ni lo que dices, y no lo usamos para enseñarte anuncios personalizados.",
+    iosText: "Con Google Analytics contamos cosas como cuánta gente termina una práctica. Nunca tu voz ni lo que dices, y no lo usamos para anuncios.",
     webText: "¿Podemos usar cookies de Google Analytics para contar visitas y saber qué anuncios funcionan? Nunca tu voz ni lo que dices.",
     accept: "Aceptar",
     decline: "No, gracias",
@@ -3203,6 +3205,7 @@ export const fr: Dictionary = {
   analyticsConsent: {
     title: "Pouvons-nous mesurer l'utilisation d'Eloq ?",
     text: "Avec Google Analytics, nous comptons par exemple combien de personnes terminent un entraînement et quelles publicités les amènent. Jamais ta voix ni ce que tu dis, et nous ne l'utilisons pas pour te montrer des publicités personnalisées.",
+    iosText: "Avec Google Analytics, nous comptons par exemple combien de personnes terminent un entraînement. Jamais ta voix ni ce que tu dis, et nous ne l'utilisons pas pour la publicité.",
     webText: "Pouvons-nous utiliser les cookies de Google Analytics pour compter les visites et savoir quelles publicités fonctionnent ? Jamais ta voix ni ce que tu dis.",
     accept: "Accepter",
     decline: "Non, merci",

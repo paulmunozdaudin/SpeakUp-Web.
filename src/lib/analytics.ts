@@ -4,7 +4,10 @@
  * Google Analytics (Firebase): a handful of events about the path of a new
  * person. In the apps it goes through Firebase's native SDK (plugin
  * FirebaseAnalytics, app 1.1+), which also counts installs, so Google Ads
- * can use them; on the website, through the web SDK.
+ * can use them on Android; on the website, through the web SDK.
+ *
+ * On iPhone nothing goes to Google's ads, not even after a yes: Eloq tells
+ * Apple that it does not track, so there is no "allow tracking" prompt.
  *
  * Nothing is loaded, stored or sent until the person says yes (EU rules;
  * see components/legal/analytics-consent). Events from before the answer
@@ -16,7 +19,7 @@ import { Capacitor } from "@capacitor/core";
 import type { Analytics } from "firebase/analytics";
 import { getFirebaseApp } from "@/lib/firebase/client";
 import { firebaseConfig } from "@/lib/firebase/config";
-import { isNativeApp } from "@/lib/native";
+import { isIosApp, isNativeApp } from "@/lib/native";
 
 export type AnalyticsEvent =
   /** Starts the first questions (apps). */
@@ -115,9 +118,10 @@ async function apply(granted: boolean): Promise<void> {
   }
   const { FirebaseAnalytics, ConsentStatus, ConsentType } = await import("@capacitor-firebase/analytics");
   const status = granted ? ConsentStatus.Granted : ConsentStatus.Denied;
-  for (const type of [ConsentType.AnalyticsStorage, ConsentType.AdStorage, ConsentType.AdUserData]) {
-    await FirebaseAnalytics.setConsent({ type, status });
-  }
+  const adStatus = isIosApp() ? ConsentStatus.Denied : status;
+  await FirebaseAnalytics.setConsent({ type: ConsentType.AnalyticsStorage, status });
+  await FirebaseAnalytics.setConsent({ type: ConsentType.AdStorage, status: adStatus });
+  await FirebaseAnalytics.setConsent({ type: ConsentType.AdUserData, status: adStatus });
   await FirebaseAnalytics.setConsent({ type: ConsentType.AdPersonalization, status: ConsentStatus.Denied });
   // Off in Info.plist and the Android manifest until this.
   await FirebaseAnalytics.setEnabled({ enabled: granted });

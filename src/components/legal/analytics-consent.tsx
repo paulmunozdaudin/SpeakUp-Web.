@@ -14,6 +14,7 @@ import {
   startAnalytics,
 } from "@/lib/analytics";
 import { useDict } from "@/lib/i18n";
+import { isIosApp } from "@/lib/native";
 import { countFinishedCheckout } from "@/services/billing.service";
 import { CookieNotice } from "./cookie-notice";
 
@@ -89,7 +90,7 @@ export function AnalyticsConsent() {
         <h2 id="analytics-consent-title" className="mt-4 text-xl font-semibold tracking-tight">
           {c.title}
         </h2>
-        <p className="mt-2 text-sm leading-relaxed text-muted">{c.text}</p>
+        <p className="mt-2 text-sm leading-relaxed text-muted">{isIosApp() ? c.iosText : c.text}</p>
         <Link
           href="/privacy"
           className="mt-3 inline-block text-sm font-medium text-accent underline-offset-4 hover:underline"
