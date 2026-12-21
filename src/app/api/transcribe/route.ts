@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { checkAiAccess } from "@/services/billing/entitlement";
 import { transcribe, TranscriptionError } from "@/services/ai/transcription";
 
 export const runtime = "nodejs";
@@ -33,6 +34,10 @@ export async function POST(request: Request) {
   if (buffer.byteLength > MAX_AUDIO_BYTES) {
     return NextResponse.json({ error: "Recording is too large." }, { status: 413 });
   }
+  // In the apps, for Premium only, except the short recording at the end
+  // of the first questions (the website is left as it is).
+  const denied = await checkAiAccess(request, "transcribe", buffer.byteLength);
+  if (denied) return denied;
 
   // How long someone was speaking in this audio, as the client measured it
   // — lets the server notice a transcript that came back incomplete.

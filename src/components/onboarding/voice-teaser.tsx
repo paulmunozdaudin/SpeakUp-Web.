@@ -114,7 +114,7 @@ export function VoiceTeaser({ goal, onDone }: { goal?: Goal; onDone: () => void 
     async (segments: AudioSegment[], recorded: number) => {
       setView("working");
       const live = recorder.transcript.trim();
-      const transcript = (await transcribeRecording(segments, locale)) ?? null;
+      const transcript = (await transcribeRecording(segments, locale, "teaser")) ?? null;
       const text = transcript ?? (live || null);
       if (text === null) {
         // Nothing came back: most likely the connection. The recording is

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { checkAiAccess } from "@/services/billing/entitlement";
 import type { SpeechLanguage } from "@/types";
 import { AUDIENCE_QUESTIONS } from "@/services/ai/question-bank";
 
@@ -170,6 +171,9 @@ function heuristicNextQuestion(
  * from the mode's question bank otherwise.
  */
 export async function POST(request: Request) {
+  // In the apps, the voice analysis is for Premium only (the website is left as it is).
+  const denied = await checkAiAccess(request, "analyze");
+  if (denied) return denied;
   try {
     const body: unknown = await request.json();
     if (!isValidBody(body)) {

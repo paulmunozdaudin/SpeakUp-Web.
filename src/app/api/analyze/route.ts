@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { checkAiAccess } from "@/services/billing/entitlement";
 import type { AnalysisMode, ChallengeType, PracticeMode, SpeechLanguage } from "@/types";
 import { CHALLENGE_TYPES, PRACTICE_MODES } from "@/types";
 import { getAnalysisProvider } from "@/services/ai";
@@ -120,6 +121,9 @@ function isValidBody(body: unknown): body is AnalyzeBody {
  * Runs server-side so the OpenAI key never reaches the browser.
  */
 export async function POST(request: Request) {
+  // In the apps, the voice analysis is for Premium only (the website is left as it is).
+  const denied = await checkAiAccess(request, "analyze");
+  if (denied) return denied;
   try {
     const body: unknown = await request.json();
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { aiHeaders } from "@/lib/ai-access";
 import { useEffect, useRef, useState } from "react";
 import { Eye, EyeOff, MessageCircleQuestion, PenLine, ScanFace, ShieldCheck, Sparkles, Watch } from "lucide-react";
 import { useLocale } from "@/lib/i18n";
@@ -235,7 +236,7 @@ export function HologramStage({
           saidSoFar.current = `${saidSoFar.current} ${text}`.trim();
           const response = await fetch("/api/persuasion", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", ...aiHeaders() },
             body: JSON.stringify({ language, topic, transcript: saidSoFar.current, seconds: elapsedRef.current, character }),
           });
           const data = (await response.json().catch(() => null)) as { score?: number; reaction?: string } | null;

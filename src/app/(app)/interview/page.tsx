@@ -1,5 +1,6 @@
 "use client";
 
+import { aiHeaders } from "@/lib/ai-access";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -102,7 +103,7 @@ export default function InterviewModePage() {
     try {
       const response = await fetch("/api/interview/next-question", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...aiHeaders() },
         body: JSON.stringify({
           language,
           role: role.trim(),

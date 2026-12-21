@@ -26,6 +26,7 @@
 
 import { Capacitor } from "@capacitor/core";
 import { isNativeApp } from "@/lib/native";
+import { savePass } from "@/lib/ai-access";
 import { PLAN_IDS, PLANS, planForAppleProduct, STORE_PRICES_KEY, type PlanId, type StoredPrices } from "@/lib/plans";
 import type { CustomerInfo, PurchasesStoreProduct } from "@revenuecat/purchases-capacitor";
 
@@ -113,6 +114,44 @@ export function getDevicePremium(): DevicePremium | null {
  *  does something for a signed-in person. */
 function syncAccount() {
   void fetch("/api/revenuecat/sync", { method: "POST" }).catch(() => {});
+}
+
+/* ── Checked by our server ───────────────────────────────────────────── */
+
+interface StoreTransaction {
+  transactionId: string;
+  productIdentifier: string;
+  purchaseToken?: string;
+}
+
+function receiptFor(t: StoreTransaction) {
+  return Capacitor.getPlatform() === "android"
+    ? { store: "google", purchaseToken: t.purchaseToken ?? t.transactionId, productId: t.productIdentifier }
+    : { store: "apple", transactionId: t.transactionId, productId: t.productIdentifier };
+}
+
+/**
+ * Sends the store's proof of these purchases to our server, which checks
+ * it directly with Google Play or the App Store and, for a signed-in
+ * person, saves it on the account (so any phone they sign in on has
+ * Premium). The server's answer is what the app keeps. Null when the
+ * server could not answer: then the store's own answer on this phone
+ * stands until the next try.
+ */
+async function verifyWithServer(transactions: StoreTransaction[]): Promise<DevicePremium | null | undefined> {
+  try {
+    const response = await fetch("/api/purchases/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ receipts: transactions.map(receiptFor) }),
+    });
+    if (!response.ok) return undefined;
+    const body = (await response.json()) as { active?: boolean; plan?: PlanId | null; expiresAt?: string | null; pass?: string | null };
+    savePass(body.active ? (body.pass ?? null) : null);
+    return body.active && body.plan ? { plan: body.plan, expiresAt: body.expiresAt ?? null } : null;
+  } catch {
+    return undefined;
+  }
 }
 
 /* ── RevenueCat ──────────────────────────────────────────────────────── */
@@ -309,12 +348,17 @@ export async function syncDevicePremium(): Promise<DevicePremium | null> {
       productType: PURCHASE_TYPE.SUBS,
       onlyCurrentEntitlements: true,
     });
-    const active = purchases
-      .filter((t) => planForAppleProduct(t.productIdentifier) && !t.revocationDate && t.isActive !== false)
+    const ours = purchases.filter((t) => planForAppleProduct(t.productIdentifier) && !t.revocationDate);
+    const active = ours
+      .filter((t) => t.isActive !== false)
       .sort((a, b) => (b.expirationDate ?? "").localeCompare(a.expirationDate ?? ""))[0];
-    const value: DevicePremium | null = active
+    const onPhone: DevicePremium | null = active
       ? { plan: planForAppleProduct(active.productIdentifier)!, expiresAt: active.expirationDate ?? null }
       : null;
+    // The server's check with the store decides; the phone's own answer
+    // only stands in while the server can't be reached.
+    const checked = await verifyWithServer(ours);
+    const value = checked === undefined ? onPhone : checked;
     write(value);
     return value;
   } catch {
@@ -378,8 +422,11 @@ export async function purchasePlan(plan: PlanId): Promise<PurchaseOutcome> {
       productType: PURCHASE_TYPE.SUBS,
       ...(android ? { planIdentifier: ANDROID_BASE_PLANS[plan], ...(offerToken ? { offerToken } : {}) } : {}),
     });
-    // Unlock straight away; the sync below then confirms it with StoreKit.
-    write({ plan, expiresAt: transaction.expirationDate ?? null });
+    // The server checks the purchase with the store (and saves it on the
+    // account when signed in). If it can't be reached right now, the
+    // store's own answer unlocks the app and the next opening retries.
+    const checked = await verifyWithServer([transaction]);
+    write(checked === undefined || checked === null ? { plan, expiresAt: transaction.expirationDate ?? null } : checked);
     void syncDevicePremium();
     return "purchased";
   } catch (error) {

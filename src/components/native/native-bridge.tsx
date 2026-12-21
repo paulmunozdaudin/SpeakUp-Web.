@@ -91,25 +91,25 @@ export function NativeBridge() {
     return () => remove?.();
   }, []);
 
-  // Ask the App Store whether a Premium subscription is active (renewed,
-  // expired or bought on another device since the last launch).
+  // Keeps the prices shown around the app equal to the store's.
   useEffect(() => {
     if (!isNativeApp()) return;
-    void import("@/lib/purchases").then(({ syncDevicePremium, loadStoreProducts }) => {
-      void syncDevicePremium();
-      // Keeps the prices shown around the app equal to the store's.
-      void loadStoreProducts();
-    });
+    void import("@/lib/purchases").then(({ loadStoreProducts }) => void loadStoreProducts());
   }, []);
 
-  // Purchases belong to the signed-in account (with RevenueCat), so Premium
-  // follows the person to other devices and to the website. Told again on
-  // every sign-in and sign-out.
+  // Each time the app opens, and on every sign-in and sign-out: the
+  // purchases on this phone go to our server, which checks them with the
+  // store and saves them on the signed-in account (and checks the
+  // account's own purchase again: renewed, cancelled, or bought on another
+  // phone). Premium then follows the person to any phone.
   const { user, loading: userLoading } = useUser();
   const userId = user?.id ?? null;
   useEffect(() => {
     if (!isNativeApp() || userLoading) return;
-    void import("@/lib/purchases").then(({ identifyPurchaser }) => identifyPurchaser(userId));
+    void import("@/lib/purchases").then(({ identifyPurchaser, syncDevicePremium }) => {
+      void syncDevicePremium();
+      void identifyPurchaser(userId);
+    });
   }, [userId, userLoading]);
 
   return null;

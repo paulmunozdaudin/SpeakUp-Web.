@@ -5,6 +5,7 @@
  * sends the real transcript to our API, then persists the session.
  */
 
+import { aiHeaders } from "@/lib/ai-access";
 import type {
   AnalysisMode,
   AnalysisResult,
@@ -56,7 +57,7 @@ export async function analyzeAndSave(
   const { challenge, ...request } = input;
   const response = await fetch("/api/analyze", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...aiHeaders() },
     body: JSON.stringify({ ...request, challengeType: challenge?.type }),
   });
 
