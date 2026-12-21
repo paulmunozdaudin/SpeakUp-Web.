@@ -59,23 +59,33 @@ export function openBillingPortal(): Promise<BillingResult> {
   return startFlow("/api/lemonsqueezy/portal");
 }
 
-/** The plans the website can sell right now and their prices, as Lemon
- *  Squeezy has them (see GET on the checkout route). Null when the
- *  question can't be asked: then nothing is offered, never a made-up price. */
-export async function fetchWebPlans(): Promise<{ plans: PlanId[]; prices: WebPrices } | null> {
+/** The plans the website can sell right now (see GET on the checkout
+ *  route). Falls back to all of them if the question can't be asked. */
+export interface WebPlans {
+  plans: PlanId[];
+  /** The store currency and each plan's price, as set in Lemon Squeezy. */
+  currency?: string;
+  prices: Partial<Record<PlanId, number>>;
+}
+
+export async function fetchWebPlans(): Promise<WebPlans> {
   try {
     const response = await fetch("/api/lemonsqueezy/checkout");
-    if (!response.ok) return null;
-    const body = (await response.json()) as { plans?: unknown; prices?: WebPrices };
-    const prices = body.prices ?? {};
-    const plans = Array.isArray(body.plans) ? body.plans.filter(isPlanId).filter((plan) => prices[plan]) : [];
-    try {
-      window.localStorage.setItem(WEB_PRICES_KEY, JSON.stringify(prices));
-    } catch {
-      // Storage unavailable: the price hints just show no price.
+    const body = (await response.json()) as { plans?: unknown; currency?: unknown; prices?: unknown };
+    const plans = Array.isArray(body.plans) ? body.plans.filter(isPlanId) : [];
+    const prices: WebPlans["prices"] = {};
+    if (body.prices && typeof body.prices === "object") {
+      for (const plan of PLAN_IDS) {
+        const value = (body.prices as Record<string, unknown>)[plan];
+        if (typeof value === "number" && value > 0) prices[plan] = value;
+      }
     }
-    return { plans, prices };
+    return {
+      plans: plans.length > 0 ? plans : [...PLAN_IDS],
+      currency: typeof body.currency === "string" ? body.currency : undefined,
+      prices,
+    };
   } catch {
-    return null;
+    return { plans: [...PLAN_IDS], prices: {} };
   }
 }

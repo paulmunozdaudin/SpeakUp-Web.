@@ -38,10 +38,35 @@ const GUEST_USER_ID = "guest";
  *  prompt instead of a generic error. */
 export class QuotaExceededError extends Error {}
 
+/** How many practices were ever saved on this device, by anyone (guest
+ *  or any account). Never goes down: deleting a practice, signing in,
+ *  signing out or creating a new account doesn't give the free practice
+ *  back. */
+const DEVICE_COUNT_KEY = "eloq-device-practices";
+
+function devicePracticeCount(): number {
+  if (typeof window === "undefined") return 0;
+  try {
+    return Number(localStorage.getItem(DEVICE_COUNT_KEY)) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function countDevicePractice() {
+  try {
+    localStorage.setItem(DEVICE_COUNT_KEY, String(devicePracticeCount() + 1));
+  } catch {
+    // No storage: the account's own list still counts.
+  }
+}
+
 /** How many practices count against the free plan: all of them, ever
- *  (see FREE_PRACTICES). */
+ *  (see FREE_PRACTICES) — the ones in the list shown (account or guest),
+ *  the guest ones still on this device after signing in, and every one
+ *  ever done on this device. */
 export function freePracticesUsed(sessions: PracticeSession[]): number {
-  return sessions.length;
+  return Math.max(sessions.length, readLocal().length, devicePracticeCount());
 }
 
 export interface CreateSessionInput {
@@ -194,6 +219,7 @@ export async function createSession(
       ...input,
     };
     writeLocal([session, ...readLocal()]);
+    countDevicePractice();
     sessionsCache.add(session);
     return session;
   }
@@ -215,6 +241,7 @@ export async function createSession(
     .single();
 
   if (error) throw new Error(error.message);
+  countDevicePractice();
   const saved = rowToSession(data as SessionRow);
   sessionsCache.add(saved);
   return saved;

@@ -1,11 +1,9 @@
 /**
  * Eloq Premium: the three ways to pay for it.
  *
- * There are no prices in the code, on purpose. They are set only in the
- * stores and read from there at runtime:
- * - in the apps, from App Store Connect / Google Play (lib/purchases.ts);
- * - on the website, from Lemon Squeezy (lib/lemonsqueezy/prices.ts).
- * When a price can't be read, that plan is not shown: never a made-up one.
+ * NO PRICES LIVE IN THE CODE. In the apps every price comes from the store
+ * (App Store Connect / Play Console); on the website, from Lemon Squeezy
+ * (/api/lemonsqueezy/checkout). To change a price, change it there.
  */
 
 export const PLAN_IDS = ["yearly", "monthly", "weekly"] as const;
@@ -61,9 +59,9 @@ export function formatPrice(amount: number, locale: keyof typeof LOCALE_TAGS, cu
   }
 }
 
-/* The store's prices (App Store / Google Play), as the app last loaded them.
- * In the apps these are the real prices: whatever is set in App Store
- * Connect or Play Console shows up everywhere without a code change. */
+/* The prices the app last loaded: from the store (App Store / Google Play)
+ * in the apps, from Lemon Squeezy on the website. Used for the price hints
+ * outside the paywall (Home, Profile, Settings). */
 export const STORE_PRICES_KEY = "eloq-store-prices";
 
 export type StoredPrices = Partial<Record<PlanId, { price: number; currency?: string }>>;
@@ -84,34 +82,31 @@ export function storedStorePrices(): StoredPrices | null {
   }
 }
 
-function storedWebPrices(): WebPrices | null {
-  if (typeof window === "undefined") return null;
+export function rememberPrices(prices: StoredPrices) {
+  if (Object.keys(prices).length === 0) return;
   try {
-    const raw = window.localStorage.getItem(WEB_PRICES_KEY);
-    return raw ? (JSON.parse(raw) as WebPrices) : null;
+    window.localStorage.setItem(STORE_PRICES_KEY, JSON.stringify(prices));
   } catch {
-    return null;
+    // Storage unavailable: the hints simply show no price.
   }
 }
 
-/** "From X a week": the yearly plan per week, at the price last read from
- *  the store (apps) or from Lemon Squeezy (website). Null while no price
- *  is known: then no price is shown at all. */
-export function lowestWeeklyPrice(locale: keyof typeof LOCALE_TAGS, native: boolean): string | null {
-  const yearly = (native ? storedStorePrices() : storedWebPrices())?.yearly;
-  if (!yearly || !(yearly.price > 0)) return null;
+/** "From X a week": the yearly plan per week, at the last price loaded.
+ *  Null until a price has been loaded — callers then show no price. */
+export function lowestWeeklyPrice(locale: keyof typeof LOCALE_TAGS): string | null {
+  const yearly = storedStorePrices()?.yearly;
+  if (!yearly?.price) return null;
   return formatPrice(pricePerWeek(yearly.price, "yearly"), locale, yearly.currency ?? "EUR");
 }
 
-/** The line under "Premium" (Home, Settings, Profile): "from X a week"
- *  once a real price is known, without a price otherwise. */
+/** The Premium hint under a button: with "from X a week" once a price is
+ *  known, without a price otherwise. */
 export function premiumHint(
-  texts: { profileHint: string; profileHintNoPrice: string },
+  premium: { profileHint: string; profileHintNoPrice: string },
   locale: keyof typeof LOCALE_TAGS,
 ): string {
-  const native = typeof window !== "undefined" && Boolean((window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.());
-  const price = lowestWeeklyPrice(locale, native);
-  return price ? texts.profileHint.replace("{price}", price) : texts.profileHintNoPrice;
+  const price = lowestWeeklyPrice(locale);
+  return price ? premium.profileHint.replace("{price}", price) : premium.profileHintNoPrice;
 }
 
 /** What a plan costs per week, to compare them at a glance. */

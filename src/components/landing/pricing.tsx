@@ -9,8 +9,7 @@ import { Section } from "./section";
 import { ProWaitlistForm } from "./pro-waitlist-form";
 import { ManualPaymentNotice } from "@/components/billing/manual-payment-notice";
 import { useDict, useLocale } from "@/lib/i18n";
-import { PlanPicker, type PlanPrice } from "@/components/billing/plan-picker";
-import { formatPrice, type PlanId } from "@/lib/plans";
+import { PlanPicker } from "@/components/billing/plan-picker";
 import { useWebPlans } from "@/hooks/use-web-plans";
 import { useUser } from "@/hooks/use-user";
 import { startProCheckout, PRO_CHECKOUT_ENABLED } from "@/services/billing.service";
@@ -22,15 +21,8 @@ export function Pricing() {
   const d = useDict();
   const { locale } = useLocale();
   const { user } = useUser();
-  // Prices come from Lemon Squeezy; a plan without one isn't offered.
-  const { plans, prices: webPrices, loading: pricesLoading, selected: plan, setSelected: setPlan } = useWebPlans();
-  const prices = Object.fromEntries(
-    plans.map((id) => {
-      const { price, currency } = webPrices[id]!;
-      return [id, { price, currency, priceString: formatPrice(price, locale, currency) }];
-    }),
-  ) as Partial<Record<PlanId, PlanPrice>>;
-  const noPlans = !pricesLoading && plans.length === 0;
+  // Prices from Lemon Squeezy: never written in the code.
+  const { prices, selected: plan, setSelected: setPlan } = useWebPlans();
   const [checkoutPending, setCheckoutPending] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [notConfigured, setNotConfigured] = useState(false);

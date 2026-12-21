@@ -15,15 +15,18 @@ export const runtime = "nodejs";
 /**
  * GET /api/lemonsqueezy/checkout
  * Which Premium plans can be bought online right now, and at what price:
- * the ones with a Lemon Squeezy variant whose price Lemon Squeezy reports.
- * The website only offers those, at exactly that price (no price lives in
- * the code). When Lemon Squeezy isn't set up or doesn't answer, no plan is
- * listed and the website says purchases aren't available.
+ * the ones with a Lemon Squeezy variant, priced as in Lemon Squeezy (never
+ * in the code). The website only offers plans with a price. While billing
+ * isn't set up at all, every plan is listed without prices.
  */
 export async function GET() {
-  const prices = isLemonSqueezyConfigured ? await getWebPrices() : {};
-  const plans = PLAN_IDS.filter((plan) => LEMONSQUEEZY_VARIANT_IDS[plan] && prices[plan]);
-  return NextResponse.json({ plans, prices });
+  if (!isLemonSqueezyConfigured) return NextResponse.json({ plans: [...PLAN_IDS] });
+  const web = await getWebPrices();
+  const plans = PLAN_IDS.filter((plan) => LEMONSQUEEZY_VARIANT_IDS[plan] && web?.prices[plan]);
+  return NextResponse.json(
+    { plans, currency: web?.currency, prices: web?.prices ?? {} },
+    { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } },
+  );
 }
 
 /**

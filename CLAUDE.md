@@ -16,13 +16,14 @@ The founders are not developers. **Always answer in Spanish, in plain language**
 
 - Before every commit: `./node_modules/.bin/tsc --noEmit -p .` and `./node_modules/.bin/eslint src --quiet` must pass. There is no test suite; check UI changes in a browser (Playwright) when it matters.
 - **Pushing to `main` deploys to production on Vercel** (eloq-oral.com). Work on your own branch, check, then merge into `main`. Pull `main` first: two people work on this repository.
+- Two founders code here (Paul and Guillermo), each with their own Claude. Work on your own branch and say before merging into `main` if it touches the paywall, sign-in or purchases.
 - Secrets (Supabase, OpenAI, Lemon Squeezy, RevenueCat) are Vercel environment variables. Never commit keys, passwords or the Android signing key.
 
 ## Rules that must not be broken
 
 - **Hard paywall**: one free practice (`FREE_PRACTICES` in `src/lib/plans.ts`). After it, someone without Premium cannot use the app (`src/components/billing/paywall-gate.tsx`); only Settings stays reachable (account, restore purchases, delete account — Apple requires them).
 - **Paywall order** (`src/app/(app)/premium/page.tsx`): all plans first → closing shows the yearly plan's free trial (close button after 3 s) → closing shows "Antes de irte" (weekly plan, parents, reminder tomorrow).
-- **Prices**: weekly 5,99 €, monthly 9,99 €, yearly 49,99 € with a 3-day free trial. Store product ids: `com.eloqoral.app.premium.weekly` / `.monthly` / `.yearly` (Google Play base plans `semanal` / `mensual` / `anual`). What the apps charge is set in App Store Connect / Play Console, not in code.
+- **Prices are never written in the code.** In the apps every price comes from the store (App Store Connect / Play Console); on the website, from Lemon Squeezy (`src/lib/lemonsqueezy/prices.ts`). To change a price, change it there — never add a number to the code, the texts or the legal pages. Three plans: weekly, monthly, yearly (the yearly one has a 3-day free trial, set in the stores). Store product ids: `com.eloqoral.app.premium.weekly` / `.monthly` / `.yearly` (Google Play base plans `semanal` / `mensual` / `anual`). The only exception is `ios/App/Eloq.storekit`, Xcode's local test file, which mirrors the store prices.
 - **Purchases** go straight to the stores (`@capgo/native-purchases`); RevenueCat is only used by a build without that plugin (`src/lib/purchases.ts`).
 - Never invent testimonials, user counts, ratings or fake countdowns. The score must stay honest (`src/lib/evaluation-guide.ts`); the "Cómo te evalúa Eloq" page does not mention AI.
 - Legal texts, the store listings and the app must say the same thing (free practice, trial, data collected, account deletion in Perfil → Ajustes).
