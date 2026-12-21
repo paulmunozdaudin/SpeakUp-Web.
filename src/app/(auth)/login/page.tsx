@@ -41,7 +41,6 @@ function LoginForm() {
       return;
     }
     router.push(safeNext(searchParams.get("next")) ?? "/home");
-    router.refresh();
   }
 
   return (

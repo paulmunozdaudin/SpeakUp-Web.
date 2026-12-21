@@ -49,7 +49,6 @@ export function GoogleButton() {
       return;
     }
     router.push("/dashboard");
-    router.refresh();
   }
 
   return (

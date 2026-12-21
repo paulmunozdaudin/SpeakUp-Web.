@@ -81,10 +81,7 @@ export function SocialButtons({ next, onSignedIn, large, divider, note, classNam
     const result = await signInWithProvider(provider, next);
     if (result.status === "signedIn") {
       if (onSignedIn) onSignedIn();
-      else {
-        router.push(next ?? "/home");
-        router.refresh();
-      }
+      else router.push(next ?? "/home");
       return;
     }
     if (result.status === "error") setError(result.error ?? d.auth.genericError);

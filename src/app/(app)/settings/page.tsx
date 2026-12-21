@@ -202,7 +202,6 @@ export default function SettingsPage() {
     setAccountBusy(true);
     await signOut();
     router.push(isNativeApp() ? "/home" : "/");
-    router.refresh();
   }
 
   async function handleDelete() {
@@ -222,7 +221,6 @@ export default function SettingsPage() {
     }
     await signOut().catch(() => {});
     router.push(isNativeApp() ? "/home" : "/");
-    router.refresh();
   }
 
   const time = formatTime(reminder.hour, reminder.minute);

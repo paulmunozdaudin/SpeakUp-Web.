@@ -13,6 +13,7 @@ import { finishApplePage } from "@/lib/social-auth";
 export default function AuthCallbackPage() {
   const d = useDict();
   const router = useRouter();
+  // Empty: something failed without a reason to show.
   const [error, setError] = useState<string | null>(null);
   const started = useRef(false);
 
@@ -25,15 +26,15 @@ export default function AuthCallbackPage() {
     void finishApplePage(answer).then((result) => {
       if (result.status === "signedIn") router.replace(result.next ?? "/home");
       else if (result.status === "cancelled") router.replace("/login");
-      else setError(result.error ?? d.auth.genericError);
+      else setError(result.error ?? "");
     });
-  }, [router, d]);
+  }, [router]);
 
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-6 px-6 text-center">
-      {error ? (
+      {error !== null ? (
         <>
-          <p role="alert">{error}</p>
+          <p role="alert">{error || d.auth.genericError}</p>
           <Link href="/login">
             <Button variant="secondary">{d.auth.backToLogin}</Button>
           </Link>

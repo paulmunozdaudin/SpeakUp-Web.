@@ -18,7 +18,6 @@ export function Navbar() {
   async function handleLogout() {
     await signOut();
     router.push("/");
-    router.refresh();
   }
 
   const links = [

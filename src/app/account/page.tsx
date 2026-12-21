@@ -36,7 +36,8 @@ export default function AccountAfterPurchasePage() {
         <h1 className="mt-6 text-[30px] font-bold leading-tight tracking-tight">{d.auth.afterPurchaseTitle}</h1>
         <p className="mt-2 text-[16px] leading-snug text-muted">{d.auth.afterPurchaseSubtitle}</p>
       </div>
-      <SocialButtons large next={AFTER} />
+      {/* Leaving is up to the effect above, so it only happens once. */}
+      <SocialButtons large next={AFTER} onSignedIn={() => {}} />
       <Link
         href={`/signup?next=${encodeURIComponent(AFTER)}`}
         className="mt-5 block text-center text-[15px] font-medium text-muted"
