@@ -219,10 +219,42 @@ async function storeKit() {
 
 /* ── What the app calls ──────────────────────────────────────────────── */
 
-/** Prices as the App Store reports them, per plan. Null when the store
- *  has none of the products (not set up yet, or no connection). */
-export async function loadStoreProducts(): Promise<Partial<Record<PlanId, StoreProduct>> | null> {
-  if (!isNativeApp()) return null;
+type StoreProducts = Partial<Record<PlanId, StoreProduct>>;
+
+/** Why the last store query gave nothing (or left a plan out), in the
+ *  store's own words, for the paywall to show under its message. */
+let lastStoreProblem: string | null = null;
+export function storeProblem(): string | null {
+  return lastStoreProblem;
+}
+
+/** The one query in flight: the app asks at launch (NativeBridge) and the
+ *  paywall asks again; two queries at once share one connection to Google
+ *  Play Billing, so they would end each other's. */
+let inFlight: Promise<StoreProducts | null> | null = null;
+
+/** Prices as the App Store / Google Play report them, per plan. Null when
+ *  the store has none of the products (not set up yet, or no connection).
+ *  There are no prices in the code to fall back on: a plan the store
+ *  doesn't report is not offered. One retry after a short wait, since the
+ *  first connection to Play Billing after launch sometimes fails. */
+export function loadStoreProducts(): Promise<StoreProducts | null> {
+  if (!isNativeApp()) return Promise.resolve(null);
+  inFlight ??= (async () => {
+    let products = await queryStoreProducts();
+    if (!products || PLAN_IDS.some((plan) => !products![plan])) {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      const again = await queryStoreProducts();
+      if (again && Object.keys(again).length >= Object.keys(products ?? {}).length) products = again;
+    }
+    return products;
+  })().finally(() => {
+    inFlight = null;
+  });
+  return inFlight;
+}
+
+async function queryStoreProducts(): Promise<StoreProducts | null> {
   const result: Partial<Record<PlanId, StoreProduct>> = {};
   try {
     if (await ensureRevenueCat()) {
@@ -275,9 +307,15 @@ export async function loadStoreProducts(): Promise<Partial<Record<PlanId, StoreP
         result[plan] = { price: product.price, priceString: product.priceString, currency: product.currencyCode || undefined, ...(trialDays ? { trialDays } : {}) };
       }
     }
-  } catch {
+  } catch (error) {
+    const e = error as { code?: string; message?: string } | null;
+    lastStoreProblem = [e?.code, e?.message ?? String(error)].filter(Boolean).join(": ");
+    console.error("[purchases] store products failed:", error);
     return null;
   }
+  const missing = PLAN_IDS.filter((plan) => !result[plan]);
+  lastStoreProblem = missing.length > 0 ? `not returned by the store: ${missing.map((plan) => PLANS[plan].appleProductId).join(", ")}` : null;
+  if (missing.length > 0) console.warn("[purchases]", lastStoreProblem);
   if (Object.keys(result).length === 0) return null;
   // Remembered for the price hints elsewhere in the app (Home, Settings…).
   try {
@@ -288,7 +326,7 @@ export async function loadStoreProducts(): Promise<Partial<Record<PlanId, StoreP
     }
     window.localStorage.setItem(STORE_PRICES_KEY, JSON.stringify(stored));
   } catch {
-    // Storage unavailable: the hints fall back to the website prices.
+    // Storage unavailable: the hints just show no price.
   }
   return result;
 }

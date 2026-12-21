@@ -8,21 +8,22 @@ import {
   LEMONSQUEEZY_VARIANT_IDS,
 } from "@/lib/lemonsqueezy/config";
 import { isPlanId, PLAN_IDS, type PlanId } from "@/lib/plans";
+import { getWebPrices } from "@/lib/lemonsqueezy/prices";
 
 export const runtime = "nodejs";
 
 /**
  * GET /api/lemonsqueezy/checkout
- * Which Premium plans can be bought online right now: the ones with a
- * Lemon Squeezy variant. The website only offers those. While billing
- * isn't set up at all, every plan is listed and choosing one shows the
- * manual-payment note (as it always has).
+ * Which Premium plans can be bought online right now, and at what price:
+ * the ones with a Lemon Squeezy variant whose price Lemon Squeezy reports.
+ * The website only offers those, at exactly that price (no price lives in
+ * the code). When Lemon Squeezy isn't set up or doesn't answer, no plan is
+ * listed and the website says purchases aren't available.
  */
-export function GET() {
-  const plans = isLemonSqueezyConfigured
-    ? PLAN_IDS.filter((plan) => LEMONSQUEEZY_VARIANT_IDS[plan])
-    : [...PLAN_IDS];
-  return NextResponse.json({ plans });
+export async function GET() {
+  const prices = isLemonSqueezyConfigured ? await getWebPrices() : {};
+  const plans = PLAN_IDS.filter((plan) => LEMONSQUEEZY_VARIANT_IDS[plan] && prices[plan]);
+  return NextResponse.json({ plans, prices });
 }
 
 /**

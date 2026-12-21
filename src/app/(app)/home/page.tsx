@@ -9,7 +9,7 @@ import { useSessions } from "@/hooks/use-sessions";
 import { useUser } from "@/hooks/use-user";
 import { useFreeQuota } from "@/hooks/use-free-quota";
 import { paywallHref } from "@/lib/paywall-entry";
-import { lowestWeeklyPrice } from "@/lib/plans";
+import { premiumHint } from "@/lib/plans";
 import { GOAL_PRACTICE } from "@/lib/onboarding";
 import { useDict, useLocale } from "@/lib/i18n";
 import { computeChallengeProgress, DAILY_BONUS_XP, dailyChallenge, fill } from "@/lib/challenges";
@@ -128,7 +128,7 @@ export default function HomePage() {
         </Link>
         <p className="mx-auto mt-1 max-w-[19rem] text-[13.5px] leading-snug text-muted">
           {locked
-            ? fill(d.premium.profileHint, { price: lowestWeeklyPrice(locale) })
+            ? premiumHint(d.premium, locale)
             : done
               ? h.doneNote
               : isNew

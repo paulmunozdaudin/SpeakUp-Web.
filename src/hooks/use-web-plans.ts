@@ -1,30 +1,35 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { DEFAULT_PLAN, PLAN_IDS, type PlanId } from "@/lib/plans";
+import { DEFAULT_PLAN, PLAN_IDS, type PlanId, type WebPrices } from "@/lib/plans";
 import { fetchWebPlans } from "@/services/billing.service";
 
 /**
- * The Premium plans the website can sell right now, and which one is
- * selected. Starts with all three and narrows once the server answers, so
- * a plan without a checkout behind it is never offered.
+ * The Premium plans the website can sell right now, their prices (from
+ * Lemon Squeezy) and which one is selected. `loading` until the server
+ * answers; nothing is offered before that, so no price is ever guessed.
  */
 export function useWebPlans(enabled = true) {
-  const [plans, setPlans] = useState<PlanId[]>([...PLAN_IDS]);
+  const [plans, setPlans] = useState<PlanId[]>([]);
+  const [prices, setPrices] = useState<WebPrices>({});
+  const [loading, setLoading] = useState(enabled);
   const [selected, setSelected] = useState<PlanId>(DEFAULT_PLAN);
 
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
-    fetchWebPlans().then((available) => {
+    fetchWebPlans().then((answer) => {
       if (cancelled) return;
+      const available = answer ? PLAN_IDS.filter((plan) => answer.plans.includes(plan)) : [];
       setPlans(available);
-      setSelected((current) => (available.includes(current) ? current : available[0]));
+      setPrices(answer?.prices ?? {});
+      setLoading(false);
+      setSelected((current) => (available.includes(current) || available.length === 0 ? current : available[0]));
     });
     return () => {
       cancelled = true;
     };
   }, [enabled]);
 
-  return { plans, selected, setSelected };
+  return { plans, prices, loading, selected, setSelected };
 }

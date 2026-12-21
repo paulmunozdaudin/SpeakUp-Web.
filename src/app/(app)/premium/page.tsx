@@ -13,12 +13,13 @@ import { useWebPlans } from "@/hooks/use-web-plans";
 import { useDict, useLocale } from "@/lib/i18n";
 import { fill } from "@/lib/challenges";
 import { hapticSuccess, isAndroidApp } from "@/lib/native";
-import { DEFAULT_PLAN, formatEuros, PLAN_IDS, PLANS, type PlanId } from "@/lib/plans";
+import { DEFAULT_PLAN, formatPrice, PLAN_IDS, type PlanId } from "@/lib/plans";
 import {
   loadStoreProducts,
   manageSubscription,
   purchasePlan,
   restorePurchases,
+  storeProblem,
   type StoreProduct,
 } from "@/lib/purchases";
 import { openBillingPortal, startProCheckout } from "@/services/billing.service";
@@ -62,7 +63,7 @@ export default function PremiumPage() {
   const progress = computeChallengeProgress(sessions);
 
   // On the website only the plans with a checkout behind them are offered.
-  const { plans: webPlans, selected, setSelected } = useWebPlans(!native);
+  const { plans: webPlans, prices: webPrices, loading: webLoading, selected, setSelected } = useWebPlans(!native);
   // undefined: still asking the App Store; null: it has no products.
   const [store, setStore] = useState<Partial<Record<PlanId, StoreProduct>> | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
@@ -124,15 +125,16 @@ export default function PremiumPage() {
     };
   }, [native]);
 
-  // In the app: what the App Store reports. On the website: our own prices.
+  // In the app: what the App Store / Google Play report. On the website:
+  // what Lemon Squeezy has. There are no prices in the code: a plan whose
+  // price the store didn't give is simply not offered.
   const prices: Partial<Record<PlanId, PlanPrice>> = {};
-  // (Also our own when the App Store has no products yet, so the plans can
-  // still be seen — the button stays off.)
   for (const plan of PLAN_IDS) {
-    if (native && store) {
-      if (store[plan]) prices[plan] = store[plan];
-    } else if (native || webPlans.includes(plan)) {
-      prices[plan] = { price: PLANS[plan].price, priceString: formatEuros(PLANS[plan].price, locale) };
+    if (native) {
+      if (store?.[plan]) prices[plan] = store[plan];
+    } else if (webPlans.includes(plan) && webPrices[plan]) {
+      const { price, currency } = webPrices[plan];
+      prices[plan] = { price, currency, priceString: formatPrice(price, locale, currency) };
     }
   }
   if (previewTrial && prices.yearly) prices.yearly = { ...prices.yearly, trialDays: 3 };
@@ -142,13 +144,15 @@ export default function PremiumPage() {
   // The order, always: all the plans first; closing them shows the yearly
   // plan's free trial; closing that, "before you go" (see close()).
 
-  const storeLoading = native && store === undefined;
-  const storeMissing = native && store === null;
+  const storeLoading = native ? store === undefined : webLoading;
+  const storeMissing = native ? store === null : !webLoading && webPlans.length === 0;
   const chosen = prices[selected];
 
   // Closing walks through the other offers before leaving: the free trial,
   // then "before you go" (weekly plan, parents, a reminder tomorrow).
-  const exitAvailable = !premium.isPremium && Boolean(prices.weekly) && (!storeMissing || previewTrial);
+  // Always part of the order, even while (or if) the weekly price isn't
+  // known: the weekly plan then waits or is left out, the rest stays.
+  const exitAvailable = !premium.isPremium;
   function close() {
     if (trialDays && !trialSeen && !premium.isPremium) {
       setTrialSeen(true);
@@ -236,11 +240,12 @@ export default function PremiumPage() {
                   : a.limitReached
                 : null;
 
-  if (view === "exit" && prices.weekly && !premium.isPremium) {
+  if (view === "exit" && !premium.isPremium) {
     return (
       <>
         <ExitOffer
-          weeklyPriceString={prices.weekly.priceString}
+          weeklyPriceString={prices.weekly?.priceString ?? null}
+          weeklyLoading={storeLoading}
           busy={busy || storeLoading}
           locked={hardLocked}
           onBuyWeekly={() => {
@@ -401,13 +406,20 @@ export default function PremiumPage() {
               )}
               <p className="mt-2.5 text-center text-[11.5px] leading-snug text-muted">
                 {storeMissing
-                  ? m.storeUnavailable
+                  ? native
+                    ? m.storeUnavailable
+                    : m.webPricesUnavailable
                   : chosen?.trialDays
                     ? fill(p.trial.legal, { n: chosen.trialDays, price: chosen.priceString })
                     : chosen && !storeLoading
                       ? fill(m.renews, { price: chosen.priceString, per: m.per[selected] })
                       : ""}
               </p>
+              {/* In the apps, when the store left a plan out: its own reason,
+                  so it can be fixed in App Store Connect / Play Console. */}
+              {native && store !== undefined && PLAN_IDS.some((plan) => !store?.[plan]) && storeProblem() && (
+                <p className="mt-1 break-words text-center text-[10.5px] leading-snug text-muted/70">{storeProblem()}</p>
+              )}
             </div>
           </div>
         </>

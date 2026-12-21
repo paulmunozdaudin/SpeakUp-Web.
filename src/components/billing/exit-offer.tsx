@@ -11,10 +11,13 @@ import { PAYWALL_COPY, storeCopy } from "@/lib/paywall-copy";
  * "Before you go": shown when someone closes the free-trial screen. The
  * yearly plan isn't for everyone, so it offers the other ways to start —
  * the weekly plan with its own button, sending it to their parents, or a
- * reminder tomorrow — instead of letting them leave empty-handed.
+ * reminder tomorrow — instead of letting them leave empty-handed. Always
+ * shown in the paywall's order: without a weekly price from the store the
+ * weekly plan waits (or isn't shown) and the other two ways stay.
  */
 export function ExitOffer({
   weeklyPriceString,
+  weeklyLoading,
   busy,
   locked,
   onBuyWeekly,
@@ -23,8 +26,11 @@ export function ExitOffer({
   onAllPlans,
   onClose,
 }: {
-  /** The weekly plan's price as the store formats it. */
-  weeklyPriceString: string;
+  /** The weekly plan's price as the store formats it; null while it isn't
+   *  known (no price is ever made up: the plan waits or isn't shown). */
+  weeklyPriceString: string | null;
+  /** The store is still being asked for the weekly price. */
+  weeklyLoading: boolean;
   busy: boolean;
   /** First practice used, no Premium: nothing to go back to, Settings instead. */
   locked: boolean;
@@ -68,34 +74,43 @@ export function ExitOffer({
       <h1 className="mt-1.5 text-[34px] font-bold leading-none tracking-tight">{t.title}</h1>
       <p className="mt-3 text-[16px] leading-snug text-muted">{t.subtitle}</p>
 
-      <section className="mt-7 rounded-3xl bg-surface p-5">
-        <div className="flex items-baseline justify-between gap-3">
-          <p className="text-[19px] font-bold tracking-tight">{t.weeklyTitle}</p>
-          <p className="text-[19px] font-bold tabular-nums">
-            {weeklyPriceString}
-            <span className="text-[13px] font-medium text-muted"> {t.perWeekShort}</span>
+      {weeklyPriceString ? (
+        <section className="mt-7 rounded-3xl bg-surface p-5">
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="text-[19px] font-bold tracking-tight">{t.weeklyTitle}</p>
+            <p className="text-[19px] font-bold tabular-nums">
+              {weeklyPriceString}
+              <span className="text-[13px] font-medium text-muted"> {t.perWeekShort}</span>
+            </p>
+          </div>
+          <p className="mt-2 text-[14.5px] leading-snug text-muted">{t.weeklyText}</p>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onBuyWeekly}
+            className="mt-4 flex h-[52px] w-full cursor-pointer items-center justify-center rounded-2xl bg-accent px-4 text-[16px] font-semibold text-white active:opacity-80 disabled:opacity-60"
+          >
+            {fill(t.weeklyCta, { price: weeklyPriceString })}
+          </button>
+          <p className="mt-2.5 text-center text-[11.5px] leading-snug text-muted">
+            {fill(d.premium.renews, { price: weeklyPriceString, per: d.premium.per.weekly })}{" "}
+            <Link href="/terms" className="underline underline-offset-2">
+              {d.appLegal.terms}
+            </Link>{" "}
+            ·{" "}
+            <Link href="/privacy" className="underline underline-offset-2">
+              {d.appLegal.privacy}
+            </Link>
           </p>
-        </div>
-        <p className="mt-2 text-[14.5px] leading-snug text-muted">{t.weeklyText}</p>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={onBuyWeekly}
-          className="mt-4 flex h-[52px] w-full cursor-pointer items-center justify-center rounded-2xl bg-accent px-4 text-[16px] font-semibold text-white active:opacity-80 disabled:opacity-60"
-        >
-          {fill(t.weeklyCta, { price: weeklyPriceString })}
-        </button>
-        <p className="mt-2.5 text-center text-[11.5px] leading-snug text-muted">
-          {fill(d.premium.renews, { price: weeklyPriceString, per: d.premium.per.weekly })}{" "}
-          <Link href="/terms" className="underline underline-offset-2">
-            {d.appLegal.terms}
-          </Link>{" "}
-          ·{" "}
-          <Link href="/privacy" className="underline underline-offset-2">
-            {d.appLegal.privacy}
-          </Link>
-        </p>
-      </section>
+        </section>
+      ) : (
+        weeklyLoading && (
+          <section className="mt-7 rounded-3xl bg-surface p-5">
+            <p className="text-[19px] font-bold tracking-tight">{t.weeklyTitle}</p>
+            <p className="mt-2 text-[14.5px] leading-snug text-muted">{d.premium.loadingStore}</p>
+          </section>
+        )
+      )}
 
       <div className="mt-4 divide-y divide-border">
         <button type="button" onClick={onAskParents} className="flex w-full cursor-pointer items-center gap-3.5 py-4 text-left active:opacity-60">

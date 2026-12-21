@@ -6,7 +6,7 @@
  * request/response shape stays a one-file change.
  */
 
-import { isPlanId, PLAN_IDS, type PlanId } from "@/lib/plans";
+import { isPlanId, WEB_PRICES_KEY, type PlanId, type WebPrices } from "@/lib/plans";
 
 export interface BillingResult {
   ok: boolean;
@@ -59,15 +59,23 @@ export function openBillingPortal(): Promise<BillingResult> {
   return startFlow("/api/lemonsqueezy/portal");
 }
 
-/** The plans the website can sell right now (see GET on the checkout
- *  route). Falls back to all of them if the question can't be asked. */
-export async function fetchWebPlans(): Promise<PlanId[]> {
+/** The plans the website can sell right now and their prices, as Lemon
+ *  Squeezy has them (see GET on the checkout route). Null when the
+ *  question can't be asked: then nothing is offered, never a made-up price. */
+export async function fetchWebPlans(): Promise<{ plans: PlanId[]; prices: WebPrices } | null> {
   try {
     const response = await fetch("/api/lemonsqueezy/checkout");
-    const body = (await response.json()) as { plans?: unknown };
-    const plans = Array.isArray(body.plans) ? body.plans.filter(isPlanId) : [];
-    return plans.length > 0 ? plans : [...PLAN_IDS];
+    if (!response.ok) return null;
+    const body = (await response.json()) as { plans?: unknown; prices?: WebPrices };
+    const prices = body.prices ?? {};
+    const plans = Array.isArray(body.plans) ? body.plans.filter(isPlanId).filter((plan) => prices[plan]) : [];
+    try {
+      window.localStorage.setItem(WEB_PRICES_KEY, JSON.stringify(prices));
+    } catch {
+      // Storage unavailable: the price hints just show no price.
+    }
+    return { plans, prices };
   } catch {
-    return [...PLAN_IDS];
+    return null;
   }
 }

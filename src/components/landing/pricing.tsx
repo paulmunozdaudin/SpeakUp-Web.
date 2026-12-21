@@ -10,7 +10,7 @@ import { ProWaitlistForm } from "./pro-waitlist-form";
 import { ManualPaymentNotice } from "@/components/billing/manual-payment-notice";
 import { useDict, useLocale } from "@/lib/i18n";
 import { PlanPicker, type PlanPrice } from "@/components/billing/plan-picker";
-import { formatEuros, PLANS, type PlanId } from "@/lib/plans";
+import { formatPrice, type PlanId } from "@/lib/plans";
 import { useWebPlans } from "@/hooks/use-web-plans";
 import { useUser } from "@/hooks/use-user";
 import { startProCheckout, PRO_CHECKOUT_ENABLED } from "@/services/billing.service";
@@ -22,10 +22,15 @@ export function Pricing() {
   const d = useDict();
   const { locale } = useLocale();
   const { user } = useUser();
-  const { plans, selected: plan, setSelected: setPlan } = useWebPlans();
+  // Prices come from Lemon Squeezy; a plan without one isn't offered.
+  const { plans, prices: webPrices, loading: pricesLoading, selected: plan, setSelected: setPlan } = useWebPlans();
   const prices = Object.fromEntries(
-    plans.map((id) => [id, { price: PLANS[id].price, priceString: formatEuros(PLANS[id].price, locale) }]),
+    plans.map((id) => {
+      const { price, currency } = webPrices[id]!;
+      return [id, { price, currency, priceString: formatPrice(price, locale, currency) }];
+    }),
   ) as Partial<Record<PlanId, PlanPrice>>;
+  const noPlans = !pricesLoading && plans.length === 0;
   const [checkoutPending, setCheckoutPending] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [notConfigured, setNotConfigured] = useState(false);
@@ -82,7 +87,13 @@ export function Pricing() {
               {highlighted ? (
                 // Premium comes in three billing periods: pick one here.
                 <div className="mt-5">
-                  <PlanPicker prices={prices} selected={plan} onSelect={setPlan} disabled={checkoutPending} />
+                  {pricesLoading || noPlans ? (
+                    <p className="rounded-2xl bg-background px-4 py-6 text-center text-sm text-muted">
+                      {pricesLoading ? d.premium.loadingStore : d.premium.webPricesUnavailable}
+                    </p>
+                  ) : (
+                    <PlanPicker prices={prices} selected={plan} onSelect={setPlan} disabled={checkoutPending} />
+                  )}
                 </div>
               ) : (
                 <div className="mt-4 flex items-baseline gap-1.5">
@@ -113,6 +124,7 @@ export function Pricing() {
                     variant="primary"
                     className="w-full"
                     loading={checkoutPending}
+                    disabled={pricesLoading || noPlans}
                     onClick={handleProClick}
                   >
                     {checkoutPending ? d.profile.redirecting : tier.cta}
