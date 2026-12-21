@@ -200,6 +200,8 @@ export const en = {
     footerPrivacy: "Privacy",
     footerTerms: "Terms",
     footerCookies: "Cookies",
+    footerSupport: "Help and support",
+    footerParents: "For parents",
     footerRights: "All rights reserved.",
   },
   auth: {
@@ -1335,6 +1337,8 @@ export const es: Dictionary = {
     footerPrivacy: "Privacidad",
     footerTerms: "Términos",
     footerCookies: "Cookies",
+    footerSupport: "Ayuda y soporte",
+    footerParents: "Para padres",
     footerRights: "Todos los derechos reservados.",
   },
   auth: {
@@ -2469,6 +2473,8 @@ export const fr: Dictionary = {
     footerPrivacy: "Confidentialité",
     footerTerms: "Conditions",
     footerCookies: "Cookies",
+    footerSupport: "Aide et support",
+    footerParents: "Pour les parents",
     footerRights: "Tous droits réservés.",
   },
   auth: {

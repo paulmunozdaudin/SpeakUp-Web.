@@ -22,8 +22,8 @@ export function Footer() {
     {
       title: d.landing.footerCompany,
       links: [
-        { label: d.landing.footerAbout, href: "#" },
-        { label: d.landing.footerBlog, href: "#" },
+        { label: d.landing.footerSupport, href: "/support" },
+        { label: d.landing.footerParents, href: "/padres" },
         { label: SUPPORT_EMAIL, href: `mailto:${SUPPORT_EMAIL}` },
       ],
     },
