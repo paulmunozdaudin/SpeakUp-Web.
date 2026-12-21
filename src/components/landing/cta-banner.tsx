@@ -1,9 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { motion } from "framer-motion";
-import { Zap } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { DownloadButtons } from "@/components/landing/download-buttons";
 import { useDict } from "@/lib/i18n";
 
 export function CtaBanner() {
@@ -29,15 +27,7 @@ export function CtaBanner() {
           <p className="relative mx-auto mt-4 max-w-md text-white/80">
             {d.landing.ctaSubtitle}
           </p>
-          <Link href="/challenges/play?type=improvise" className="relative mt-8 inline-block">
-            <Button
-              size="lg"
-              className="bg-white text-accent hover:bg-white/90"
-            >
-              <Zap className="h-4.5 w-4.5" />
-              {d.landing.heroCtaChallenge}
-            </Button>
-          </Link>
+          <DownloadButtons light className="relative mt-8" />
         </motion.div>
       </div>
     </section>

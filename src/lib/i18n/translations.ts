@@ -37,6 +37,9 @@ export const en = {
     heroSubtitle: "1-minute challenges a day and an AI that analyzes how you speak: clarity, confidence, filler words. Train your speaking like you train at the gym.",
     heroCtaChallenge: "Take your first challenge (1 min)",
     heroCtaPresentation: "Practice a presentation",
+    downloadAndroid: "Download on Google Play",
+    iphoneSoon: "Coming soon to iPhone",
+    downloadShort: "Download",
     previewTitle: "Improvise: the best advice you've ever received",
     previewSubtitle: "1-minute challenge · analyzed just now",
     previewXp: "+78 XP",
@@ -179,7 +182,7 @@ export const en = {
       },
       {
         question: "Do I need special equipment?",
-        answer: "No. Any laptop or phone microphone works.",
+        answer: "No. Just your phone: download the Eloq app and start.",
       },
       {
         question: "Does it analyze my body language too?",
@@ -187,7 +190,7 @@ export const en = {
       },
     ],
     ctaTitle: "Start speaking better today.",
-    ctaSubtitle: "Your first challenge takes 1 minute, and you don't need a card.",
+    ctaSubtitle: "Download Eloq and take your first challenge: it takes 1 minute.",
     footerTagline: "Your AI coach to communicate better.",
     footerProduct: "Product",
     footerCompany: "Company",
@@ -197,6 +200,8 @@ export const en = {
     footerPrivacy: "Privacy",
     footerTerms: "Terms",
     footerCookies: "Cookies",
+    footerSupport: "Help and support",
+    footerParents: "For parents",
     footerRights: "All rights reserved.",
   },
   auth: {
@@ -250,6 +255,7 @@ export const en = {
     genericError: "Something went wrong.",
     emailConfirmed: "Email confirmed. You can log in now.",
     passwordChanged: "Password changed. Log in with the new one.",
+    doneBackToApp: "Done. Go back to the Eloq app on your phone and log in.",
     errors: {
       wrongCredentials: "The email or password isn't right.",
       emailInUse: "That email already has an account. Log in instead.",
@@ -1198,6 +1204,9 @@ export const es: Dictionary = {
     heroSubtitle: "Retos de 1 minuto al día y una IA que analiza cómo hablas: claridad, seguridad, muletillas. Entrena tu oratoria como entrenas en el gimnasio.",
     heroCtaChallenge: "Haz tu primer reto (1 min)",
     heroCtaPresentation: "Practica una presentación",
+    downloadAndroid: "Descargar en Google Play",
+    iphoneSoon: "Muy pronto en iPhone",
+    downloadShort: "Descargar",
     previewTitle: "Improvisa: el mejor consejo que te han dado",
     previewSubtitle: "Reto de 1 minuto · analizado ahora mismo",
     previewXp: "+78 XP",
@@ -1341,7 +1350,7 @@ export const es: Dictionary = {
       },
       {
         question: "¿Necesito equipo especial?",
-        answer: "No. Sirve el micrófono de cualquier portátil o móvil.",
+        answer: "No. Solo tu móvil: descarga la app de Eloq y empieza.",
       },
       {
         question: "¿También analiza mi lenguaje corporal?",
@@ -1349,7 +1358,7 @@ export const es: Dictionary = {
       },
     ],
     ctaTitle: "Empieza a hablar mejor hoy.",
-    ctaSubtitle: "Tu primer reto dura 1 minuto y no necesitas tarjeta.",
+    ctaSubtitle: "Descarga Eloq y haz tu primer reto: dura 1 minuto.",
     footerTagline: "Tu coach con IA para comunicar mejor.",
     footerProduct: "Producto",
     footerCompany: "Compañía",
@@ -1359,6 +1368,8 @@ export const es: Dictionary = {
     footerPrivacy: "Privacidad",
     footerTerms: "Términos",
     footerCookies: "Cookies",
+    footerSupport: "Ayuda y soporte",
+    footerParents: "Para padres",
     footerRights: "Todos los derechos reservados.",
   },
   auth: {
@@ -1412,6 +1423,7 @@ export const es: Dictionary = {
     genericError: "Algo salió mal.",
     emailConfirmed: "Email confirmado. Ya puedes iniciar sesión.",
     passwordChanged: "Contraseña cambiada. Inicia sesión con la nueva.",
+    doneBackToApp: "Listo. Vuelve a la app de Eloq en tu móvil e inicia sesión.",
     errors: {
       wrongCredentials: "El email o la contraseña no son correctos.",
       emailInUse: "Ese email ya tiene una cuenta. Inicia sesión.",
@@ -2359,6 +2371,9 @@ export const fr: Dictionary = {
     heroSubtitle: "Des défis d'1 minute par jour et une IA qui analyse ta façon de parler : clarté, assurance, tics de langage. Entraîne ton éloquence comme tu t'entraînes à la salle.",
     heroCtaChallenge: "Fais ton premier défi (1 min)",
     heroCtaPresentation: "Pratique une présentation",
+    downloadAndroid: "Télécharger sur Google Play",
+    iphoneSoon: "Bientôt sur iPhone",
+    downloadShort: "Télécharger",
     previewTitle: "Improvise : le meilleur conseil qu'on t'ait donné",
     previewSubtitle: "Défi d'1 minute · analysé à l'instant",
     previewXp: "+78 XP",
@@ -2502,7 +2517,7 @@ export const fr: Dictionary = {
       },
       {
         question: "Ai-je besoin d'un équipement particulier ?",
-        answer: "Non. N'importe quel micro d'ordinateur ou de téléphone fonctionne.",
+        answer: "Non. Juste ton téléphone : télécharge l'app Eloq et commence.",
       },
       {
         question: "Est-ce que ça analyse aussi mon langage corporel ?",
@@ -2510,7 +2525,7 @@ export const fr: Dictionary = {
       },
     ],
     ctaTitle: "Commence à mieux parler dès aujourd'hui.",
-    ctaSubtitle: "Ton premier défi prend 1 minute, sans carte bancaire.",
+    ctaSubtitle: "Télécharge Eloq et fais ton premier défi : il dure 1 minute.",
     footerTagline: "Ton coach IA pour mieux communiquer.",
     footerProduct: "Produit",
     footerCompany: "Entreprise",
@@ -2520,6 +2535,8 @@ export const fr: Dictionary = {
     footerPrivacy: "Confidentialité",
     footerTerms: "Conditions",
     footerCookies: "Cookies",
+    footerSupport: "Aide et support",
+    footerParents: "Pour les parents",
     footerRights: "Tous droits réservés.",
   },
   auth: {
@@ -2573,6 +2590,7 @@ export const fr: Dictionary = {
     genericError: "Une erreur est survenue.",
     emailConfirmed: "E-mail confirmé. Tu peux te connecter.",
     passwordChanged: "Mot de passe modifié. Connecte-toi avec le nouveau.",
+    doneBackToApp: "C'est fait. Reviens dans l'app Eloq sur ton téléphone et connecte-toi.",
     errors: {
       wrongCredentials: "L'e-mail ou le mot de passe est incorrect.",
       emailInUse: "Cet e-mail a déjà un compte. Connecte-toi.",

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useDict } from "@/lib/i18n";
+import { isInformativeWeb } from "@/lib/web-mode";
 import { confirmEmail } from "@/services/auth.service";
 
 /**
@@ -17,7 +18,10 @@ import { confirmEmail } from "@/services/auth.service";
 export default function AuthActionPage() {
   const d = useDict();
   const router = useRouter();
+  // Empty: something failed without a reason to show.
   const [error, setError] = useState<string | null>(null);
+  // The link opens in the browser, but signing in only happens in the app.
+  const [backToApp, setBackToApp] = useState(false);
   const started = useRef(false);
 
   useEffect(() => {
@@ -33,19 +37,24 @@ export default function AuthActionPage() {
     // verifyEmail, and recoverEmail / verifyAndChangeEmail: all just apply
     // the code.
     void confirmEmail(code).then((result) => {
-      if (result.ok) router.replace("/login?done=email");
-      else setError(result.error ?? d.auth.genericError);
+      if (!result.ok) setError(result.error ?? "");
+      else if (isInformativeWeb()) setBackToApp(true);
+      else router.replace("/login?done=email");
     });
-  }, [router, d]);
+  }, [router]);
 
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-6 px-6 text-center">
-      {error ? (
+      {backToApp ? (
+        <p role="status">{d.auth.doneBackToApp}</p>
+      ) : error !== null ? (
         <>
-          <p role="alert">{error}</p>
-          <Link href="/login">
-            <Button variant="secondary">{d.auth.backToLogin}</Button>
-          </Link>
+          <p role="alert">{error || d.auth.genericError}</p>
+          {!isInformativeWeb() && (
+            <Link href="/login">
+              <Button variant="secondary">{d.auth.backToLogin}</Button>
+            </Link>
+          )}
         </>
       ) : (
         <Loader2 className="h-8 w-8 animate-spin text-muted" />

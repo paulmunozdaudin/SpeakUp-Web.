@@ -9,6 +9,7 @@ import { AccountsNotice } from "@/components/auth/accounts-notice";
 import { LanguageToggle } from "@/components/theme/language-toggle";
 import { useDict } from "@/lib/i18n";
 import { useUser } from "@/hooks/use-user";
+import { AppOnly } from "@/components/web/app-only";
 
 /** Pages that make no sense for someone already signed in. */
 const SIGNED_OUT_PAGES = ["/login", "/signup", "/forgot-password"];
@@ -32,7 +33,7 @@ export default function AuthLayout({
     if (user && SIGNED_OUT_PAGES.includes(pathname)) router.replace("/dashboard");
   }, [loading, user, pathname, router]);
 
-  return (
+  const page = (
     <main className="relative flex flex-1 flex-col items-center justify-center px-4 py-16">
       <div
         aria-hidden
@@ -59,4 +60,7 @@ export default function AuthLayout({
       </div>
     </main>
   );
+  // Signing in only happens inside the apps. Setting a new password stays
+  // open on the website: the reset email opens in the browser.
+  return pathname?.startsWith("/reset-password") ? page : <AppOnly>{page}</AppOnly>;
 }

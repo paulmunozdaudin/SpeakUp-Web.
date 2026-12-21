@@ -4,7 +4,6 @@ import { TwoPaths } from "@/components/landing/two-paths";
 import { Features } from "@/components/landing/features";
 import { HowItWorks } from "@/components/landing/how-it-works";
 import { UserTestimonials } from "@/components/landing/user-testimonials";
-import { Pricing } from "@/components/landing/pricing";
 import { Faq } from "@/components/landing/faq";
 import { CtaBanner } from "@/components/landing/cta-banner";
 import { Footer } from "@/components/landing/footer";
@@ -19,7 +18,6 @@ export default function LandingPage() {
         <Features />
         <HowItWorks />
         <UserTestimonials />
-        <Pricing />
         <Faq />
         <CtaBanner />
       </main>

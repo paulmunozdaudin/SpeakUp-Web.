@@ -32,6 +32,16 @@
 				<string>com.eloqoral.app</string>
 			</array>
 		</dict>
+		<!-- REVERSED_CLIENT_ID of GoogleService-Info.plist: Google's sign-in
+		     sheet comes back to the app through it. -->
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>google</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.396871097300-pdfdhptkqqnqie8s1ff9k2o6ii7n52mf</string>
+			</array>
+		</dict>
 	</array>
 	<!-- Google Analytics measures nothing until the person says yes in the
 	     app (src/lib/analytics.ts switches it on). -->

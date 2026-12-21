@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { resetPassword } from "@/services/auth.service";
 import { useDict } from "@/lib/i18n";
+import { isInformativeWeb } from "@/lib/web-mode";
 import { checkForm } from "@/lib/form-check";
 
 /**
@@ -18,6 +19,7 @@ function ResetPasswordForm() {
   const router = useRouter();
   const code = useSearchParams().get("oobCode");
   const [loading, setLoading] = useState(false);
+  const [backToApp, setBackToApp] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -43,16 +45,28 @@ function ResetPasswordForm() {
       setLoading(false);
       return;
     }
-    router.push("/login?done=password");
+    // On the public website there is nowhere to sign in: that's in the app.
+    if (isInformativeWeb()) setBackToApp(true);
+    else router.push("/login?done=password");
+  }
+
+  if (backToApp) {
+    return (
+      <p className="text-center" role="status">
+        {d.auth.doneBackToApp}
+      </p>
+    );
   }
 
   if (!code) {
     return (
       <div className="text-center">
         <p className="text-sm text-muted">{d.auth.errors.linkExpired}</p>
-        <Link href="/forgot-password" className="mt-6 inline-block">
-          <Button variant="secondary">{d.auth.sendResetLink}</Button>
-        </Link>
+        {!isInformativeWeb() && (
+          <Link href="/forgot-password" className="mt-6 inline-block">
+            <Button variant="secondary">{d.auth.sendResetLink}</Button>
+          </Link>
+        )}
       </div>
     );
   }

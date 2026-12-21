@@ -1,6 +1,6 @@
 import type { LegalContent } from "./types";
 
-/* No prices here: they are set in the stores and in Lemon Squeezy, and
+/* No prices here: they are set in the stores, and
  * shown on the Premium screen before paying. */
 
 /**
@@ -10,7 +10,7 @@ import type { LegalContent } from "./types";
 export const termsContent: LegalContent = {
   es: {
     title: "Términos de Uso",
-    updated: "Última actualización: 19 de diciembre de 2026",
+    updated: "Última actualización: 21 de diciembre de 2026",
     intro:
       "Al usar Eloq AI aceptas estos términos. Léelos con calma — hemos intentado que sean claros y reflejen lo que el producto realmente hace hoy.",
     sections: [
@@ -53,7 +53,7 @@ export const termsContent: LegalContent = {
         paragraphs: [
           `Eloq AI ofrece una práctica de prueba y un plan de pago, Eloq Premium, con tres periodos de facturación: semanal, mensual y anual. Sin suscripción puedes hacer tu primera práctica gratis y ver su nota; el análisis completo y el resto de prácticas requieren Eloq Premium, que incluye prácticas ilimitadas. El plan anual puede incluir unos días de prueba gratis: si no cancelas antes de que termine la prueba, se cobra el plan anual. El precio de cada plan se muestra en la pantalla de Eloq Premium antes de pagar, y el que se aplica es el que aparece en el momento de la contratación (en las apps, el que indica la tienda de tu país).`,
           "La suscripción se renueva automáticamente al final de cada periodo (semana, mes o año) por el mismo importe hasta que la canceles. Si cancelas, conservas el acceso Premium hasta el final del periodo ya pagado.",
-          "En la web, los pagos se procesan a través de Lemon Squeezy; nosotros no almacenamos los datos completos de tu tarjeta, y puedes cancelar en cualquier momento desde tu perfil (portal de facturación).",
+          "Eloq Premium se contrata solo desde las apps de iPhone y Android. La web eloq-oral.com es informativa: no vende suscripciones ni permite practicar.",
           "En la app de iOS, la compra se hace con tu cuenta de Apple: el cobro se carga a tu Apple ID al confirmar la compra y la suscripción se renueva salvo que la canceles al menos 24 horas antes del final del periodo. Se gestiona y se cancela desde los ajustes de tu cuenta de Apple (Ajustes → tu nombre → Suscripciones). Una suscripción comprada en la app queda asociada a tu Apple ID y se puede recuperar con «Restaurar compras».",
           "En la app de Android, la compra se hace con tu cuenta de Google Play: el cobro se carga a tu forma de pago de Google Play al confirmar la compra y la suscripción se renueva automáticamente hasta que la canceles. Se gestiona y se cancela desde Google Play (Perfil → Pagos y suscripciones → Suscripciones). Una suscripción comprada en la app queda asociada a tu cuenta de Google y se puede recuperar con «Restaurar compras».",
           "Podemos cambiar los precios en el futuro; si te afecta como suscriptor activo, te avisaremos con antelación razonable antes de que se aplique en tu siguiente renovación.",
@@ -109,7 +109,7 @@ export const termsContent: LegalContent = {
   },
   fr: {
     title: "Conditions d'Utilisation",
-    updated: "Dernière mise à jour : 19 décembre 2026",
+    updated: "Dernière mise à jour : 21 décembre 2026",
     intro:
       "En utilisant Eloq AI, tu acceptes ces conditions. Prends un moment pour les lire — nous avons essayé de les garder claires et fidèles à ce que le produit fait réellement aujourd'hui.",
     sections: [
@@ -152,7 +152,7 @@ export const termsContent: LegalContent = {
         paragraphs: [
           `Eloq AI propose un entraînement d'essai et une formule payante, Eloq Premium, avec trois périodes de facturation : hebdomadaire, mensuelle et annuelle. Sans abonnement, tu peux faire ton premier entraînement gratuitement et voir sa note ; l'analyse complète et les entraînements suivants nécessitent Eloq Premium, qui inclut des entraînements illimités. La formule annuelle peut inclure quelques jours d'essai gratuit : si tu n'annules pas avant la fin de l'essai, la formule annuelle est facturée. Le prix de chaque formule est affiché sur l'écran Eloq Premium avant de payer, et le prix appliqué est celui affiché au moment de la souscription (dans les applications, celui indiqué par la boutique de ton pays).`,
           "L'abonnement se renouvelle automatiquement à la fin de chaque période (semaine, mois ou année) pour le même montant jusqu'à ce que tu l'annules. Si tu annules, tu conserves l'accès Premium jusqu'à la fin de la période déjà payée.",
-          "Sur le site, les paiements sont traités via Lemon Squeezy ; nous ne stockons jamais les données complètes de ta carte, et tu peux annuler à tout moment depuis ton profil (portail de facturation).",
+          "Eloq Premium se souscrit uniquement depuis les applications iPhone et Android. Le site eloq-oral.com est informatif : il ne vend pas d'abonnement et ne permet pas de s'entraîner.",
           "Dans l'app iOS, l'achat se fait avec ton compte Apple : le paiement est débité de ton identifiant Apple à la confirmation de l'achat et l'abonnement se renouvelle sauf annulation au moins 24 heures avant la fin de la période. Il se gère et s'annule dans les réglages de ton compte Apple (Réglages → ton nom → Abonnements). Un abonnement acheté dans l'app est lié à ton identifiant Apple et peut être récupéré avec « Restaurer les achats ».",
           "Dans l'app Android, l'achat se fait avec ton compte Google Play : le paiement est débité de ton moyen de paiement Google Play à la confirmation de l'achat et l'abonnement se renouvelle automatiquement jusqu'à ce que tu l'annules. Il se gère et s'annule dans Google Play (Profil → Paiements et abonnements → Abonnements). Un abonnement acheté dans l'app est lié à ton compte Google et peut être récupéré avec « Restaurer les achats ».",
           "Nous pouvons modifier les prix à l'avenir ; si tu es abonné actif, nous te préviendrons avec un délai raisonnable avant que cela s'applique à ton prochain renouvellement.",
@@ -208,7 +208,7 @@ export const termsContent: LegalContent = {
   },
   en: {
     title: "Terms of Use",
-    updated: "Last updated: December 19, 2026",
+    updated: "Last updated: December 21, 2026",
     intro:
       "By using Eloq AI you agree to these terms. Take a moment to read them — we've tried to keep them clear and accurate to what the product actually does today.",
     sections: [
@@ -251,7 +251,7 @@ export const termsContent: LegalContent = {
         paragraphs: [
           `Eloq AI offers a trial practice and a paid plan, Eloq Premium, with three billing periods: weekly, monthly and yearly. Without a subscription you can do your first practice for free and see its score; the full analysis and further practices require Eloq Premium, which includes unlimited practices. The yearly plan may include a few free trial days: if you don't cancel before the trial ends, the yearly plan is charged. Each plan's price is shown on the Eloq Premium screen before you pay, and the price that applies is the one shown when you subscribe (in the apps, the one shown by your country's store).`,
           "The subscription renews automatically at the end of each period (week, month or year) for the same amount until you cancel. If you cancel, you keep Premium access until the end of the period already paid for.",
-          "On the website, payments are processed through Lemon Squeezy; we never store your full card details, and you can cancel at any time from your profile (billing portal).",
+          "Eloq Premium can only be bought in the iPhone and Android apps. The eloq-oral.com website is informational: it doesn't sell subscriptions or let you practise.",
           "In the iOS app, the purchase is made with your Apple account: payment is charged to your Apple ID when you confirm the purchase, and the subscription renews unless it is cancelled at least 24 hours before the end of the period. You manage and cancel it in your Apple account settings (Settings → your name → Subscriptions). A subscription bought in the app is tied to your Apple ID and can be recovered with “Restore purchases”.",
           "In the Android app, the purchase is made with your Google Play account: payment is charged to your Google Play payment method when you confirm the purchase, and the subscription renews automatically until you cancel it. You manage and cancel it in Google Play (Profile → Payments & subscriptions → Subscriptions). A subscription bought in the app is tied to your Google account and can be recovered with “Restore purchases”.",
           "We may change prices in the future; if you're an active subscriber, we'll give you reasonable advance notice before it applies to your next renewal.",
