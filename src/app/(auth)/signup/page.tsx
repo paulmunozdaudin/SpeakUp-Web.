@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { MailCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { GoogleButton } from "@/components/auth/google-button";
 import { SocialButtons } from "@/components/auth/social-buttons";
 import { signUp } from "@/services/auth.service";
 import { useDict } from "@/lib/i18n";
@@ -19,8 +20,8 @@ export default function SignupPage() {
   const [error, setError] = useState<string | null>(null);
   const [confirmationSent, setConfirmationSent] = useState(false);
   const [agreed, setAgreed] = useState(false);
-  // Where Apple/Google sign-in returns to (e.g. the plan chosen on the
-  // Premium screen). Read after mount: the address only exists in the browser.
+  // Where Apple/Google sign-in in the apps returns to. Read after mount:
+  // the address only exists in the browser.
   const [next, setNext] = useState<string | null>(null);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -84,10 +85,31 @@ export default function SignupPage() {
       </h1>
       <p className="mt-1.5 text-sm text-muted">{d.auth.signupSubtitle}</p>
 
+      <div className="web-only mt-8">
+        <GoogleButton />
+      </div>
+      <p className="web-only mt-2.5 text-center text-xs leading-relaxed text-muted">
+        {d.auth.agreeToTermsPrefix}{" "}
+        <Link href="/terms" className="font-medium text-accent hover:underline">
+          {d.auth.agreeToTermsLinkTerms}
+        </Link>{" "}
+        {d.auth.agreeToTermsMiddle}{" "}
+        <Link href="/privacy" className="font-medium text-accent hover:underline">
+          {d.auth.agreeToTermsLinkPrivacy}
+        </Link>
+        .
+      </p>
+      <div className="web-only my-6 flex items-center gap-3 text-xs text-muted">
+        <span className="h-px flex-1 bg-border" />
+        {d.auth.orDivider}
+        <span className="h-px flex-1 bg-border" />
+      </div>
+      {/* In the iPhone and Android apps: Apple / Google with the phone's own
+          sheets. Renders nothing on the website, which keeps the button above. */}
       <SocialButtons
         next={next}
         divider
-        className="mt-8"
+        className="mb-6 mt-8"
         note={
           <p className="mt-2.5 text-center text-xs leading-relaxed text-muted">
             {d.auth.agreeToTermsPrefix}{" "}
@@ -102,7 +124,8 @@ export default function SignupPage() {
           </p>
         }
       />
-      <form noValidate onSubmit={handleSubmit} className="mt-6 space-y-4">
+
+      <form noValidate onSubmit={handleSubmit} className="space-y-4">
         <Input
           label={d.auth.fullName}
           name="fullName"

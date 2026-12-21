@@ -13,7 +13,7 @@ import { useWebPlans } from "@/hooks/use-web-plans";
 import { useDict, useLocale } from "@/lib/i18n";
 import { fill } from "@/lib/challenges";
 import { hapticSuccess, isAndroidApp } from "@/lib/native";
-import { DEFAULT_PLAN, isPlanId, PLAN_IDS, type PlanId } from "@/lib/plans";
+import { DEFAULT_PLAN, PLAN_IDS, type PlanId } from "@/lib/plans";
 import {
   loadStoreProducts,
   manageSubscription,
@@ -98,12 +98,9 @@ export default function PremiumPage() {
     );
     const c = params.get("c");
     if (isChallengeType(c)) setChallenge(c);
-    // Back from creating an account: the plan chosen before is still chosen.
-    const plan = params.get("plan");
-    if (isPlanId(plan)) setSelected(plan);
     setPreviewTrial(process.env.NODE_ENV !== "production" && params.has("previewTrial"));
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, [setSelected]);
+  }, []);
   const p = storeCopy(PAYWALL_COPY[locale]);
   const [view, setView] = useState<"plans" | "trial" | "exit">("plans");
   const [trialSeen, setTrialSeen] = useState(false);
@@ -148,15 +145,6 @@ export default function PremiumPage() {
   // No prices to show: the store (apps) or Lemon Squeezy (website) didn't answer.
   const storeMissing = native ? store === null : webLoaded && Object.keys(prices).length === 0;
   const chosen = prices[selected];
-  // Creating the account comes back here, with the same plan chosen.
-  const [returnSearch, setReturnSearch] = useState("");
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setReturnSearch(window.location.search);
-  }, []);
-  const returnParams = new URLSearchParams(returnSearch);
-  returnParams.set("plan", selected);
-  const signupHref = `/signup?next=${encodeURIComponent(`/premium?${returnParams.toString()}`)}`;
 
   // Closing walks through the other offers before leaving: the free trial,
   // then "before you go" (weekly plan, parents, a reminder tomorrow).
@@ -268,7 +256,9 @@ export default function PremiumPage() {
             ? fill(a.paywallLevel, { xp: toNext, level: nextLevelName })
             : reason === "practice"
               ? a.paywallPractice
-              : reason === "limit" || hardLocked
+              : // In the apps there is no free practice (limit 0): someone
+                // new has not "done their first practice", so no line.
+                (reason === "limit" || hardLocked) && !(quota?.limit === 0 && progress.xp === 0)
                 ? progress.xp > 0 && nextLevelName
                   ? fill(a.paywallProgress, { xp: progress.xp, level: nextLevelName })
                   : a.limitReached
@@ -412,7 +402,7 @@ export default function PremiumPage() {
             <div className="mx-auto max-w-md">
               {!native && !userLoading && !user ? (
                 <Link
-                  href={signupHref}
+                  href="/signup"
                   className="flex h-[54px] w-full items-center justify-center rounded-[18px] bg-accent text-base font-semibold text-white"
                 >
                   {m.webAccount}
@@ -470,9 +460,10 @@ export default function PremiumPage() {
             {m.restore}
           </button>
         )}
-        {/* Someone who already has an account (a new phone, a reinstall):
-            sign in, and the plan they have comes back without paying. */}
-        {!userLoading && !user && !premium.isPremium && (
+        {/* In the apps, someone who already has an account (a new phone, a
+            reinstall): sign in, and the plan they have comes back without
+            paying. The website is left as it is. */}
+        {native && !userLoading && !user && !premium.isPremium && (
           <Link href={`/login?next=${encodeURIComponent("/premium?restore=1")}`} className="underline underline-offset-4">
             {d.onboarding.haveAccount}
           </Link>

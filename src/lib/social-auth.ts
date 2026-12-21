@@ -52,6 +52,9 @@ function hasNativeSignIn(): boolean {
 /** Which buttons to show here, top to bottom (Apple first). */
 export function availableProviders(): SocialProvider[] {
   const where = platform();
+  // The website keeps its own Google button (components/auth/google-button)
+  // and is left as it is: these buttons are for the iPhone and Android apps.
+  if (where === "web") return [];
   if (where === "ios") return APPLE_SIGNIN_ENABLED ? ["apple", "google"] : [];
   return APPLE_SIGNIN_ENABLED ? ["apple", "google"] : ["google"];
 }

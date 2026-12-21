@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AiConsentSheet } from "@/components/native/ai-consent-sheet";
+import { VoiceTeaser } from "@/components/onboarding/voice-teaser";
 import { usePremium } from "@/hooks/use-premium";
 import { useDict } from "@/lib/i18n";
 import { hapticSuccess, hapticTap } from "@/lib/native";
@@ -37,8 +39,8 @@ import {
 import { cn } from "@/utils/cn";
 
 /**
- * First-run flow of the app: a welcome and three quick questions, then
- * the Premium screen (free trial on the yearly plan) and, once paid, the
+ * First-run flow of the app: a welcome, three quick questions and a
+ * 10-second recording with a small real result, then the Premium screen (free trial on the yearly plan) and, once paid, the
  * account (/account). With ?edit=1 it is just the questions, opened from
  * the profile.
  */
@@ -58,7 +60,7 @@ const FEELING_STYLE: Record<Feeling, { icon: LucideIcon; color: string }> = {
   good: { icon: Laugh, color: "#34d399" },
 };
 
-type Step = "hello" | "goal" | "feeling" | "focus";
+type Step = "hello" | "goal" | "feeling" | "focus" | "try";
 const QUESTIONS: Step[] = ["goal", "feeling", "focus"];
 
 function EloqMark({ size }: { size: number }) {
@@ -146,8 +148,8 @@ export default function WelcomePage() {
   }, []);
 
   const questionIndex = QUESTIONS.indexOf(step);
-  const totalSteps = QUESTIONS.length;
-  const progressIndex = questionIndex;
+  const totalSteps = editing ? QUESTIONS.length : QUESTIONS.length + 1;
+  const progressIndex = step === "try" ? QUESTIONS.length : questionIndex;
 
   const answers = () => ({ name: name.trim() || undefined, goal, goals, feeling, focus });
 
@@ -161,7 +163,8 @@ export default function WelcomePage() {
         saveOnboarding(answers());
         return router.push("/profile");
       }
-      return finish();
+      saveOnboarding({ ...answers(), skipped: !goal && !feeling && focus.length === 0 });
+      return setStep("try");
     }
   }
 
@@ -169,11 +172,13 @@ export default function WelcomePage() {
     if (step === "goal") return editing ? router.push("/profile") : setStep("hello");
     if (step === "feeling") return setStep("goal");
     if (step === "focus") return setStep("feeling");
+    if (step === "try") return setStep("focus");
   }
 
   function skipQuestions() {
     if (editing) return router.push("/profile");
-    finish();
+    saveOnboarding({ ...answers(), skipped: !goal && !feeling && focus.length === 0 });
+    setStep("try");
   }
 
   // The answers are kept on the device and travel with the account once
@@ -322,8 +327,11 @@ export default function WelcomePage() {
             </Question>
           )}
 
+          {step === "try" && <VoiceTeaser goal={goal} onDone={finish} />}
         </motion.div>
       </AnimatePresence>
+      {/* The first recording in the app asks before the voice is sent. */}
+      <AiConsentSheet />
 
       {questionIndex >= 0 && (
         <Button size="lg" disabled={!canContinue} onClick={next} className="mt-5 h-14 w-full shrink-0 rounded-2xl text-base">
