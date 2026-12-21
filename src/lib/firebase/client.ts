@@ -57,6 +57,7 @@ export function getDb(): Firestore | null {
 
 export interface AppUser {
   id: string;
+  /** Only when it is verified: the founders are recognised by it. */
   email: string | null;
   fullName: string | null;
   /** How they can sign in: "password", "google.com", "apple.com". */
@@ -67,14 +68,14 @@ export interface AppUser {
  *  is confirmed (as the server and firestore.rules also check): otherwise
  *  anyone could sign up with someone else's e-mail. */
 export function isConfirmed(user: User): boolean {
-  return user.emailVerified || user.providerData.some((p) => p.providerId !== "password");
+  return user.emailVerified || user.providerData.some((p) => p.providerId === "google.com" || p.providerId === "apple.com");
 }
 
 function toAppUser(user: User | null): AppUser | null {
   if (!user || !isConfirmed(user)) return null;
   return {
     id: user.uid,
-    email: user.email,
+    email: user.emailVerified ? user.email : null,
     fullName: user.displayName,
     providers: user.providerData.map((p) => p.providerId),
   };

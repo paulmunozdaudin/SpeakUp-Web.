@@ -1,7 +1,9 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { getSessionUser } from "@/lib/firebase/session";
 import { isAdminEmail, isReviewAccount } from "@/lib/admin";
-import { getSubscription, givesPremium } from "@/services/billing/subscriptions";
+import { getFreshSubscription } from "@/services/billing/refresh";
+import { givesPremium } from "@/services/billing/subscriptions";
+import { clientAddress, overLimit, tooManyRequests } from "@/services/rate-limit";
 import { storeConfigured, type Store } from "@/services/billing/store-verify";
 
 /**
@@ -12,12 +14,14 @@ import { storeConfigured, type Store } from "@/services/billing/store-verify";
  *   reviewers' demo account.
  * - In the apps, someone who paid without an account yet: the server
  *   checked their purchase with the store and gave the app a pass, signed
- *   here, that lasts until the paid period ends (header x-eloq-pass).
+ *   here, that lasts one day (header x-eloq-pass). The app renews it by
+ *   checking the purchase again, so a refund ends it within a day.
  * - The 10-second recording at the end of the app's first questions:
- *   transcription only, and only a short recording.
- * - The website is left as it is (its free practice, guests included):
- *   only requests that say they come from the apps (header x-eloq-client)
- *   are checked.
+ *   transcription only, only a short recording, and a few per connection.
+ * - Everyone else is refused, whether or not the request says it comes from
+ *   the apps (header x-eloq-client): nobody practises on the public website
+ *   (lib/web-mode). Vercel previews and localhost stay open for a browser,
+ *   to test the whole app.
  */
 
 const PASS_HEADER = "x-eloq-pass";
@@ -25,6 +29,7 @@ const CLIENT_HEADER = "x-eloq-client";
 const PURPOSE_HEADER = "x-eloq-purpose";
 /** A 10-second WAV at 16 kHz is ~320 KB; a little room for a slow stop. */
 const TEASER_MAX_BYTES = 420_000;
+const PASS_LIFE = 86_400_000;
 
 function passSecret(): string | null {
   const secret = process.env.ELOQ_PASS_SECRET || process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
@@ -38,10 +43,10 @@ export interface PassClaims {
   exp: number;
 }
 
-export function signPass(claims: PassClaims): string | null {
+export function signPass(purchase: Omit<PassClaims, "exp">): string | null {
   const secret = passSecret();
   if (!secret) return null;
-  const body = Buffer.from(JSON.stringify(claims)).toString("base64url");
+  const body = Buffer.from(JSON.stringify({ ...purchase, exp: Date.now() + PASS_LIFE })).toString("base64url");
   const mac = createHmac("sha256", secret).update(body).digest("base64url");
   return `${body}.${mac}`;
 }
@@ -56,8 +61,7 @@ function readPass(value: string | null): PassClaims | null {
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
   try {
     const claims = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as PassClaims;
-    // A day of slack, as on the phone: renewals are re-checked when the app opens.
-    return claims.exp + 86_400_000 > Date.now() ? claims : null;
+    return claims.exp > Date.now() ? claims : null;
   } catch {
     return null;
   }
@@ -68,7 +72,7 @@ export async function accountHasPremium(request: Request): Promise<boolean> {
   const user = await getSessionUser(request);
   if (!user) return false;
   if (isAdminEmail(user.email) || isReviewAccount(user.email)) return true;
-  return givesPremium(await getSubscription(user.id));
+  return givesPremium(await getFreshSubscription(user.id));
 }
 
 export type AiUse = "transcribe" | "analyze";
@@ -79,14 +83,15 @@ export type AiUse = "transcribe" | "analyze";
  */
 export async function checkAiAccess(request: Request, use: AiUse, bytes = 0): Promise<Response | null> {
   const client = request.headers.get(CLIENT_HEADER);
-  if (client !== "ios" && client !== "android") return null; // the website, as it is
-  // Until the store keys are in Vercel, nothing can be checked: paying
-  // people must not lose their analysis because of that.
-  if (!storeConfigured(client === "ios" ? "apple" : "google")) return null;
+  if (client === "ios" || client === "android") {
+    // Until the store keys are in Vercel, nothing can be checked: paying
+    // people must not lose their analysis because of that.
+    if (!storeConfigured(client === "ios" ? "apple" : "google")) return null;
+  } else if (process.env.VERCEL_ENV !== "production") return null;
 
   if (readPass(request.headers.get(PASS_HEADER))) return null;
   if (use === "transcribe" && request.headers.get(PURPOSE_HEADER) === "teaser" && bytes > 0 && bytes <= TEASER_MAX_BYTES) {
-    return null;
+    return (await overLimit("teaser", clientAddress(request), 40, 3600)) ? tooManyRequests() : null;
   }
   if (await accountHasPremium(request).catch(() => false)) return null;
   return Response.json({ error: "premium-required" }, { status: 402 });

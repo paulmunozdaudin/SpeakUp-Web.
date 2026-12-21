@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { Timestamp } from "firebase-admin/firestore";
 import { getAdminDb } from "@/lib/firebase/admin";
+import { clientAddress, overLimit, tooManyRequests } from "@/services/rate-limit";
 import { getSessionUser } from "@/lib/firebase/session";
 
 export const runtime = "nodejs";
@@ -22,7 +23,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid email" }, { status: 400 });
   }
 
-  const user = await getSessionUser(request);
+  if (await overLimit("waitlist", clientAddress(request), 20, 3600)) return tooManyRequests();
+
+  const user = await getSessionUser(request, { checkRevoked: true });
   try {
     const entry = db.collection("waitlist").doc(createHash("sha256").update(email).digest("hex"));
     await db.runTransaction(async (tx) => {

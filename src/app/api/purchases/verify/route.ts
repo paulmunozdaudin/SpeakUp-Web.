@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { getSessionUser } from "@/lib/firebase/session";
+import { clientAddress, overLimit, tooManyRequests } from "@/services/rate-limit";
 import { signPass } from "@/services/billing/entitlement";
 import { getSubscription, savePurchase } from "@/services/billing/subscriptions";
 import {
   StoreNotConfigured,
   verifyReceipt,
+  verifySaved,
+  type Store,
   type StoreReceipt,
   type VerifiedPurchase,
 } from "@/services/billing/store-verify";
@@ -19,11 +22,11 @@ function cleanReceipts(value: unknown): StoreReceipt[] {
   const out: StoreReceipt[] = [];
   for (const item of value.slice(0, MAX_RECEIPTS)) {
     const r = item as Record<string, unknown>;
-    const text = (v: unknown) => (typeof v === "string" && v.length > 0 && v.length < 4096 ? v : undefined);
+    const text = (v: unknown, max = 4096) => (typeof v === "string" && v.length > 0 && v.length < max ? v : undefined);
     if (r?.store === "google" && text(r.purchaseToken)) {
       out.push({ store: "google", purchaseToken: text(r.purchaseToken), productId: text(r.productId) });
-    } else if (r?.store === "apple" && text(r.transactionId)) {
-      out.push({ store: "apple", transactionId: text(r.transactionId), productId: text(r.productId) });
+    } else if (r?.store === "apple" && text(r.signedTransaction, 20_000)) {
+      out.push({ store: "apple", signedTransaction: text(r.signedTransaction, 20_000), productId: text(r.productId) });
     }
   }
   return out;
@@ -37,7 +40,7 @@ function better(a: VerifiedPurchase | null, b: VerifiedPurchase | null): Verifie
 }
 
 /**
- * POST /api/purchases/verify  { receipts: [{ store, purchaseToken | transactionId, productId }] }
+ * POST /api/purchases/verify  { receipts: [{ store, purchaseToken | signedTransaction, productId }] }
  *
  * The apps call this after a purchase, after "Restore purchases" and each
  * time they open. Each proof is checked directly with Google Play or the
@@ -53,32 +56,42 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { receipts?: unknown } | null;
   const receipts = cleanReceipts(body?.receipts);
 
-  const user = getAdminDb() ? await getSessionUser(request) : null;
+  // checkRevoked: a session of an account deleted from another phone is nobody.
+  const user = getAdminDb() ? await getSessionUser(request, { checkRevoked: true }) : null;
+  if (!user && receipts.length === 0) {
+    return NextResponse.json({ active: false, plan: null, expiresAt: null, store: null, saved: false, pass: null });
+  }
+  // Generous: many phones share one address on a mobile network.
+  if (await overLimit("verify", user?.id ?? clientAddress(request), user ? 40 : 120, 600)) return tooManyRequests();
   const saved = user ? await getSubscription(user.id) : null;
 
-  // The account's own saved purchase is checked again too (renewals,
-  // cancellations), unless this phone sent it already.
-  const savedId = saved?.purchaseId;
-  if (savedId && !receipts.some((r) => (r.purchaseToken ?? r.transactionId) === savedId)) {
-    if (saved.store === "google") receipts.push({ store: "google", purchaseToken: savedId });
-    if (saved.store === "apple") receipts.push({ store: "apple", transactionId: savedId });
-  }
-
-  let best: VerifiedPurchase | null = null;
   let notConfigured = false;
   let failed = 0;
-  for (const receipt of receipts) {
+  const found: VerifiedPurchase[] = [];
+  const check = async (store: Store, answer: () => Promise<VerifiedPurchase | null>) => {
     try {
-      best = better(best, await verifyReceipt(receipt));
+      const purchase = await answer();
+      if (purchase) found.push(purchase);
     } catch (error) {
       if (error instanceof StoreNotConfigured) notConfigured = true;
       else failed++;
-      console.error("[purchases/verify]", receipt.store, error instanceof Error ? error.message : error);
+      console.error("[purchases/verify]", store, error instanceof Error ? error.message : error);
     }
+  };
+  for (const receipt of receipts) await check(receipt.store, () => verifyReceipt(receipt));
+  // The account's own saved purchase is checked again too (renewals,
+  // cancellations), unless this phone sent it already.
+  const { store: savedStore, purchaseId: savedId } = saved ?? {};
+  if (savedId && !found.some((purchase) => purchase.storeId === savedId) && (savedStore === "google" || savedStore === "apple")) {
+    await check(savedStore, () => verifySaved(savedStore, savedId));
   }
-  if (!best && notConfigured) return NextResponse.json({ error: "store-not-configured" }, { status: 503 });
+
+  const best = found.reduce<VerifiedPurchase | null>(better, null);
+  // Without an active purchase among the answers, one that is missing
+  // could be the active one: nothing is taken away on a guess.
+  if (!best?.active && notConfigured) return NextResponse.json({ error: "store-not-configured" }, { status: 503 });
   // The store could not be reached: change nothing, the app tries again later.
-  if (!best && failed > 0) return NextResponse.json({ error: "store-unreachable" }, { status: 502 });
+  if (!best?.active && failed > 0) return NextResponse.json({ error: "store-unreachable" }, { status: 502 });
 
   let onAccount = false;
   if (user && best) {
@@ -101,6 +114,6 @@ export async function POST(request: Request) {
     expiresAt: best?.expiresAt ?? null,
     store: best?.store ?? null,
     saved: onAccount,
-    pass: best?.active && best.expiresAt ? signPass({ store: best.store, storeId: best.storeId, exp: Date.parse(best.expiresAt) }) : null,
+    pass: best?.active ? signPass({ store: best.store, storeId: best.storeId }) : null,
   });
 }

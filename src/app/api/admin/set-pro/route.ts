@@ -2,14 +2,15 @@ import { NextResponse } from "next/server";
 import { getAdminAuth } from "@/lib/firebase/admin";
 import { getSessionUser } from "@/lib/firebase/session";
 import { isAdminEmail } from "@/lib/admin";
-import { NO_SUBSCRIPTION, setSubscription } from "@/services/billing/subscriptions";
+import { setManualPremium } from "@/services/billing/subscriptions";
 
 export const runtime = "nodejs";
 
 /**
  * POST /api/admin/set-pro  { email, pro }
  * Founder-only manual override: gives or removes Premium without a store,
- * for payments collected by hand (Bizum, PayPal, etc.).
+ * for payments collected by hand (Bizum, PayPal, etc.). What the person
+ * bought in a store stays as it is: someone who is paying keeps Premium.
  */
 export async function POST(request: Request) {
   const auth = getAdminAuth();
@@ -30,9 +31,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "No account found with that email" }, { status: 404 });
   }
 
-  const pro = body?.pro === true;
+  let premium: boolean;
   try {
-    await setSubscription(target.uid, pro ? { ...NO_SUBSCRIPTION, pro: true, store: "manual" } : NO_SUBSCRIPTION);
+    premium = await setManualPremium(target.uid, body?.pro === true);
   } catch (error) {
     console.error("[admin/set-pro]", error instanceof Error ? error.message : error);
     return NextResponse.json({ error: "Could not save" }, { status: 500 });
@@ -42,6 +43,6 @@ export async function POST(request: Request) {
     ok: true,
     userId: target.uid,
     email: target.email,
-    subscriptionStatus: pro ? "pro" : "free",
+    subscriptionStatus: premium ? "pro" : "free",
   });
 }

@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   const db = getAdminDb();
   if (!db) return NextResponse.json({ error: "Not configured" }, { status: 503 });
   // At sign-up the e-mail isn't confirmed yet.
-  const user = await getSessionUser(request, { allowUnconfirmed: true });
+  const user = await getSessionUser(request, { allowUnconfirmed: true, checkRevoked: true });
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 
   const body = (await request.json().catch(() => null)) as { code?: unknown } | null;

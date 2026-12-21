@@ -18,7 +18,7 @@ export default function SignupPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [confirmationSent, setConfirmationSent] = useState(false);
+  const [confirmation, setConfirmation] = useState<"sent" | "failed" | null>(null);
   const [agreed, setAgreed] = useState(false);
   // Where Apple/Google sign-in in the apps returns to. Read after mount:
   // the address only exists in the browser.
@@ -53,22 +53,22 @@ export default function SignupPage() {
       return;
     }
     if (result.needsEmailConfirmation) {
-      setConfirmationSent(true);
+      setConfirmation(result.confirmationFailed ? "failed" : "sent");
       setLoading(false);
       return;
     }
     router.push("/dashboard");
   }
 
-  if (confirmationSent) {
+  if (confirmation) {
     return (
       <div className="flex flex-col items-center py-6 text-center">
         <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent">
           <MailCheck className="h-6 w-6" />
         </div>
-        <h1 className="text-xl font-semibold">{d.auth.checkInbox}</h1>
+        <h1 className="text-xl font-semibold">{confirmation === "sent" ? d.auth.checkInbox : d.auth.confirmationFailedTitle}</h1>
         <p className="mt-2 max-w-xs text-sm text-muted">
-          {d.auth.confirmationSent}
+          {confirmation === "sent" ? d.auth.confirmationSent : d.auth.confirmationFailed}
         </p>
         <Link href="/login" className="mt-6">
           <Button variant="secondary">{d.auth.backToLogin}</Button>

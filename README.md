@@ -65,9 +65,11 @@ and `demo-eloq` as the project id.
 | --- | --- | --- |
 | `profiles/{user}` | name, first-run answers, referral code | its owner (the code, only the server) |
 | `profiles/{user}/practices/{id}` | saved practices | its owner |
-| `subscriptions/{user}` | pro, until when, store, plan, purchase number | its owner reads; only the server writes |
+| `subscriptions/{user}` | pro, until when, store, plan, purchase number; Premium given by hand | its owner reads; only the server writes |
 | `purchases/{hash}` | which account a store purchase belongs to | only the server |
 | `waitlist/{hash}` | e-mails of the Pro waitlist | only the server |
+| `deletedAccounts/{user}` | account deleted, for a day, so an open phone can't write it back | only the server |
+| `rateLimits/{hash}` | calls to the open routes per connection | only the server |
 
 ## Project structure
 

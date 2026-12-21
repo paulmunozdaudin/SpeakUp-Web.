@@ -18,8 +18,7 @@ const config: CapacitorConfig = {
     allowNavigation: ["eloq-oral.com", "www.eloq-oral.com"],
   },
   android: {
-    // Same native plugins as iOS (see there): purchases straight through
-    // Google Play Billing, RevenueCat only in a build without that plugin.
+    // Same native plugins as iOS (see there).
     includePlugins: [
       "@capacitor-community/keep-awake",
       "@capacitor/app",
@@ -32,16 +31,12 @@ const config: CapacitorConfig = {
       "@capacitor-firebase/analytics",
       "@capgo/capacitor-social-login",
       "@capgo/native-purchases",
-      "@revenuecat/purchases-capacitor",
     ],
     backgroundColor: "#09090b",
   },
   ios: {
-    // The native plugins built into the app. In-app purchases go straight
-    // to the store (@capgo/native-purchases); lib/purchases.ts only uses
-    // RevenueCat in a build without that plugin, so the two never handle
-    // the same transactions. A new native plugin must be added to this list
-    // to be included.
+    // The native plugins built into the app. A new one must be added to
+    // this list to be included.
     includePlugins: [
       "@capacitor-community/keep-awake",
       "@capacitor/app",
@@ -54,7 +49,6 @@ const config: CapacitorConfig = {
       "@capacitor-firebase/analytics",
       "@capgo/capacitor-social-login",
       "@capgo/native-purchases",
-      "@revenuecat/purchases-capacitor",
     ],
     contentInset: "never",
     backgroundColor: "#09090b",

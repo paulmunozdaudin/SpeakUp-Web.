@@ -13,15 +13,21 @@ service cloud.firestore {
     // already did).
     function isConfirmed() {
       return request.auth.token.email_verified == true
-        || request.auth.token.firebase.sign_in_provider != 'password';
+        || request.auth.token.firebase.sign_in_provider in ['google.com', 'apple.com'];
+    }
+
+    // A session lasts up to an hour after its account is deleted: another
+    // phone must not write the data back.
+    function notDeleted(uid) {
+      return !exists(/databases/$(database)/documents/deletedAccounts/$(uid));
     }
 
     // Name and first-run answers. Written at sign-up, before the e-mail is
     // confirmed. "referredBy" is only written by the server.
     match /profiles/{uid} {
       allow get: if isOwner(uid);
-      allow create: if isOwner(uid) && validProfile(request.resource.data.keys());
-      allow update: if isOwner(uid)
+      allow create: if isOwner(uid) && notDeleted(uid) && validProfile(request.resource.data.keys());
+      allow update: if isOwner(uid) && notDeleted(uid)
         && validProfile(request.resource.data.diff(resource.data).affectedKeys());
 
       function validProfile(changed) {
@@ -29,19 +35,26 @@ service cloud.firestore {
         return changed.hasOnly(['fullName', 'onboarding', 'createdAt'])
           && data.get('fullName', '') is string
           && data.get('fullName', '').size() <= 200
-          && (data.get('onboarding', null) == null || data.onboarding is map)
+          && (data.get('onboarding', null) == null || (data.onboarding is map && data.onboarding.size() <= 30))
           && (!changed.hasAny(['createdAt']) || data.createdAt == request.time);
       }
 
       match /practices/{practiceId} {
         allow read, delete: if isOwner(uid) && isConfirmed();
-        allow create, update: if isOwner(uid) && isConfirmed()
+        allow create, update: if isOwner(uid) && isConfirmed() && notDeleted(uid)
           && request.resource.data.keys().hasOnly(['topic', 'mode', 'durationSeconds', 'createdAt', 'analysis'])
           && request.resource.data.topic is string
+          && request.resource.data.topic.size() <= 500
           && request.resource.data.mode is string
+          && request.resource.data.mode.size() <= 40
           && request.resource.data.durationSeconds is number
+          && request.resource.data.durationSeconds >= 0
+          && request.resource.data.durationSeconds <= 86400
           && request.resource.data.createdAt is timestamp
-          && request.resource.data.analysis is map;
+          && request.resource.data.analysis is map
+          && request.resource.data.analysis.size() <= 60
+          && (!('transcript' in request.resource.data.analysis)
+            || request.resource.data.analysis.transcript.size() <= 200000);
       }
     }
 
@@ -51,6 +64,6 @@ service cloud.firestore {
     }
 
     // Not opened to anyone: purchases (which account each store purchase
-    // belongs to) and waitlist.
+    // belongs to), waitlist, deletedAccounts and rateLimits.
   }
 }

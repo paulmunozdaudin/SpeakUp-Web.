@@ -42,6 +42,8 @@ export interface AuthResult {
   error?: string;
   /** True when the e-mail must be confirmed before the first login. */
   needsEmailConfirmation?: boolean;
+  /** True when that e-mail could not be sent (logging in sends it again). */
+  confirmationFailed?: boolean;
 }
 
 const texts = () => DICTIONARIES[getLocale()].auth;
@@ -149,9 +151,9 @@ export async function signUp(
   // The account exists now: nothing below may make it look as if it failed.
   // (Signing in sends the confirmation e-mail again if it didn't go out.)
   await updateProfile(user, { displayName: fullName }).catch(() => {});
-  await Promise.allSettled([ensureProfile(user.uid, fullName), attachReferral(), sendConfirmation(user)]);
+  const [sent] = await Promise.allSettled([sendConfirmation(user), ensureProfile(user.uid, fullName), attachReferral()]);
   await firebaseSignOut(auth).catch(() => {});
-  return { ok: true, needsEmailConfirmation: true };
+  return { ok: true, needsEmailConfirmation: true, confirmationFailed: sent.status === "rejected" };
 }
 
 /** They may confirm and sign in from another browser, which won't have the

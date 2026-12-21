@@ -25,7 +25,6 @@
     "@capgo/native-purchases": "^8.11.1",
     "@lemonsqueezy/lemonsqueezy.js": "^4.0.0",
     "@mediapipe/tasks-vision": "1.2.3",
-    "@revenuecat/purchases-capacitor": "15.0.0",
     "@vercel/analytics": "^2.0.1",
     "clsx": "^2.1.1",
     "firebase": "^12.19.0",

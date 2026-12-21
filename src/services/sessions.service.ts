@@ -159,8 +159,9 @@ export async function accountIsPro(userId: string): Promise<boolean> {
   const db = getDb();
   if (!db) return false;
   const data = (await getDoc(doc(db, "subscriptions", userId))).data();
+  if (data?.manual === true) return true;
   if (data?.pro !== true) return false;
-  if (data.store === "web" || data.store === "manual") return true;
+  if (data.store === "web") return true;
   return data.expiresAt instanceof Timestamp && data.expiresAt.toMillis() + DAY > Date.now();
 }
 

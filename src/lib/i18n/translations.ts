@@ -236,6 +236,8 @@ export const en = {
       tooShort: "It needs at least {n} characters.",
     },
     checkInbox: "Check your inbox",
+    confirmationFailedTitle: "Your account is ready",
+    confirmationFailed: "But we couldn't send you the confirmation email. Log in with your email and password and we'll send it again.",
     confirmationSent:
       "We sent you a confirmation link. Click it to activate your account, then log in. Don't see it? Check your spam/junk folder.",
     backToLogin: "Back to login",
@@ -1404,6 +1406,8 @@ export const es: Dictionary = {
       tooShort: "Necesita al menos {n} caracteres.",
     },
     checkInbox: "Revisa tu bandeja de entrada",
+    confirmationFailedTitle: "Tu cuenta está creada",
+    confirmationFailed: "Pero no hemos podido enviarte el correo para confirmarla. Inicia sesión con tu email y tu contraseña y te lo enviamos otra vez.",
     confirmationSent:
       "Te hemos enviado un enlace de confirmación. Haz clic para activar tu cuenta y luego inicia sesión. ¿No lo ves? Revisa la carpeta de spam/correo no deseado.",
     backToLogin: "Volver a iniciar sesión",
@@ -2571,6 +2575,8 @@ export const fr: Dictionary = {
       tooShort: "Il faut au moins {n} caractères.",
     },
     checkInbox: "Vérifie ta boîte mail",
+    confirmationFailedTitle: "Ton compte est créé",
+    confirmationFailed: "Mais nous n'avons pas pu t'envoyer l'e-mail de confirmation. Connecte-toi avec ton e-mail et ton mot de passe et nous te le renverrons.",
     confirmationSent:
       "Nous t'avons envoyé un lien de confirmation. Clique dessus pour activer ton compte, puis connecte-toi. Tu ne le vois pas ? Vérifie ton dossier spam/indésirables.",
     backToLogin: "Retour à la connexion",

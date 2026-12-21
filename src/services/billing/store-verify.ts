@@ -1,5 +1,6 @@
 import { createPrivateKey, sign } from "node:crypto";
 import { planForAppleProduct, type PlanId } from "@/lib/plans";
+import { readSignedTransaction, type AppleTransaction } from "@/services/billing/apple-signature";
 
 /**
  * Checks an app purchase directly with the store that sold it — Google
@@ -24,8 +25,9 @@ export interface StoreReceipt {
   productId?: string;
   /** Google Play: the purchase token. */
   purchaseToken?: string;
-  /** App Store: any transaction id of the subscription. */
-  transactionId?: string;
+  /** App Store: the transaction as Apple signed it on the phone. Never
+   *  just its number, which proves nothing about who bought it. */
+  signedTransaction?: string;
 }
 
 export interface VerifiedPurchase {
@@ -114,7 +116,7 @@ const GOOGLE_ACCESS = new Set([
   "SUBSCRIPTION_STATE_CANCELED",
 ]);
 
-export async function verifyGooglePurchase(purchaseToken: string): Promise<VerifiedPurchase | null> {
+async function verifyGooglePurchase(purchaseToken: string): Promise<VerifiedPurchase | null> {
   const token = await googleAccessToken();
   const url = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(
     PACKAGE_NAME(),
@@ -148,15 +150,6 @@ function appStoreJwt(): string {
   );
 }
 
-interface AppleTransaction {
-  bundleId?: string;
-  productId?: string;
-  originalTransactionId?: string;
-  expiresDate?: number;
-  environment?: string;
-  revocationDate?: number;
-}
-
 interface AppleStatuses {
   data?: { lastTransactions?: { originalTransactionId?: string; status?: number; signedTransactionInfo?: string }[] }[];
 }
@@ -179,7 +172,7 @@ const APPLE_ACCESS = new Set([1, 4]);
 
 const APPLE_HOSTS = ["https://api.storekit.itunes.apple.com", "https://api.storekit-sandbox.itunes.apple.com"];
 
-export async function verifyApplePurchase(transactionId: string): Promise<VerifiedPurchase | null> {
+async function verifyApplePurchase(transactionId: string): Promise<VerifiedPurchase | null> {
   const jwt = appStoreJwt();
   // Production first; TestFlight and Xcode purchases live in the sandbox.
   for (const host of APPLE_HOSTS) {
@@ -215,8 +208,20 @@ export async function verifyApplePurchase(transactionId: string): Promise<Verifi
   return null;
 }
 
+/** Checks what a phone sent. */
 export async function verifyReceipt(receipt: StoreReceipt): Promise<VerifiedPurchase | null> {
   if (receipt.store === "google" && receipt.purchaseToken) return verifyGooglePurchase(receipt.purchaseToken);
-  if (receipt.store === "apple" && receipt.transactionId) return verifyApplePurchase(receipt.transactionId);
+  if (receipt.store === "apple" && receipt.signedTransaction) {
+    const signed = readSignedTransaction(receipt.signedTransaction);
+    const id = signed?.originalTransactionId ?? signed?.transactionId;
+    if (!id || signed?.bundleId !== BUNDLE_ID()) return null;
+    return verifyApplePurchase(id);
+  }
   return null;
+}
+
+/** Checks again a purchase already saved on an account. Only with the
+ *  number our own database holds, never with one a phone sends. */
+export async function verifySaved(store: Store, storeId: string): Promise<VerifiedPurchase | null> {
+  return store === "google" ? verifyGooglePurchase(storeId) : verifyApplePurchase(storeId);
 }

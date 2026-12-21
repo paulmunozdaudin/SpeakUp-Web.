@@ -106,10 +106,7 @@ export function NativeBridge() {
   const userId = user?.id ?? null;
   useEffect(() => {
     if (!isNativeApp() || userLoading) return;
-    void import("@/lib/purchases").then(({ identifyPurchaser, syncDevicePremium }) => {
-      void syncDevicePremium();
-      void identifyPurchaser(userId);
-    });
+    void import("@/lib/purchases").then(({ syncDevicePremium }) => void syncDevicePremium());
   }, [userId, userLoading]);
 
   return null;
