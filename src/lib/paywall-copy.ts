@@ -285,7 +285,7 @@ const fr: PaywallCopy = {
     headlineTrial: { one: "Commence ton jour\nGRATUIT pour continuer", other: "Commence tes {n} jours\nGRATUITS pour continuer" },
     headline: "Débloque Eloq et atteins\nplus vite tes objectifs",
     band: { one: "1 JOUR GRATUIT", other: "{n} JOURS GRATUITS" },
-    tryAndSave: "Essai gratuit, économise {n} %",
+    tryAndSave: "Essai gratuit, −{n} %",
     tryFree: "Essai gratuit",
     planAndSave: "{plan}, économise {n} %",
     charged: { yearly: "{price} par an", monthly: "{price} par mois", weekly: "{price} par semaine" },

@@ -27,6 +27,7 @@ const HERO_MIN_HEIGHT = 170;
 
 /** The headline takes the largest of these that keeps it in two lines. */
 const HEADLINE_SIZES = [32, 30, 28];
+const HEADLINE_LINE = 1.12;
 
 /**
  * The Premium screen of the apps, the only paywall: Eloq in use, one
@@ -174,8 +175,8 @@ export function AppPaywall() {
     const measure = () => {
       for (const size of HEADLINE_SIZES) {
         box.style.fontSize = `${size}px`;
-        const lines = [...box.children].map((line) => (line as HTMLElement).firstElementChild!.getClientRects().length);
-        if (Math.max(...lines) <= 2) break;
+        const tallest = Math.max(...[...box.children].map((line) => (line as HTMLElement).offsetHeight));
+        if (tallest < size * HEADLINE_LINE * 2.5) break;
       }
     };
     measure();
@@ -230,13 +231,14 @@ export function AppPaywall() {
 
         <div
           ref={headlineRef}
-          className={cn("mt-2 grid shrink-0 text-center text-[32px] font-bold leading-[1.12] tracking-[-0.03em]", !store && store !== null && "invisible")}
+          style={{ lineHeight: HEADLINE_LINE }}
+          className={cn("-mx-3 mt-2 grid shrink-0 text-center text-[32px] font-bold tracking-[-0.03em]", !store && store !== null && "invisible")}
         >
           {headlines.map((text) => {
             const active = text === headline(selected);
             return (
               <h1 key={text} aria-hidden={!active} className={cn("self-end whitespace-pre-line [grid-area:1/1]", !active && "invisible")}>
-                <span>{text}</span>
+                {text}
               </h1>
             );
           })}
