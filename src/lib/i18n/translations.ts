@@ -174,7 +174,7 @@ export const en = {
       },
       {
         question: "What happens to my recordings?",
-        answer: "We don't keep your recordings, neither the audio nor the camera images. To analyse your practice, your voice is sent to OpenAI, which turns it into text and doesn't keep it. The text of what you said and, in the camera mode, some images may stay at OpenAI for up to 30 days to monitor abuse; they are never used to train its models. Your history only keeps the text of what you said and your score, and you can delete any practice whenever you want.",
+        answer: "We don't keep your recordings, neither the audio nor the camera images. To analyse your practice, your voice is sent to OpenAI, which turns it into text and doesn't keep it. The text of what you said and, in the camera mode, some images may stay at OpenAI for up to 30 days to monitor abuse; they are never used to train its models. We only keep the text of your practice and its report, in your account, until you delete them.",
       },
       {
         question: "What can I practice?",
@@ -1311,7 +1311,7 @@ export const es: Dictionary = {
       },
       {
         question: "¿Qué pasa con mis grabaciones?",
-        answer: "No guardamos tus grabaciones: ni el audio ni las imágenes de la cámara. Para analizar tu práctica, tu voz se envía a OpenAI, que la pasa a texto y no la guarda. El texto de lo que dices y, en el modo con cámara, algunas imágenes pueden quedarse en OpenAI hasta 30 días para vigilar abusos; nunca se usan para entrenar sus modelos. En tu historial solo queda el texto de lo que dijiste y tu nota, y puedes borrar cualquier práctica cuando quieras.",
+        answer: "No guardamos tus grabaciones: ni el audio ni las imágenes de la cámara. Para analizar tu práctica, tu voz se envía a OpenAI, que la pasa a texto y no la guarda. El texto de lo que dices y, en el modo con cámara, algunas imágenes pueden quedarse en OpenAI hasta 30 días para vigilar abusos; nunca se usan para entrenar sus modelos. Nosotros solo guardamos el texto de la práctica y su informe, en tu cuenta, hasta que los borres.",
       },
       {
         question: "¿Qué puedo practicar?",
@@ -2447,7 +2447,7 @@ export const fr: Dictionary = {
       },
       {
         question: "Que deviennent mes enregistrements ?",
-        answer: "Nous ne gardons pas tes enregistrements : ni l'audio ni les images de la caméra. Pour analyser ton entraînement, ta voix est envoyée à OpenAI, qui la transforme en texte et ne la garde pas. Le texte de ce que tu dis et, dans le mode caméra, certaines images peuvent rester chez OpenAI jusqu'à 30 jours pour surveiller les abus ; ils ne servent jamais à entraîner ses modèles. Ton historique ne garde que le texte de ce que tu as dit et ta note, et tu peux supprimer n'importe quel entraînement quand tu veux.",
+        answer: "Nous ne gardons pas tes enregistrements : ni l'audio ni les images de la caméra. Pour analyser ton entraînement, ta voix est envoyée à OpenAI, qui la transforme en texte et ne la garde pas. Le texte de ce que tu dis et, dans le mode caméra, certaines images peuvent rester chez OpenAI jusqu'à 30 jours pour surveiller les abus ; ils ne servent jamais à entraîner ses modèles. Nous ne gardons que le texte de l'entraînement et son rapport, dans ton compte, jusqu'à ce que tu les supprimes.",
       },
       {
         question: "Que puis-je m'entraîner à dire ?",
