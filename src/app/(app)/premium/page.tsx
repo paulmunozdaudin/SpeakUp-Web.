@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Crown, RotateCcw, Settings, Users, X } from "lucide-react";
+import { ArrowLeft, Bell, CreditCard, Crown, RotateCcw, Settings, Unlock, X } from "lucide-react";
 import { useImmersive } from "@/hooks/use-immersive";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { usePremium } from "@/hooks/use-premium";
@@ -28,7 +28,7 @@ import { ManualPaymentNotice } from "@/components/billing/manual-payment-notice"
 import { PlanPicker, type PlanPrice } from "@/components/billing/plan-picker";
 import { PremiumCarousel } from "@/components/billing/premium-carousel";
 import { AskParentsSheet } from "@/components/billing/ask-parents-sheet";
-import { PAYWALL_COPY, storeCopy } from "@/lib/paywall-copy";
+import { PAYWALL_COPY, storeCopy, trialText } from "@/lib/paywall-copy";
 import { scheduleTrialReminder } from "@/lib/reminders";
 import { getSession } from "@/services/sessions.service";
 import { useSessions } from "@/hooks/use-sessions";
@@ -63,7 +63,7 @@ export default function PremiumPage() {
   const progress = computeChallengeProgress(sessions);
 
   // On the website only the plans with a checkout behind them are offered.
-  const { prices: webPrices, loaded: webLoaded, selected, setSelected } = useWebPlans(!native);
+  const { prices: webPrices, loaded: webLoaded, selected: wanted, setSelected } = useWebPlans(!native);
   // undefined: still asking the App Store; null: it has no products.
   const [store, setStore] = useState<Partial<Record<PlanId, StoreProduct>> | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
@@ -76,6 +76,8 @@ export default function PremiumPage() {
   // Development only: ?previewTrial shows the yearly plan's free trial in a
   // browser, where the App Store (and its trial) isn't available.
   const [previewTrial, setPreviewTrial] = useState(false);
+  const [proto, setProto] = useState("a");
+  const [fromQuestions, setFromQuestions] = useState(false);
   // The practice that brought them here (?id=), to show its score.
   const [score, setScore] = useState<number | undefined>(undefined);
   useEffect(() => {
@@ -90,6 +92,8 @@ export default function PremiumPage() {
     }
     /* eslint-disable react-hooks/set-state-in-effect */
     const from = params.get("from");
+    setProto(params.get("v") ?? sessionStorage.getItem("proto") ?? "a");
+    setFromQuestions(from === "onboarding");
     setReason(
       from === "result" || from === "challenge" || from === "daily" || from === "level" || from === "practice"
         ? from
@@ -175,7 +179,33 @@ export default function PremiumPage() {
   const storeLoading = native && store === undefined;
   // No prices to show: the store (apps) or Lemon Squeezy (website) didn't answer.
   const storeMissing = native ? store === null : webLoaded && Object.keys(prices).length === 0;
+  // The store may stop offering a plan: then, the first of the rest.
+  const selected = prices[wanted] ? wanted : (PLAN_IDS.find((plan) => prices[plan]) ?? wanted);
   const chosen = prices[selected];
+
+  // Room left above the bottom bar, whose height depends on its texts.
+  const pageRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const [space, setSpace] = useState({ bar: 190, fold: 0 });
+  const showsBar = native && !premium.isPremium;
+  useEffect(() => {
+    const page = pageRef.current;
+    const bar = barRef.current;
+    if (!showsBar || !page || !bar) return;
+    const measure = () => {
+      const top = page.getBoundingClientRect().top + window.scrollY;
+      // The bar starts with 24px of fade; the plans stop 10px above the button.
+      setSpace({ bar: bar.offsetHeight, fold: Math.max(0, window.innerHeight - bar.offsetHeight - top + 14) });
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(bar);
+    window.addEventListener("resize", measure);
+    measure();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [showsBar]);
 
   const selling = !premium.loading && !userLoading && !premium.isPremium;
   useScreen(premium.isPremium ? "premium_active" : !selling ? null : parentsOpen ? "ask_parents" : "paywall_plans");
@@ -288,6 +318,129 @@ export default function PremiumPage() {
                   ? fill(a.paywallProgress, { xp: progress.xp, level: nextLevelName })
                   : a.limitReached
                 : null;
+
+  if (native && !premium.isPremium) {
+    const v = proto;
+    const trial = chosen?.trialDays;
+    const route = isAndroidApp() ? "Google Play › Pagos y suscripciones › Suscripciones" : "Ajustes › tu nombre › Suscripciones";
+    const icon = "flex h-10 w-10 items-center justify-center rounded-full bg-surface text-muted";
+    const link = "underline underline-offset-4";
+    const title = v === "b" ? "Entrena cómo hablas" : v === "c" ? "Todo claro desde hoy" : m.title;
+    return (
+      <div ref={pageRef} className="relative mx-auto max-w-md" style={{ paddingBottom: space.bar }}>
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -inset-x-4 -top-24 -z-10 h-[520px] bg-[radial-gradient(ellipse_110%_70%_at_50%_0%,color-mix(in_srgb,var(--accent)_26%,transparent)_0%,transparent_70%)]"
+        />
+        {/* What has to be seen without scrolling: it fills the room above the button. */}
+        <div className="flex flex-col" style={{ minHeight: v === "b" ? space.fold : v === "a" ? space.fold - 130 : undefined }}>
+        <div className="relative z-10 flex h-10 shrink-0 items-center justify-between">
+          {fromQuestions ? (
+            <Link href="/welcome?back=1" aria-label={d.appLegal.back} className={icon}>
+              <ArrowLeft className="h-5 w-5" />
+            </Link>
+          ) : (
+            <span />
+          )}
+          <Link href="/settings" aria-label={d.appUi.settings} className={icon}>
+            <Settings className="h-5 w-5" />
+          </Link>
+        </div>
+
+        {v === "b" && (
+          <div className="relative -mt-10 max-h-[330px] min-h-[72px] flex-1 overflow-hidden">
+            <div className="absolute left-1/2 top-0 -translate-x-1/2 h-[460px] w-[236px] shrink-0 overflow-hidden rounded-[30px] border-[5px] border-[#2b2b33] bg-[#09090b] shadow-[0_24px_70px_-18px_var(--accent)]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/proto-reto.webp" alt="" className="-mt-[34px] w-full" />
+            </div>
+            <div aria-hidden className="absolute inset-x-0 bottom-0 h-14 bg-[linear-gradient(to_top,var(--background),transparent)]" />
+          </div>
+        )}
+        {v === "a" && <div className="max-h-12 min-h-2 flex-1" />}
+
+        <div className={v === "c" ? "mt-2 text-center" : "mt-1 text-center"}>
+          <h1 className={v === "a" ? "text-[36px] font-bold leading-none tracking-tight" : "text-[28px] font-bold leading-tight tracking-tight"}>{title}</h1>
+          <p className="mx-auto mt-1.5 max-w-xs text-[14.5px] leading-snug text-muted">{p.subscriptionNeeded}</p>
+        </div>
+
+        {v === "a" && <div className="max-h-10 min-h-3 flex-1" />}
+        <div className={v === "a" ? "" : "mt-3.5"}>
+          {message && (
+            <p role="status" className="mb-3 rounded-2xl bg-surface px-4 py-3 text-center text-sm">{message.text}</p>
+          )}
+          {storeLoading ? (
+            <p className="rounded-2xl bg-surface px-4 py-6 text-center text-sm text-muted">{m.loadingStore}</p>
+          ) : storeMissing ? (
+            <div className="rounded-2xl bg-surface px-4 py-6 text-center text-sm text-muted">
+              <p>{p.pricesFailed}</p>
+              <button type="button" onClick={retryStore} className="mt-3 font-semibold text-accent">{p.retry}</button>
+            </div>
+          ) : (
+            <PlanPicker prices={prices} selected={selected} onSelect={setSelected} disabled={busy} />
+          )}
+        </div>
+        </div>
+
+        {v === "c" && chosen && trial && (
+          <ol className="mt-5 rounded-2xl bg-surface p-4">
+            {[
+              { Icon: Unlock, when: "Hoy", what: "Tienes acceso a todo. No se cobra nada." },
+              // The notice goes out the day before the end (lib/reminders.ts).
+              ...(trial > 1 ? [{ Icon: Bell, when: `Día ${trial}`, what: "Te avisamos en el móvil de que la prueba acaba, si permites los avisos." }] : []),
+              { Icon: CreditCard, when: `Día ${trial + 1}`, what: `Empieza el plan ${m.plans[selected].toLowerCase()}, ${chosen.priceString}, si no cancelas antes.` },
+            ].map(({ Icon, when, what }, i, all) => (
+              <li key={when} className="relative flex gap-3 pb-3.5 last:pb-0">
+                {i < all.length - 1 && <span aria-hidden className="absolute left-[13px] top-7 h-[calc(100%-1.75rem)] w-0.5 bg-foreground/15" />}
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
+                  <Icon className="h-3.5 w-3.5" />
+                </span>
+                <span className="pt-0.5 text-[13px] leading-snug text-muted">
+                  <span className="font-semibold text-foreground">{when}.</span> {what}
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+
+        <button type="button" onClick={() => setParentsOpen(true)} className={`mx-auto mt-5 block text-[13.5px] font-medium text-muted ${link}`}>
+          ¿No tienes tarjeta? Pídeselo a tus padres
+        </button>
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs font-medium text-muted">
+          <button type="button" onClick={handleRestore} className={link}>{m.restore}</button>
+          <Link href={`/login?next=${encodeURIComponent("/premium?restore=1")}`} className={link}>{d.onboarding.haveAccount}</Link>
+          <Link href="/terms" className={link}>{d.appLegal.terms}</Link>
+          <Link href="/privacy" className={link}>{d.appLegal.privacy}</Link>
+        </div>
+
+        <div ref={barRef} className="fixed inset-x-0 bottom-0 z-30 bg-[linear-gradient(to_top,var(--background)_84%,transparent)] px-5 pb-[calc(env(safe-area-inset-bottom)+10px)] pt-6">
+          <div className="mx-auto max-w-md text-center">
+            <button
+              type="button"
+              disabled={busy || !chosen}
+              onClick={() => void handleContinue()}
+              className="flex h-[54px] w-full items-center justify-center rounded-[18px] bg-accent text-base font-semibold text-white shadow-[0_18px_40px_-16px_var(--accent)] disabled:opacity-50"
+            >
+              {trial ? trialText(p.ctaTrial, trial) : m.continue}
+            </button>
+            {chosen && (
+              <>
+                <p className="mt-2.5 text-[15px] font-semibold leading-snug">
+                  {trial ? `${trialText(p.trialBand, trial)}. Después, ` : ""}
+                  {chosen.priceString} {{ yearly: "al año", monthly: "al mes", weekly: "a la semana" }[selected]}
+                </p>
+                <p className="mx-auto mt-1 max-w-[330px] text-[11.5px] leading-snug text-muted">
+                  {trial
+                    ? `Se renueva sola. Para no pagar, cancela ${trial > 1 ? "al menos 24 h antes de que acabe la prueba" : "el mismo día"} en ${route}.`
+                    : `Se renueva sola. Cancela cuando quieras en ${route}.`}
+                </p>
+              </>
+            )}
+          </div>
+        </div>
+        {parentsSheet}
+      </div>
+    );
+  }
 
   return (
     <div className={native && !premium.isPremium ? "relative mx-auto max-w-md pb-52" : "relative mx-auto max-w-md pb-4"}>
@@ -408,7 +561,7 @@ export default function PremiumPage() {
                   onClick={() => void handleContinue()}
                   className="flex h-[54px] w-full cursor-pointer items-center justify-center rounded-[18px] bg-accent text-base font-semibold text-white shadow-[0_18px_40px_-16px_var(--accent)] disabled:opacity-50"
                 >
-                  {chosen?.trialDays ? fill(p.ctaTrial, { n: chosen.trialDays }) : m.continue}
+                  {chosen?.trialDays ? trialText(p.ctaTrial, chosen.trialDays) : m.continue}
                 </button>
               )}
               {canAskParents && (
@@ -417,7 +570,7 @@ export default function PremiumPage() {
                   onClick={() => setParentsOpen(true)}
                   className="mt-2.5 flex h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-[18px] border border-border bg-background text-[15.5px] font-semibold"
                 >
-                  <Users className="h-[18px] w-[18px]" />
+                  
                   {p.parents.button}
                 </button>
               )}

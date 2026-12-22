@@ -6,6 +6,16 @@ import { isAndroidApp } from "@/lib/native";
  * yearly plan's free trial and "Ask your parents". Placeholders in {braces} are
  * filled with fill() from "@/lib/challenges".
  */
+/** A text with the length of the trial in it: for one day, and for more. */
+export interface TrialText {
+  one: string;
+  other: string;
+}
+
+export function trialText(text: TrialText, days: number): string {
+  return days === 1 ? text.one : text.other.replace("{n}", String(days));
+}
+
 export interface PaywallCopy {
   /** Same texts for the Android app, where Google Play takes payment. */
   android: { legal: string; reminderBody: string; theirPhoneNote: string; yourPhoneNote: string };
@@ -24,8 +34,8 @@ export interface PaywallCopy {
   pricesFailed: string;
   retry: string;
   /** Shown on the yearly plan when it has a free trial. */
-  trialPlanHint: string;
-  ctaTrial: string;
+  trialBand: TrialText;
+  ctaTrial: TrialText;
   trial: {
     legal: string;
     reminderTitle: string;
@@ -73,8 +83,8 @@ const es: PaywallCopy = {
   subscriptionNeeded: "Para usar Eloq hace falta una suscripción.",
   pricesFailed: "No hemos podido cargar los precios. Comprueba tu conexión e inténtalo de nuevo.",
   retry: "Reintentar",
-  trialPlanHint: "{n} días de prueba gratis",
-  ctaTrial: "Empezar {n} días gratis",
+  trialBand: { one: "1 día gratis", other: "{n} días gratis" },
+  ctaTrial: { one: "Empezar 1 día gratis", other: "Empezar {n} días gratis" },
   trial: {
     legal:
       "Prueba gratuita de {n} días. Después, {price} al año con renovación automática. Cancela al menos 24 h antes de que termine la prueba en Ajustes › Apple ID › Suscripciones para no pagar.",
@@ -129,8 +139,8 @@ const en: PaywallCopy = {
   subscriptionNeeded: "You need a subscription to use Eloq.",
   pricesFailed: "We couldn't load the prices. Check your connection and try again.",
   retry: "Try again",
-  trialPlanHint: "{n}-day free trial",
-  ctaTrial: "Start {n} days free",
+  trialBand: { one: "1 day free", other: "{n} days free" },
+  ctaTrial: { one: "Start 1 day free", other: "Start {n} days free" },
   trial: {
     legal:
       "{n}-day free trial. Then {price} a year, renewing automatically. Cancel at least 24 h before the trial ends in Settings › Apple ID › Subscriptions to avoid paying.",
@@ -185,8 +195,8 @@ const fr: PaywallCopy = {
   subscriptionNeeded: "Il faut un abonnement pour utiliser Eloq.",
   pricesFailed: "Nous n'avons pas pu charger les prix. Vérifie ta connexion et réessaie.",
   retry: "Réessayer",
-  trialPlanHint: "{n} jours d'essai gratuit",
-  ctaTrial: "Commencer {n} jours gratuits",
+  trialBand: { one: "1 jour gratuit", other: "{n} jours gratuits" },
+  ctaTrial: { one: "Commencer 1 jour gratuit", other: "Commencer {n} jours gratuits" },
   trial: {
     legal:
       "Essai gratuit de {n} jours. Ensuite, {price} par an avec renouvellement automatique. Annule au moins 24 h avant la fin de l'essai dans Réglages › Identifiant Apple › Abonnements pour ne rien payer.",

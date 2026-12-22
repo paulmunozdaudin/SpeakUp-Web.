@@ -37,7 +37,23 @@ export default function AccountAfterPurchasePage() {
         <p className="mt-2 text-[16px] leading-snug text-muted">{d.auth.afterPurchaseSubtitle}</p>
       </div>
       {/* Leaving is up to the effect above, so it only happens once. */}
-      <SocialButtons large next={AFTER} onSignedIn={() => {}} />
+      <SocialButtons
+        large
+        next={AFTER}
+        onSignedIn={() => {}}
+        note={
+          <p className="mx-auto mt-4 max-w-xs text-center text-[12.5px] leading-snug text-muted">
+            Al continuar aceptas los{" "}
+            <Link href="/terms" className="underline underline-offset-4">
+              Términos de Servicio
+            </Link>{" "}
+            y la{" "}
+            <Link href="/privacy" className="underline underline-offset-4">
+              Política de Privacidad
+            </Link>
+          </p>
+        }
+      />
       <Link
         href={`/signup?next=${encodeURIComponent(AFTER)}`}
         className="mt-5 block text-center text-[15px] font-medium text-muted"

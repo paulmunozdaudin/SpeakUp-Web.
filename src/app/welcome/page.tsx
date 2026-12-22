@@ -21,7 +21,6 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { AnalyticsCheckbox } from "@/components/legal/analytics-checkbox";
 import { usePremium } from "@/hooks/use-premium";
 import { useScreen } from "@/hooks/use-screen";
 import {
@@ -71,10 +70,6 @@ const FEELING_STYLE: Record<Feeling, { icon: LucideIcon; color: string }> = {
 
 type Step = "hello" | "goal" | "feeling" | "focus";
 const QUESTIONS: Step[] = ["goal", "feeling", "focus"];
-
-/** The tick on the measuring checkbox before "Start", kept while someone
- *  goes to read the privacy policy and comes back. */
-let measureDraft: boolean | null = null;
 
 function EloqMark({ size }: { size: number }) {
   return (
@@ -153,7 +148,30 @@ function WelcomeFlow() {
   const premium = usePremium();
   // Only where there is something to measure with (not in the 1.0 apps).
   const [canMeasure] = useState(analyticsAvailable);
-  const [measure, setMeasure] = useState(() => measureDraft ?? getAnalyticsConsent() === "granted");
+
+  const [proto, setProto] = useState("a");
+  const [asking, setAsking] = useState(false);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const v = params.get("v");
+    if (v) sessionStorage.setItem("proto", v);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setProto(v ?? sessionStorage.getItem("proto") ?? "a");
+    if (params.get("back") !== "1") return;
+    // Back from the Premium screen: the last question, as it was left.
+    const saved = getOnboarding();
+    setStep("focus");
+    setGoals(onboardingGoals(saved));
+    setFeeling(saved?.feeling);
+    setFocus(saved?.focus ?? []);
+  }, []);
+
+  function choose(granted: boolean) {
+    void hapticTap();
+    setAnalyticsConsent(granted);
+    logEvent("onboarding_start");
+    setStep("goal");
+  }
 
   // Opened from the profile to change the answers: start on the questions
   // with what was chosen before. Read after mount — the URL and the stored
@@ -182,15 +200,9 @@ function WelcomeFlow() {
 
   const answers = () => ({ name: name.trim() || undefined, goal, goals, feeling, focus });
 
-  /** Leaving the first screen: the checkbox as it stands is the answer. */
-  function answerMeasuring() {
-    if (canMeasure) setAnalyticsConsent(measure);
-  }
-
   function next() {
     void hapticTap();
     if (step === "hello") {
-      answerMeasuring();
       logEvent("onboarding_start");
       return setStep("goal");
     }
@@ -229,6 +241,7 @@ function WelcomeFlow() {
       questions: !goal && !feeling && focus.length === 0 ? "skipped" : "answered",
     });
     void hapticSuccess();
+    if (!premium.isPremium) window.history.replaceState(null, "", "/welcome?back=1");
     router.push(premium.isPremium ? "/home?tutorial=1" : "/premium?from=onboarding");
   }
 
@@ -284,22 +297,28 @@ function WelcomeFlow() {
                 <h1 className="mt-9 text-[40px] font-bold leading-[1.05] tracking-tight">{o.tagline}</h1>
                 <p className="mt-4 max-w-xs text-[17px] leading-snug text-muted">{o.welcomeSubtitle}</p>
               </div>
-              {canMeasure && (
-                <AnalyticsCheckbox
-                  checked={measure}
-                  onChange={(value) => {
-                    measureDraft = value;
-                    setMeasure(value);
-                  }}
-                />
+              {canMeasure && proto !== "c" ? (
+                <MeasureQuestion row={proto === "b"} onChoose={choose} />
+              ) : (
+                <button type="button" onClick={() => (canMeasure ? setAsking(true) : next())} className={cn(CHOICE, "w-full")}>
+                  {o.start}
+                </button>
               )}
-              <Button size="lg" className="h-14 w-full rounded-2xl text-base" onClick={next}>
-                {o.start}
-                <ArrowRight className="h-4.5 w-4.5" />
-              </Button>
+              {asking && (
+                <div className="fixed inset-0 z-50 flex items-end bg-black/60" onClick={() => setAsking(false)}>
+                  <div
+                    role="dialog"
+                    aria-modal="true"
+                    onClick={(event) => event.stopPropagation()}
+                    className="mx-auto w-full max-w-md rounded-t-[28px] bg-surface px-5 pb-[calc(env(safe-area-inset-bottom)+20px)] pt-6"
+                  >
+                    <p className="mb-2 text-[21px] font-bold leading-tight tracking-tight">Antes de empezar</p>
+                    <MeasureQuestion row onChoose={choose} />
+                  </div>
+                </div>
+              )}
               <Link
                 href={`/login?next=${encodeURIComponent("/premium?restore=1")}`}
-                onClick={answerMeasuring}
                 className="mt-4 block text-center text-[15px] font-medium text-muted"
               >
                 {o.haveAccount}
@@ -382,6 +401,32 @@ function WelcomeFlow() {
         </Button>
       )}
     </main>
+  );
+}
+
+/** Both answers look exactly the same: neither is pushed. */
+const CHOICE =
+  "flex h-14 cursor-pointer items-center justify-center rounded-2xl bg-accent px-3 text-[16px] font-semibold text-white active:opacity-80";
+
+function MeasureQuestion({ row, onChoose }: { row: boolean; onChoose: (granted: boolean) => void }) {
+  const d = useDict();
+  return (
+    <div>
+      <p className="mb-4 text-[14px] leading-snug text-muted">
+        ¿Nos dejas usar Google Analytics para ver cómo usas la app y mejorarla? Puedes cambiarlo cuando quieras en Ajustes.{" "}
+        <Link href="/privacy" className="font-medium text-accent underline underline-offset-4">
+          {d.appLegal.privacy}
+        </Link>
+      </p>
+      <div className={cn("grid gap-2.5", row && "grid-cols-2")}>
+        <button type="button" onClick={() => onChoose(true)} className={CHOICE}>
+          {row ? "Aceptar" : "Aceptar y empezar"}
+        </button>
+        <button type="button" onClick={() => onChoose(false)} className={CHOICE}>
+          {row ? "No aceptar" : "Empezar sin aceptar"}
+        </button>
+      </div>
+    </div>
   );
 }
 

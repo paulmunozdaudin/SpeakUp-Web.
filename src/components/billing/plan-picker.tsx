@@ -2,9 +2,9 @@
 
 import { Check } from "lucide-react";
 import { useDict, useLocale } from "@/lib/i18n";
-import { PAYWALL_COPY, storeCopy } from "@/lib/paywall-copy";
+import { PAYWALL_COPY, storeCopy, trialText } from "@/lib/paywall-copy";
 import { fill } from "@/lib/challenges";
-import { formatPrice, PLAN_IDS, pricePerWeek, savingVsWeekly, type PlanId } from "@/lib/plans";
+import { formatPrice, PLAN_IDS, pricePerWeek, planSaving, type PlanId } from "@/lib/plans";
 import { cn } from "@/utils/cn";
 
 export interface PlanPrice {
@@ -19,8 +19,8 @@ export interface PlanPrice {
 
 /**
  * The three Premium plans as a single choice: price per period, what it
- * comes to per week, its free trial and how much it saves against paying
- * weekly. What will be charged (the full price of the period) is always the
+ * comes to per week, its free trial and how much it saves against the
+ * dearest plan on offer. What will be charged (the full price of the period) is always the
  * most prominent of them: App Store rule 3.1.2.
  */
 export function PlanPicker({
@@ -39,20 +39,18 @@ export function PlanPicker({
   const m = d.premium;
   const { locale } = useLocale();
   const p = storeCopy(PAYWALL_COPY[locale]);
-  const weekly = prices.weekly?.price ?? 0;
   const offered = PLAN_IDS.filter((plan) => prices[plan]);
-  const best = offered.reduce<PlanId | null>(
-    (top, plan) =>
-      top === null || pricePerWeek(prices[plan]!.price, plan) < pricePerWeek(prices[top]!.price, top) ? plan : top,
-    null,
-  );
+  // Long prices (219.900 COP) take a smaller size, the same in every plan so
+  // they compare at a glance, and never below the rest of the numbers.
+  const longest = Math.max(0, ...offered.map((plan) => prices[plan]!.priceString.length));
+  const priceSize = longest > 12 ? "text-[19px]" : longest > 9 ? "text-[21px]" : "text-[24px]";
 
   return (
     <div role="radiogroup" aria-label={m.choosePlan} className="space-y-2.5">
       {offered.map((plan) => {
         const price = prices[plan]!;
         const active = plan === selected;
-        const saving = savingVsWeekly(price.price, plan, weekly);
+        const saving = planSaving(plan, prices);
         return (
           <button
             key={plan}
@@ -62,15 +60,22 @@ export function PlanPicker({
             disabled={disabled}
             onClick={() => onSelect(plan)}
             className={cn(
-              "relative flex w-full cursor-pointer items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left transition-colors disabled:opacity-60",
+              "block w-full cursor-pointer overflow-hidden rounded-2xl border-2 text-left transition-colors disabled:opacity-60",
               active ? "border-accent bg-accent-soft" : "border-border bg-surface",
             )}
           >
-            {plan === best && offered.length > 1 && (
-              <span className="absolute -top-2.5 right-3 rounded-full bg-[#facc15] px-2.5 py-0.5 text-[11px] font-bold text-[#422006]">
-                {m.best}
+            {/* Only while this person can still get the free trial. */}
+            {price.trialDays ? (
+              <span
+                className={cn(
+                  "block px-4 py-1 text-center text-[13px] font-semibold",
+                  active ? "bg-accent text-white" : "bg-foreground/10 text-foreground",
+                )}
+              >
+                {trialText(p.trialBand, price.trialDays)}
               </span>
-            )}
+            ) : null}
+            <span className="flex items-center gap-3 px-4 py-2.5">
             <span
               className={cn(
                 "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2",
@@ -79,7 +84,8 @@ export function PlanPicker({
             >
               {active && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
             </span>
-            <span className="min-w-0 flex-1">
+            <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <span className="min-w-[7.5rem] flex-1">
               <span className="flex flex-wrap items-center gap-x-2">
                 <span className="text-[15.5px] font-bold">{m.plans[plan]}</span>
                 {saving > 0 && (
@@ -93,15 +99,12 @@ export function PlanPicker({
                   {fill(m.perWeek, { price: formatPrice(pricePerWeek(price.price, plan), locale, price.currency) })}
                 </span>
               )}
-              {price.trialDays ? (
-                <span className="block text-[12.5px] leading-snug text-muted">
-                  {fill(p.trialPlanHint, { n: price.trialDays })}
-                </span>
-              ) : null}
             </span>
-            <span className="shrink-0 text-right">
-              <span className="block text-[22px] font-extrabold leading-tight tracking-tight tabular-nums">{price.priceString}</span>
+            <span className="ml-auto max-w-full text-right">
+              <span className={cn("block font-extrabold leading-tight tracking-tight tabular-nums", priceSize)}>{price.priceString}</span>
               <span className="block text-[11.5px] text-muted">{m.per[plan]}</span>
+            </span>
+            </span>
             </span>
           </button>
         );
