@@ -869,7 +869,7 @@ export const en = {
   },
   analyticsConsent: {
     askTitle: "Before we start",
-    ask: "Can we use Google Analytics to see how you use the app and improve it? You can change this whenever you want in Settings.",
+    ask: "Can we use Google Analytics to see how you use the app and improve it? You can change this whenever you want in Privacy.",
     reject: "Don't accept",
     webText: "Can we use Google Analytics cookies to count visits and see which ads work? Never your voice or what you say.",
     accept: "Accept",
@@ -2048,7 +2048,7 @@ export const es: Dictionary = {
   },
   analyticsConsent: {
     askTitle: "Antes de empezar",
-    ask: "¿Nos dejas usar Google Analytics para ver cómo usas la app y mejorarla? Puedes cambiarlo cuando quieras en Ajustes.",
+    ask: "¿Nos dejas usar Google Analytics para ver cómo usas la app y mejorarla? Puedes cambiarlo cuando quieras en Privacidad.",
     reject: "No aceptar",
     webText: "¿Podemos usar cookies de Google Analytics para contar visitas y saber qué anuncios funcionan? Nunca tu voz ni lo que dices.",
     accept: "Aceptar",
@@ -3219,7 +3219,7 @@ export const fr: Dictionary = {
   },
   analyticsConsent: {
     askTitle: "Avant de commencer",
-    ask: "Tu nous laisses utiliser Google Analytics pour voir comment tu utilises l'app et l'améliorer ? Tu peux changer d'avis quand tu veux dans les Réglages.",
+    ask: "Tu nous laisses utiliser Google Analytics pour voir comment tu utilises l'app et l'améliorer ? Tu peux changer d'avis quand tu veux dans Confidentialité.",
     reject: "Ne pas accepter",
     webText: "Pouvons-nous utiliser les cookies de Google Analytics pour compter les visites et savoir quelles publicités fonctionnent ? Jamais ta voix ni ce que tu dis.",
     accept: "Accepter",

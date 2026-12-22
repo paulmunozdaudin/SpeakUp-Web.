@@ -55,6 +55,8 @@ export interface PaywallCopy {
     cancelTrial: TrialText;
     cancel: string;
     restore: string;
+    /** Under "nothing to restore": whoever paid on another phone. */
+    signIn: string;
     terms: string;
     privacy: string;
   };
@@ -102,6 +104,7 @@ const es: PaywallCopy = {
     cancelTrial: { one: "Cancela hoy en {store} y no pagas.", other: "Cancela en {store} 24 h antes y no pagas." },
     cancel: "Cancela cuando quieras en {store}.",
     restore: "Restaurar",
+    signIn: "Entrar con mi cuenta",
     terms: "Términos",
     privacy: "Privacidad",
   },
@@ -149,6 +152,7 @@ const en: PaywallCopy = {
     cancelTrial: { one: "Cancel today in {store} and you don't pay.", other: "Cancel in {store} 24 h before and you don't pay." },
     cancel: "Cancel whenever you want in {store}.",
     restore: "Restore",
+    signIn: "Sign in with my account",
     terms: "Terms",
     privacy: "Privacy",
   },
@@ -196,6 +200,7 @@ const fr: PaywallCopy = {
     cancelTrial: { one: "Annule aujourd'hui dans {store} et tu ne paies rien.", other: "Annule dans {store} 24 h avant et tu ne paies rien." },
     cancel: "Annule quand tu veux dans {store}.",
     restore: "Restaurer",
+    signIn: "Me connecter avec mon compte",
     terms: "Conditions",
     privacy: "Confidentialité",
   },

@@ -2,9 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
-  BarChart3,
   Bell,
   Check,
   ChevronLeft,
@@ -24,9 +22,11 @@ import {
   Vibrate,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { AccountActions } from "@/components/settings/account-actions";
+import { AnalyticsRow } from "@/components/settings/analytics-row";
+import { ROW, RowIcon, Section, Toggle } from "@/components/settings/ui";
 import { useMounted } from "@/hooks/use-mounted";
 import { useUser } from "@/hooks/use-user";
-import { appleCodeForAccountDeletion } from "@/lib/social-auth";
 import { useTheme, type Theme } from "@/components/theme/theme-provider";
 import { useOnboarding } from "@/hooks/use-onboarding";
 import { useFreeQuota } from "@/hooks/use-free-quota";
@@ -51,15 +51,7 @@ import {
   readReminder,
   type ReminderSettings,
 } from "@/lib/reminders";
-import {
-  ANALYTICS_CONSENT_EVENT,
-  analyticsAvailable,
-  getAnalyticsConsent,
-  logEvent,
-  setAnalyticsConsent,
-} from "@/lib/analytics";
-import { signOut } from "@/services/auth.service";
-import { authHeaders } from "@/lib/firebase/client";
+import { logEvent } from "@/lib/analytics";
 import { cn } from "@/utils/cn";
 
 const LANGUAGES: { value: Locale; label: string }[] = [
@@ -74,54 +66,6 @@ const THEMES: { value: Theme; label: "themeLight" | "themeDark" | "themeSystem";
   { value: "system", label: "themeSystem", icon: Smartphone },
 ];
 
-function Section({ title, children, className }: { title?: string; children: React.ReactNode; className?: string }) {
-  return (
-    <section className={className}>
-      {title && (
-        <h2 className="mb-2 px-1 text-xs font-semibold uppercase tracking-[0.06em] text-muted">{title}</h2>
-      )}
-      <div className="divide-y divide-border overflow-hidden rounded-3xl bg-surface">{children}</div>
-    </section>
-  );
-}
-
-function RowIcon({ icon: Icon, color }: { icon: LucideIcon; color: string }) {
-  return (
-    <span
-      className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[9px] text-white"
-      style={{ backgroundColor: color }}
-    >
-      <Icon className="h-[17px] w-[17px]" />
-    </span>
-  );
-}
-
-const ROW = "flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left text-[15.5px]";
-
-function Toggle({ on, onChange, label, disabled }: { on: boolean; onChange: (next: boolean) => void; label: string; disabled?: boolean }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      aria-label={label}
-      disabled={disabled}
-      onClick={() => onChange(!on)}
-      className={cn(
-        "relative h-7 w-[46px] shrink-0 cursor-pointer rounded-full transition-colors disabled:opacity-60",
-        on ? "bg-[#34d399]" : "bg-foreground/20",
-      )}
-    >
-      <span
-        className={cn(
-          "absolute top-[3px] h-[22px] w-[22px] rounded-full bg-white transition-all",
-          on ? "left-[21px]" : "left-[3px]",
-        )}
-      />
-    </button>
-  );
-}
-
 /**
  * Everything you can change, in one place: account, appearance (light,
  * dark or the device's), language, the daily
@@ -132,7 +76,6 @@ export default function SettingsPage() {
   const d = useDict();
   const a = d.appUi;
   const r = d.challenges.reminder;
-  const router = useRouter();
   const { locale, setLocale } = useLocale();
   const { user, loading: userLoading } = useUser();
   const plan = useOnboarding();
@@ -148,28 +91,20 @@ export default function SettingsPage() {
   const [busy, setBusy] = useState(false);
   const [haptics, setHaptics] = useState(true);
   const [aiGranted, setAiGranted] = useState(false);
-  // null: there is nothing to measure here (1.0 apps).
-  const [analyticsOn, setAnalyticsOn] = useState<boolean | null>(null);
   const [adminPremium, setAdminPremium] = useState(false);
   const [version, setVersion] = useState<string | null>(null);
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [accountBusy, setAccountBusy] = useState(false);
-  const [deleteError, setDeleteError] = useState(false);
 
   // Stored preferences and the app's version are browser-only facts.
   useEffect(() => {
     const syncConsent = () => setAiGranted(hasAiConsent());
-    const syncAnalytics = () => setAnalyticsOn(analyticsAvailable() ? getAnalyticsConsent() === "granted" : null);
     const syncAdmin = () => setAdminPremium(adminUsesPremium());
     /* eslint-disable react-hooks/set-state-in-effect */
     setReminder(readReminder());
     setHaptics(hapticsEnabled());
     syncConsent();
-    syncAnalytics();
     syncAdmin();
     /* eslint-enable react-hooks/set-state-in-effect */
     window.addEventListener(AI_CONSENT_CHANGE_EVENT, syncConsent);
-    window.addEventListener(ANALYTICS_CONSENT_EVENT, syncAnalytics);
     window.addEventListener(ADMIN_PREVIEW_EVENT, syncAdmin);
     if (isNativeApp()) {
       import("@capacitor/app")
@@ -179,7 +114,6 @@ export default function SettingsPage() {
     }
     return () => {
       window.removeEventListener(AI_CONSENT_CHANGE_EVENT, syncConsent);
-      window.removeEventListener(ANALYTICS_CONSENT_EVENT, syncAnalytics);
       window.removeEventListener(ADMIN_PREVIEW_EVENT, syncAdmin);
     };
   }, []);
@@ -200,31 +134,6 @@ export default function SettingsPage() {
     await disableReminder();
     setReminder((current) => ({ ...current, enabled: false }));
     setBusy(false);
-  }
-
-  async function handleSignOut() {
-    setAccountBusy(true);
-    await signOut();
-    router.push(isNativeApp() ? "/home" : "/");
-  }
-
-  async function handleDelete() {
-    setAccountBusy(true);
-    setDeleteError(false);
-    // Made with Apple: Apple asks to confirm, so its access can be revoked.
-    const appleAuthorizationCode = await appleCodeForAccountDeletion(user?.providers);
-    const response = await fetch("/api/account/delete", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...(await authHeaders()) },
-      body: JSON.stringify(appleAuthorizationCode ? { appleAuthorizationCode } : {}),
-    }).catch(() => null);
-    if (!response?.ok) {
-      setDeleteError(true);
-      setAccountBusy(false);
-      return;
-    }
-    await signOut().catch(() => {});
-    router.push(isNativeApp() ? "/home" : "/");
   }
 
   const time = formatTime(reminder.hour, reminder.minute);
@@ -409,18 +318,7 @@ export default function SettingsPage() {
             }}
           />
         </div>
-        {analyticsOn !== null && (
-          <div className={ROW}>
-            <RowIcon icon={BarChart3} color="#0ea5e9" />
-            <span className="min-w-0 flex-1">
-              <span className="block">{d.analyticsConsent.settingsTitle}</span>
-              <span className="block text-[12.5px] leading-snug text-muted">
-                {analyticsOn ? d.analyticsConsent.settingsOn : d.analyticsConsent.settingsOff}
-              </span>
-            </span>
-            <Toggle on={analyticsOn} label={d.analyticsConsent.settingsTitle} onChange={setAnalyticsConsent} />
-          </div>
-        )}
+        <AnalyticsRow />
         <Link href="/privacy" className={ROW}>
           <RowIcon icon={FileText} color="#3f3f46" />
           <span className="flex-1">{d.appLegal.privacy}</span>
@@ -466,55 +364,7 @@ export default function SettingsPage() {
         </button>
       </Section>
 
-      {user && (
-        <>
-          <Section>
-            <button
-              type="button"
-              disabled={accountBusy}
-              onClick={handleSignOut}
-              className={cn(ROW, "cursor-pointer justify-center font-semibold text-danger disabled:opacity-60")}
-            >
-              {d.common.logOut}
-            </button>
-            {!confirmingDelete && (
-              <button
-                type="button"
-                disabled={accountBusy}
-                onClick={() => setConfirmingDelete(true)}
-                className={cn(ROW, "cursor-pointer justify-center font-medium text-danger disabled:opacity-60")}
-              >
-                {d.profile.deleteAccount}
-              </button>
-            )}
-          </Section>
-
-          {confirmingDelete && (
-            <div className="rounded-3xl border border-danger/30 bg-danger/10 p-4">
-              <p className="text-sm text-danger">{d.profile.deleteAccountWarning}</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  disabled={accountBusy}
-                  onClick={handleDelete}
-                  className="h-11 cursor-pointer rounded-2xl bg-danger px-4 text-sm font-semibold text-white disabled:opacity-60"
-                >
-                  {d.profile.deleteAccountConfirm}
-                </button>
-                <button
-                  type="button"
-                  disabled={accountBusy}
-                  onClick={() => setConfirmingDelete(false)}
-                  className="h-11 cursor-pointer rounded-2xl bg-surface px-4 text-sm font-semibold"
-                >
-                  {d.common.cancel}
-                </button>
-              </div>
-              {deleteError && <p className="mt-3 text-sm text-danger">{d.profile.deleteAccountError}</p>}
-            </div>
-          )}
-        </>
-      )}
+      <AccountActions withSignOut />
 
       {version && <p className="text-center text-[11.5px] text-muted">{fill(a.version, { v: version })}</p>}
     </div>

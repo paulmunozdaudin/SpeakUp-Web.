@@ -16,9 +16,14 @@ import { PAYWALL_COPY, storeCopy, trialText } from "@/lib/paywall-copy";
 import { DEFAULT_PLAN, formatPrice, PLAN_IDS, planSaving, pricePerWeek, type PlanId } from "@/lib/plans";
 import { lastStoreProducts, loadStoreProducts, purchasePlan, restorePurchases, type StoreProduct } from "@/lib/purchases";
 import { scheduleTrialReminder } from "@/lib/reminders";
+import { signOut } from "@/services/auth.service";
 import { cn } from "@/utils/cn";
 
 type Products = Partial<Record<PlanId, StoreProduct>>;
+
+/** The plan last marked since the app was opened: coming back from the terms
+ *  or the privacy page, the screen is as it was. */
+let lastWanted: PlanId = DEFAULT_PLAN;
 
 /** The picture takes the room left above the headline; with less than this
  *  (small phones) there is none. */
@@ -35,7 +40,9 @@ const TITLE_SIZES = [16, 15, 14];
  *  arrives (it can start loading after this) or the room for it changes. */
 function measureText(texts: Element[], measure: () => void): () => void {
   measure();
-  const observer = new ResizeObserver(measure);
+  // On the next frame: changing sizes inside the notice itself is reported
+  // by the browser as an error.
+  const observer = new ResizeObserver(() => requestAnimationFrame(measure));
   texts.forEach((text) => observer.observe(text));
   document.fonts?.addEventListener("loadingdone", measure);
   return () => {
@@ -77,13 +84,16 @@ export function AppPaywall() {
   const c = p.app;
   const router = useRouter();
   const { resolvedTheme } = useTheme();
-  const { user, loading: userLoading } = useUser();
+  const { user } = useUser();
 
   // undefined: still asking the store; null: it has no prices.
   const [store, setStore] = useState<Products | null | undefined>(() => lastStoreProducts() ?? undefined);
-  const [wanted, setWanted] = useState<PlanId>(DEFAULT_PLAN);
+  const [wanted, setWanted] = useState<PlanId>(lastWanted);
+  useEffect(() => {
+    lastWanted = wanted;
+  }, [wanted]);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ text: string; signIn?: boolean } | null>(null);
   // Read once: this screen only exists in the browser (AppOnly).
   const [fromQuestions] = useState(cameFromQuestions);
 
@@ -159,7 +169,7 @@ export function AppPaywall() {
     if (outcome === "cancelled") logEvent("purchase_cancel", { plan });
     if (outcome === "failed") {
       logEvent("purchase_fail", { plan });
-      setMessage(m.purchaseFailed);
+      setMessage({ text: m.purchaseFailed });
     }
     setBusy(false);
   }
@@ -169,8 +179,20 @@ export function AppPaywall() {
     setBusy(true);
     const found = await restorePurchases();
     logEvent("restore_purchases", { result: found ? "found" : "not_found" });
-    setMessage(found ? m.restored : isAndroidApp() ? m.nothingToRestoreAndroid : m.nothingToRestore);
+    setMessage(
+      found
+        ? { text: m.restored }
+        : { text: isAndroidApp() ? m.nothingToRestoreAndroid : m.nothingToRestore, signIn: true },
+    );
     setBusy(false);
+  }
+
+  /** For whoever paid on another phone: their account brings the plan back.
+   *  Signed in already, it was not with that account, so it is left first. */
+  async function handleSignIn() {
+    setBusy(true);
+    if (user) await signOut();
+    router.push(`/login?next=${encodeURIComponent("/premium?restore=1")}`);
   }
 
   const storeName = isAndroidApp() ? "Google Play" : { es: "la App Store", en: "the App Store", fr: "l'App Store" }[locale];
@@ -231,7 +253,7 @@ export function AppPaywall() {
     if (!box) return;
     const measure = () => setShowHero(box.clientHeight >= HERO_MIN_HEIGHT);
     measure();
-    const observer = new ResizeObserver(measure);
+    const observer = new ResizeObserver(() => requestAnimationFrame(measure));
     observer.observe(box);
     return () => observer.disconnect();
   }, []);
@@ -398,37 +420,42 @@ export function AppPaywall() {
               <Link href="/terms" className={link}>
                 {c.terms}
               </Link>
+              {/* In the apps this page also has the switch for Google
+                  Analytics and deleting the account: both have to be
+                  possible without paying. */}
               <Link href="/privacy" className={link}>
                 {c.privacy}
               </Link>
-              {/* For everyone: taking back the permission to measure, and
-                  deleting the account, have to be possible without paying. */}
-              <Link href="/settings" className={link}>
-                {d.appUi.settings}
-              </Link>
-            </DotRow>
-            <DotRow>
-              {/* A new phone or a reinstall: sign in, and the plan they have
-                  comes back without paying. */}
-              {!fromQuestions && !userLoading && !user && (
-                <Link href={`/login?next=${encodeURIComponent("/premium?restore=1")}`} className={link}>
-                  {d.onboarding.haveAccount}
-                </Link>
-              )}
             </DotRow>
           </div>
         </div>
       </div>
 
       {message && (
-        <button
-          type="button"
+        <div
           role="status"
-          onClick={() => setMessage(null)}
-          className="fixed inset-x-5 top-[calc(env(safe-area-inset-top)+8px)] z-50 mx-auto max-w-md cursor-pointer rounded-2xl bg-foreground px-4 py-3 text-center text-[14px] leading-snug text-background"
+          className="fixed inset-x-5 top-[calc(env(safe-area-inset-top)+8px)] z-50 mx-auto max-w-md rounded-2xl bg-foreground text-center text-background"
         >
-          {message}
-        </button>
+          <button
+            type="button"
+            onClick={() => setMessage(null)}
+            className="block w-full cursor-pointer px-4 py-3 text-[14px] leading-snug"
+          >
+            {message.text}
+          </button>
+          {message.signIn && (
+            <div className="px-3 pb-3">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleSignIn()}
+                className="h-11 w-full cursor-pointer rounded-xl bg-background text-[15px] font-semibold text-foreground disabled:opacity-60"
+              >
+                {c.signIn}
+              </button>
+            </div>
+          )}
+        </div>
       )}
     </div>
   );

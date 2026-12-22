@@ -10,8 +10,9 @@ import { isNativeApp } from "@/lib/native";
 import type { LegalContent } from "@/content/legal/types";
 
 /** Shared reading layout for /privacy, /terms and /support — follows the site's
- *  language toggle, so switching languages anywhere carries over here too. */
-export function LegalPage({ content }: { content: LegalContent }) {
+ *  language toggle, so switching languages anywhere carries over here too.
+ *  `top`: something to show before the text. */
+export function LegalPage({ content, top }: { content: LegalContent; top?: React.ReactNode }) {
   const { locale } = useLocale();
   const d = useDict();
   const doc = content[locale];
@@ -41,6 +42,8 @@ export function LegalPage({ content }: { content: LegalContent }) {
           <ThemeToggle />
         </div>
       </div>
+
+      {top}
 
       <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
         {doc.title}
