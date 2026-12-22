@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Crown, Settings, Users, X } from "lucide-react";
+import { Crown, RotateCcw, Settings, Users, X } from "lucide-react";
 import { useImmersive } from "@/hooks/use-immersive";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { usePremium } from "@/hooks/use-premium";
@@ -11,7 +11,7 @@ import { useFreeQuota } from "@/hooks/use-free-quota";
 import { useUser } from "@/hooks/use-user";
 import { useWebPlans } from "@/hooks/use-web-plans";
 import { useScreen } from "@/hooks/use-screen";
-import { logEvent, type PaywallStep } from "@/lib/analytics";
+import { logEvent } from "@/lib/analytics";
 import { useDict, useLocale } from "@/lib/i18n";
 import { fill } from "@/lib/challenges";
 import { hapticSuccess, isAndroidApp } from "@/lib/native";
@@ -27,11 +27,9 @@ import { openBillingPortal, startProCheckout } from "@/services/billing.service"
 import { ManualPaymentNotice } from "@/components/billing/manual-payment-notice";
 import { PlanPicker, type PlanPrice } from "@/components/billing/plan-picker";
 import { PremiumCarousel } from "@/components/billing/premium-carousel";
-import { TrialOffer } from "@/components/billing/trial-offer";
-import { ExitOffer } from "@/components/billing/exit-offer";
 import { AskParentsSheet } from "@/components/billing/ask-parents-sheet";
 import { PAYWALL_COPY, storeCopy } from "@/lib/paywall-copy";
-import { scheduleComeBackReminder, scheduleTrialReminder } from "@/lib/reminders";
+import { scheduleTrialReminder } from "@/lib/reminders";
 import { getSession } from "@/services/sessions.service";
 import { useSessions } from "@/hooks/use-sessions";
 import { computeChallengeProgress } from "@/lib/challenges";
@@ -41,7 +39,10 @@ import { scoreLabelKey } from "@/utils/score";
 
 
 /**
- * The Premium screen: what it gives, the three plans and one button. In
+ * The Premium screen, the only paywall: what it gives, the three plans and
+ * one button. Without Premium it can't be closed: where the X would be there
+ * is Settings (deleting the account, permissions), also without an account.
+ * Someone who already has Premium gets the X to go back. In
  * the iOS app the purchase goes through Apple (StoreKit) and the prices
  * come from the App Store; on the website it goes to the Lemon Squeezy
  * checkout, which needs an account.
@@ -55,9 +56,7 @@ export default function PremiumPage() {
   useImmersive(native);
   const { user, loading: userLoading } = useUser();
   const premium = usePremium();
-  // Free practice used: there is nowhere to go back to (see PaywallGate),
-  // so the close button gives way to Settings — account, sign-in to
-  // restore a plan bought elsewhere, legal.
+  // Free practice used (in the apps there is none): see PaywallGate.
   const quota = useFreeQuota();
   const hardLocked = quota !== null && quota.left === 0;
   const { sessions } = useSessions();
@@ -74,7 +73,7 @@ export default function PremiumPage() {
   // saw their score and the full analysis is locked (?from=result).
   const [reason, setReason] = useState<"limit" | "result" | "challenge" | "daily" | "level" | "practice" | null>(null);
   const [challenge, setChallenge] = useState<ChallengeType | null>(null);
-  // Development only: ?previewTrial shows the free-trial screens in a
+  // Development only: ?previewTrial shows the yearly plan's free trial in a
   // browser, where the App Store (and its trial) isn't available.
   const [previewTrial, setPreviewTrial] = useState(false);
   // The practice that brought them here (?id=), to show its score.
@@ -112,14 +111,16 @@ export default function PremiumPage() {
     logEvent("paywall_view", { from: new URLSearchParams(window.location.search).get("from") ?? "other" });
   }, [premium.loading, premium.isPremium, userLoading]);
   const p = storeCopy(PAYWALL_COPY[locale]);
-  const [view, setView] = useState<"plans" | "trial" | "exit">("plans");
-  const [trialSeen, setTrialSeen] = useState(false);
-  const [exitSeen, setExitSeen] = useState(false);
   const [parentsOpen, setParentsOpen] = useState(false);
 
+  // Asks the store for the plans; "Try again" asks once more. A store that
+  // never answers counts as "no prices" after a while, so there is always
+  // a way to retry (an answer that comes later is still used).
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!native) return;
     let cancelled = false;
+    const giveUp = window.setTimeout(() => setStore((current) => (current === undefined ? null : current)), 12_000);
     loadStoreProducts().then((products) => {
       if (cancelled) return;
       setStore(products);
@@ -131,8 +132,32 @@ export default function PremiumPage() {
     });
     return () => {
       cancelled = true;
+      window.clearTimeout(giveUp);
     };
-  }, [native]);
+  }, [native, attempt, setSelected]);
+
+  function retryStore() {
+    setMessage(null);
+    setStore(undefined);
+    setAttempt((n) => n + 1);
+  }
+
+  // No prices, and the connection comes back or the person returns to the
+  // app: asked again without having to tap.
+  useEffect(() => {
+    if (!native || store !== null) return;
+    const again = () => {
+      if (document.visibilityState !== "visible") return;
+      setStore(undefined);
+      setAttempt((n) => n + 1);
+    };
+    window.addEventListener("online", again);
+    document.addEventListener("visibilitychange", again);
+    return () => {
+      window.removeEventListener("online", again);
+      document.removeEventListener("visibilitychange", again);
+    };
+  }, [native, store]);
 
   // No price is ever written in the code. In the app: what the store
   // (App Store / Google Play) reports. On the website: Lemon Squeezy.
@@ -145,63 +170,32 @@ export default function PremiumPage() {
     }
   }
   if (previewTrial && prices.yearly) prices.yearly = { ...prices.yearly, trialDays: 3 };
-  const trialDays = prices.yearly?.trialDays;
   const canAskParents = native || previewTrial;
-
-  // The order, always: all the plans first; closing them shows the yearly
-  // plan's free trial; closing that, "before you go" (see close()).
 
   const storeLoading = native && store === undefined;
   // No prices to show: the store (apps) or Lemon Squeezy (website) didn't answer.
   const storeMissing = native ? store === null : webLoaded && Object.keys(prices).length === 0;
   const chosen = prices[selected];
 
-  // Which of the three offers is on screen, for the counts below.
-  const step: PaywallStep =
-    view === "exit" && prices.weekly ? "before_you_go" : view === "trial" && trialDays && prices.yearly ? "trial" : "plans";
   const selling = !premium.loading && !userLoading && !premium.isPremium;
-  const countedStep = useRef<PaywallStep | null>(null);
-  useEffect(() => {
-    if (!selling || countedStep.current === step) return;
-    countedStep.current = step;
-    logEvent("paywall_step", { paywall_step: step });
-  }, [selling, step]);
-  useScreen(
-    premium.isPremium ? "premium_active" : !selling ? null : parentsOpen ? "ask_parents" : `paywall_${step}`,
-  );
+  useScreen(premium.isPremium ? "premium_active" : !selling ? null : parentsOpen ? "ask_parents" : "paywall_plans");
 
-  // Closing walks through the other offers before leaving: the free trial,
-  // then "before you go" (weekly plan, parents, a reminder tomorrow).
-  const exitAvailable = !premium.isPremium && Boolean(prices.weekly) && (!storeMissing || previewTrial);
+  /** Only with Premium. Back to where they were — or into the app, when
+   *  Premium started right here (behind there is only the welcome). */
   function close() {
-    if (selling) logEvent("paywall_close", { paywall_step: step });
-    if (trialDays && !trialSeen && !premium.isPremium) {
-      setTrialSeen(true);
-      setSelected("yearly");
-      setView("trial");
-      return;
-    }
-    if (exitAvailable && !exitSeen) {
-      setExitSeen(true);
-      setView("exit");
-      return;
-    }
-    // After the first practice there is nothing to go back to.
-    if (hardLocked) {
-      setView("exit");
-      return;
-    }
-    if (window.history.length > 1) router.back();
+    if (native && counted.current) router.replace("/home");
+    else if (window.history.length > 1) router.back();
     else router.push(native ? "/home" : "/profile");
   }
 
-  async function handleContinue(plan: PlanId = selected) {
+  async function handleContinue() {
+    const plan = selected;
     setMessage(null);
     setManualPayment(false);
     setBusy(true);
     if (native) {
       const trial = prices[plan]?.trialDays;
-      logEvent("begin_checkout", { plan, paywall_step: step });
+      logEvent("begin_checkout", { plan });
       const outcome = await purchasePlan(plan, trial);
       if (outcome === "purchased") {
         void hapticSuccess();
@@ -216,8 +210,8 @@ export default function PremiumPage() {
           return;
         }
       }
-      if (outcome === "cancelled") logEvent("purchase_cancel", { plan, paywall_step: step });
-      if (outcome === "failed") logEvent("purchase_fail", { plan, paywall_step: step });
+      if (outcome === "cancelled") logEvent("purchase_cancel", { plan });
+      if (outcome === "failed") logEvent("purchase_fail", { plan });
       if (outcome === "failed") setMessage({ tone: "error", text: m.purchaseFailed });
       setBusy(false);
       return;
@@ -295,69 +289,15 @@ export default function PremiumPage() {
                   : a.limitReached
                 : null;
 
-  if (view === "exit" && prices.weekly && !premium.isPremium) {
-    return (
-      <>
-        <ExitOffer
-          weeklyPriceString={prices.weekly.priceString}
-          busy={busy || storeLoading}
-          locked={hardLocked}
-          onBuyWeekly={() => {
-            setSelected("weekly");
-            void handleContinue("weekly");
-          }}
-          onAskParents={() => setParentsOpen(true)}
-          onRemind={() => scheduleComeBackReminder({ title: p.exit.notifTitle, body: p.exit.notifBody })}
-          onAllPlans={() => setView("plans")}
-          onClose={() => {
-            logEvent("paywall_close", { paywall_step: step });
-            if (window.history.length > 1) router.back();
-            else router.push(native ? "/home" : "/profile");
-          }}
-        />
-        {message && (
-          <p className="mx-auto mt-3 max-w-md rounded-2xl bg-danger/10 px-4 py-2.5 text-center text-sm text-danger">{message.text}</p>
-        )}
-        {parentsSheet}
-      </>
-    );
-  }
-
-  if (view === "trial" && trialDays && prices.yearly && !premium.isPremium) {
-    return (
-      <>
-        <TrialOffer
-          score={score}
-          trialDays={trialDays}
-          priceString={prices.yearly.priceString}
-          busy={busy || storeLoading}
-          context={contextText ?? undefined}
-          onStart={() => {
-            setSelected("yearly");
-            void handleContinue("yearly");
-          }}
-          onAllPlans={() => setView("plans")}
-          onAskParents={() => setParentsOpen(true)}
-          onRestore={native ? handleRestore : undefined}
-          onClose={close}
-        />
-        {message && (
-          <p className="mx-auto mt-3 max-w-md rounded-2xl bg-danger/10 px-4 py-2.5 text-center text-sm text-danger">{message.text}</p>
-        )}
-        {parentsSheet}
-      </>
-    );
-  }
-
   return (
     <div className={native && !premium.isPremium ? "relative mx-auto max-w-md pb-52" : "relative mx-auto max-w-md pb-4"}>
       <div
         aria-hidden
         className="pointer-events-none absolute -inset-x-4 -top-24 -z-10 h-[460px] bg-[radial-gradient(ellipse_110%_70%_at_50%_0%,color-mix(in_srgb,#facc15_16%,transparent)_0%,transparent_70%)]"
       />
-      {hardLocked && !trialDays && !exitAvailable ? (
-        // Nothing to go back to without Premium: Settings instead (account,
-        // restoring a purchase, legal, deleting the account).
+      {!premium.isPremium ? (
+        // Nothing to go back to without Premium: Settings instead (deleting
+        // the account, permissions, legal), with or without an account.
         <Link
           href="/settings"
           aria-label={d.appUi.settings}
@@ -387,6 +327,10 @@ export default function PremiumPage() {
         <p className="mx-auto mt-1.5 max-w-xs text-[14px] leading-snug text-muted">
           {premium.isPremium ? m.activeText : m.subtitle}
         </p>
+        {/* Google Play asks for it to be said plainly. */}
+        {!premium.isPremium && (
+          <p className="mx-auto mt-2 max-w-xs text-[14px] font-semibold leading-snug">{p.subscriptionNeeded}</p>
+        )}
       </div>
 
       {score !== undefined && !premium.isPremium && (
@@ -401,7 +345,7 @@ export default function PremiumPage() {
         </p>
       )}
 
-      <PremiumCarousel className="mt-5" active={premium.isPremium} />
+      {premium.isPremium && <PremiumCarousel className="mt-5" active />}
 
       {premium.isPremium ? (
         // An account-level plan bought on the website is managed there.
@@ -422,6 +366,18 @@ export default function PremiumPage() {
           </h2>
           {storeLoading ? (
             <p className="rounded-2xl bg-surface px-4 py-6 text-center text-sm text-muted">{m.loadingStore}</p>
+          ) : native && storeMissing ? (
+            <div role="alert" className="rounded-2xl bg-surface px-4 py-5 text-center">
+              <p className="text-[14px] leading-snug text-muted">{p.pricesFailed}</p>
+              <button
+                type="button"
+                onClick={retryStore}
+                className="mt-3.5 inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-accent-soft px-5 text-[15px] font-semibold text-accent"
+              >
+                <RotateCcw className="h-4 w-4" />
+                {p.retry}
+              </button>
+            </div>
           ) : (
             <PlanPicker prices={prices} selected={selected} onSelect={(plan) => {
                 setSelected(plan);
@@ -467,7 +423,9 @@ export default function PremiumPage() {
               )}
               <p className="mt-2.5 text-center text-[11.5px] leading-snug text-muted">
                 {storeMissing
-                  ? m.storeUnavailable
+                  ? native
+                    ? ""
+                    : m.storeUnavailable
                   : chosen?.trialDays
                     ? fill(p.trial.legal, { n: chosen.trialDays, price: chosen.priceString })
                     : chosen && !storeLoading
@@ -491,6 +449,10 @@ export default function PremiumPage() {
         </p>
       )}
       {manualPayment && <ManualPaymentNotice />}
+
+      {/* Below the plans, so the full price is on screen from the start on
+          small phones too, not only the free days. */}
+      {!premium.isPremium && <PremiumCarousel className="mt-6" />}
 
       <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs font-medium text-muted">
         {native && (

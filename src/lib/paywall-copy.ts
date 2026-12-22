@@ -3,7 +3,7 @@ import { isAndroidApp } from "@/lib/native";
 
 /**
  * Text for the paywall's newer pieces: the "what you get" carousel, the
- * free-trial screen and "Ask your parents". Placeholders in {braces} are
+ * yearly plan's free trial and "Ask your parents". Placeholders in {braces} are
  * filled with fill() from "@/lib/challenges".
  */
 export interface PaywallCopy {
@@ -18,48 +18,21 @@ export interface PaywallCopy {
     progress: { title: string; caption: string };
     modes: { title: string };
   };
+  /** Eloq is only for subscribers (Google Play asks for it to be said). */
+  subscriptionNeeded: string;
+  /** The store gave no prices, or there is no connection. */
+  pricesFailed: string;
+  retry: string;
   /** Shown on the yearly plan when it has a free trial. */
-  trialTag: string;
   trialPlanHint: string;
   ctaTrial: string;
   trial: {
-    title: string;
-    subtitle: string;
-    timelineTitle: string;
-    today: string;
-    todayText: string;
-    remindDay: string;
-    remindText: string;
-    chargeDay: string;
-    chargeText: string;
-    summary: string;
-    noChargeToday: string;
     legal: string;
-    cta: string;
-    allPlans: string;
     reminderTitle: string;
     reminderBody: string;
   };
-  /** "Before you go", after closing the free-trial screen. */
-  exit: {
-    eyebrow: string;
-    title: string;
-    subtitle: string;
-    weeklyTitle: string;
-    perWeekShort: string;
-    weeklyText: string;
-    weeklyCta: string;
-    parentsTitle: string;
-    parentsText: string;
-    remindTitle: string;
-    remindText: string;
-    reminded: string;
-    notifTitle: string;
-    notifBody: string;
-  };
   parents: {
     button: string;
-    link: string;
     eyebrow: string;
     title: string;
     step1: string;
@@ -97,25 +70,14 @@ const es: PaywallCopy = {
     progress: { title: "Tu progreso", caption: "Tu nota, semana a semana" },
     modes: { title: "Exámenes y entrevistas" },
   },
-  trialTag: "{n} días gratis",
-  trialPlanHint: "{n} días de prueba · se renueva cada año",
+  subscriptionNeeded: "Para usar Eloq hace falta una suscripción.",
+  pricesFailed: "No hemos podido cargar los precios. Comprueba tu conexión e inténtalo de nuevo.",
+  retry: "Reintentar",
+  trialPlanHint: "{n} días de prueba gratis",
   ctaTrial: "Empezar {n} días gratis",
   trial: {
-    title: "¡Empieza gratis!",
-    subtitle: "Pruébalo sin compromiso",
-    timelineTitle: "Tus {n} días gratis",
-    today: "Hoy",
-    todayText: "Desbloqueas tu análisis completo y todos los retos",
-    remindDay: "Día {d}",
-    remindText: "Te avisamos de que la prueba termina mañana",
-    chargeDay: "Día {d} · {date}",
-    chargeText: "Empieza tu plan anual. Si cancelas antes, no pagas nada",
-    summary: "{n} días gratis · después {price} / año",
-    noChargeToday: "No se cobra nada hoy",
     legal:
       "Prueba gratuita de {n} días. Después, {price} al año con renovación automática. Cancela al menos 24 h antes de que termine la prueba en Ajustes › Apple ID › Suscripciones para no pagar.",
-    cta: "Continuar gratis",
-    allPlans: "Ver todos los planes",
     reminderTitle: "Tu prueba gratis acaba mañana",
     reminderBody: "Si no quieres seguir, cancélala hoy en Ajustes › Apple ID › Suscripciones.",
   },
@@ -125,25 +87,8 @@ const es: PaywallCopy = {
     theirPhoneNote: "Con el grupo familiar de Google",
     yourPhoneNote: "Si no usáis grupo familiar",
   },
-  exit: {
-    eyebrow: "Sin compromiso",
-    title: "Antes de irte",
-    subtitle: "Si el plan anual no te encaja ahora, hay otras formas de empezar.",
-    weeklyTitle: "Plan semanal",
-    perWeekShort: "/ sem",
-    weeklyText: "El mismo acceso completo, semana a semana: todos los retos, tu análisis completo y tu progreso.",
-    weeklyCta: "Empezar por {price} a la semana",
-    parentsTitle: "Que lo vean tus padres",
-    parentsText: "Les envías qué es Eloq y cuánto cuesta. Ellos deciden.",
-    remindTitle: "Recordármelo mañana",
-    remindText: "Te avisamos para que lo retomes",
-    reminded: "Hecho: mañana te avisamos",
-    notifTitle: "Tu reto de hoy te espera",
-    notifBody: "Un minuto hablando y ves cuánto has mejorado. Sigue donde lo dejaste.",
-  },
   parents: {
     button: "Pídeselo a tus padres",
-    link: "¿No tienes tarjeta? Pídeselo a tus padres",
     eyebrow: "Sin tarjeta",
     title: "Pídeselo a tus padres",
     step1: "Envíales el mensaje",
@@ -181,25 +126,14 @@ const en: PaywallCopy = {
     progress: { title: "Your progress", caption: "Your score, week by week" },
     modes: { title: "Exams and interviews" },
   },
-  trialTag: "{n} days free",
-  trialPlanHint: "{n}-day trial · renews every year",
+  subscriptionNeeded: "You need a subscription to use Eloq.",
+  pricesFailed: "We couldn't load the prices. Check your connection and try again.",
+  retry: "Try again",
+  trialPlanHint: "{n}-day free trial",
   ctaTrial: "Start {n} days free",
   trial: {
-    title: "Start for free!",
-    subtitle: "Try it with no commitment",
-    timelineTitle: "Your {n} free days",
-    today: "Today",
-    todayText: "You unlock your full analysis and every challenge",
-    remindDay: "Day {d}",
-    remindText: "We remind you the trial ends tomorrow",
-    chargeDay: "Day {d} · {date}",
-    chargeText: "Your yearly plan starts. Cancel before and you pay nothing",
-    summary: "{n} days free · then {price} / year",
-    noChargeToday: "Nothing is charged today",
     legal:
       "{n}-day free trial. Then {price} a year, renewing automatically. Cancel at least 24 h before the trial ends in Settings › Apple ID › Subscriptions to avoid paying.",
-    cta: "Continue for free",
-    allPlans: "See all plans",
     reminderTitle: "Your free trial ends tomorrow",
     reminderBody: "If you don't want to continue, cancel today in Settings › Apple ID › Subscriptions.",
   },
@@ -209,25 +143,8 @@ const en: PaywallCopy = {
     theirPhoneNote: "With a Google family group",
     yourPhoneNote: "If you don't use a family group",
   },
-  exit: {
-    eyebrow: "No commitment",
-    title: "Before you go",
-    subtitle: "If the yearly plan isn't right for you now, there are other ways to start.",
-    weeklyTitle: "Weekly plan",
-    perWeekShort: "/ wk",
-    weeklyText: "The same full access, week by week: every challenge, your full analysis and your progress.",
-    weeklyCta: "Start for {price} a week",
-    parentsTitle: "Let your parents see it",
-    parentsText: "Send them what Eloq is and what it costs. They decide.",
-    remindTitle: "Remind me tomorrow",
-    remindText: "We'll let you know so you can pick it up again",
-    reminded: "Done: we'll remind you tomorrow",
-    notifTitle: "Today's challenge is waiting",
-    notifBody: "One minute of speaking and you'll see how much you've improved. Pick up where you left off.",
-  },
   parents: {
     button: "Ask your parents",
-    link: "No card? Ask your parents",
     eyebrow: "No card",
     title: "Ask your parents",
     step1: "Send them the message",
@@ -265,25 +182,14 @@ const fr: PaywallCopy = {
     progress: { title: "Ta progression", caption: "Ta note, semaine après semaine" },
     modes: { title: "Examens et entretiens" },
   },
-  trialTag: "{n} jours gratuits",
-  trialPlanHint: "{n} jours d'essai · renouvelé chaque année",
+  subscriptionNeeded: "Il faut un abonnement pour utiliser Eloq.",
+  pricesFailed: "Nous n'avons pas pu charger les prix. Vérifie ta connexion et réessaie.",
+  retry: "Réessayer",
+  trialPlanHint: "{n} jours d'essai gratuit",
   ctaTrial: "Commencer {n} jours gratuits",
   trial: {
-    title: "Commence gratuitement !",
-    subtitle: "Essaie sans engagement",
-    timelineTitle: "Tes {n} jours gratuits",
-    today: "Aujourd'hui",
-    todayText: "Tu débloques ton analyse complète et tous les défis",
-    remindDay: "Jour {d}",
-    remindText: "On te prévient que l'essai se termine demain",
-    chargeDay: "Jour {d} · {date}",
-    chargeText: "Ton abonnement annuel commence. Annule avant et tu ne paies rien",
-    summary: "{n} jours gratuits · puis {price} / an",
-    noChargeToday: "Rien n'est facturé aujourd'hui",
     legal:
       "Essai gratuit de {n} jours. Ensuite, {price} par an avec renouvellement automatique. Annule au moins 24 h avant la fin de l'essai dans Réglages › Identifiant Apple › Abonnements pour ne rien payer.",
-    cta: "Continuer gratuitement",
-    allPlans: "Voir toutes les offres",
     reminderTitle: "Ton essai gratuit se termine demain",
     reminderBody: "Si tu ne veux pas continuer, annule aujourd'hui dans Réglages › Identifiant Apple › Abonnements.",
   },
@@ -293,25 +199,8 @@ const fr: PaywallCopy = {
     theirPhoneNote: "Avec le groupe familial Google",
     yourPhoneNote: "Sans groupe familial",
   },
-  exit: {
-    eyebrow: "Sans engagement",
-    title: "Avant de partir",
-    subtitle: "Si la formule annuelle ne te convient pas maintenant, il y a d'autres façons de commencer.",
-    weeklyTitle: "Formule hebdomadaire",
-    perWeekShort: "/ sem",
-    weeklyText: "Le même accès complet, semaine après semaine : tous les défis, ton analyse complète et ta progression.",
-    weeklyCta: "Commencer pour {price} par semaine",
-    parentsTitle: "Montre-le à tes parents",
-    parentsText: "Envoie-leur ce qu'est Eloq et combien ça coûte. Ils décident.",
-    remindTitle: "Me le rappeler demain",
-    remindText: "On te prévient pour que tu reprennes",
-    reminded: "C'est noté : on te prévient demain",
-    notifTitle: "Ton défi du jour t'attend",
-    notifBody: "Une minute à parler et tu vois combien tu as progressé. Reprends là où tu t'es arrêté.",
-  },
   parents: {
     button: "Demande à tes parents",
-    link: "Pas de carte ? Demande à tes parents",
     eyebrow: "Sans carte",
     title: "Demande à tes parents",
     step1: "Envoie-leur le message",

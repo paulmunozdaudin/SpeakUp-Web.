@@ -29,6 +29,7 @@ import { useUser } from "@/hooks/use-user";
 import { appleCodeForAccountDeletion } from "@/lib/social-auth";
 import { useTheme, type Theme } from "@/components/theme/theme-provider";
 import { useOnboarding } from "@/hooks/use-onboarding";
+import { useFreeQuota } from "@/hooks/use-free-quota";
 import { usePremium } from "@/hooks/use-premium";
 import { useDict, useLocale, type Locale } from "@/lib/i18n";
 import { fill } from "@/lib/challenges";
@@ -136,6 +137,8 @@ export default function SettingsPage() {
   const { user, loading: userLoading } = useUser();
   const plan = useOnboarding();
   const premium = usePremium();
+  // Without Premium the only way back is the Premium screen (PaywallGate).
+  const locked = useFreeQuota()?.left === 0;
   const { theme, setTheme } = useTheme();
   const mounted = useMounted();
 
@@ -229,9 +232,9 @@ export default function SettingsPage() {
   return (
     <div className="mx-auto max-w-xl space-y-5">
       <div>
-        <Link href="/profile" className="-ml-1 inline-flex items-center text-[13px] font-semibold text-muted">
+        <Link href={locked ? "/premium" : "/profile"} className="-ml-1 inline-flex items-center text-[13px] font-semibold text-muted">
           <ChevronLeft className="h-4.5 w-4.5" />
-          {d.profile.title}
+          {locked ? d.premium.name : d.profile.title}
         </Link>
         <h1 className="mt-2 text-[34px] font-bold leading-none tracking-tight">{a.settings}</h1>
       </div>

@@ -36,7 +36,6 @@ import type { ChallengeType } from "@/types";
 type None = Record<string, never>;
 
 export type SignInMethod = "google" | "apple" | "email";
-export type PaywallStep = "plans" | "trial" | "before_you_go";
 
 export interface PracticeKind {
   /** challenge, look_at_me ("Mírame"), presentation, startup_pitch… */
@@ -57,16 +56,12 @@ export interface AnalyticsEvents {
   permission_result: { permission: "microphone" | "camera"; result: "granted" | "denied" };
   /** Sees the Premium screen without having Premium. */
   paywall_view: { from: string };
-  /** Sees one of its three offers. */
-  paywall_step: { paywall_step: PaywallStep };
-  /** Closes one of them with the X. */
-  paywall_close: { paywall_step: PaywallStep };
   /** Taps a plan in the list. */
   plan_select: { plan: PlanId };
   /** Taps the button to pay (or to start the free trial). */
-  begin_checkout: { plan: PlanId; paywall_step: PaywallStep };
-  purchase_cancel: { plan: PlanId; paywall_step: PaywallStep };
-  purchase_fail: { plan: PlanId; paywall_step: PaywallStep };
+  begin_checkout: { plan: PlanId };
+  purchase_cancel: { plan: PlanId };
+  purchase_fail: { plan: PlanId };
   /** Starts the free trial of a plan. */
   trial_start: { plan: string };
   /** Buys a plan without a free trial. */
@@ -87,7 +82,7 @@ export interface AnalyticsEvents {
   streak_extend: { streak_days: number };
   share: { method: "system"; content_type: "result" | "app" | "ask_parents" };
   /** Opened the app from one of its reminders. */
-  reminder_open: { reminder_type: "daily" | "trial_ending" | "come_back" };
+  reminder_open: { reminder_type: "daily" | "trial_ending" };
 }
 
 export type PracticeStage = "recording" | "analysis" | "error" | "interrupted";

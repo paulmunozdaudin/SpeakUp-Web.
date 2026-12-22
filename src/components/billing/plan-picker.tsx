@@ -19,7 +19,9 @@ export interface PlanPrice {
 
 /**
  * The three Premium plans as a single choice: price per period, what it
- * comes to per week and how much it saves against paying weekly.
+ * comes to per week, its free trial and how much it saves against paying
+ * weekly. What will be charged (the full price of the period) is always the
+ * most prominent of them: App Store rule 3.1.2.
  */
 export function PlanPicker({
   prices,
@@ -78,7 +80,7 @@ export function PlanPicker({
               {active && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-2">
+              <span className="flex flex-wrap items-center gap-x-2">
                 <span className="text-[15.5px] font-bold">{m.plans[plan]}</span>
                 {saving > 0 && (
                   <span className="whitespace-nowrap rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-bold text-success">
@@ -86,20 +88,19 @@ export function PlanPicker({
                   </span>
                 )}
               </span>
+              {plan !== "weekly" && (
+                <span className="mt-0.5 block text-[12.5px] leading-snug text-muted">
+                  {fill(m.perWeek, { price: formatPrice(pricePerWeek(price.price, plan), locale, price.currency) })}
+                </span>
+              )}
               {price.trialDays ? (
-                <span className="mt-0.5 block text-[12.5px] font-semibold text-accent">
+                <span className="block text-[12.5px] leading-snug text-muted">
                   {fill(p.trialPlanHint, { n: price.trialDays })}
                 </span>
-              ) : (
-                plan !== "weekly" && (
-                  <span className="mt-0.5 block text-[12.5px] text-muted">
-                    {fill(m.perWeek, { price: formatPrice(pricePerWeek(price.price, plan), locale, price.currency) })}
-                  </span>
-                )
-              )}
+              ) : null}
             </span>
             <span className="shrink-0 text-right">
-              <span className="block text-[17px] font-bold tabular-nums">{price.priceString}</span>
+              <span className="block text-[22px] font-extrabold leading-tight tracking-tight tabular-nums">{price.priceString}</span>
               <span className="block text-[11.5px] text-muted">{m.per[plan]}</span>
             </span>
           </button>
