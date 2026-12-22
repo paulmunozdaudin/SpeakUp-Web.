@@ -1,5 +1,6 @@
 "use client";
 
+import { logPermission } from "@/lib/analytics";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export type VideoRecorderStatus =
@@ -75,6 +76,7 @@ export function useVideoRecorder(): UseVideoRecorderResult {
       const mediaStream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "user" },
       });
+      logPermission("camera", true);
       streamRef.current = mediaStream;
       setStream(mediaStream);
 
@@ -91,6 +93,7 @@ export function useVideoRecorder(): UseVideoRecorderResult {
       setStatus("recording");
       return true;
     } catch (e) {
+      if (e instanceof DOMException && e.name === "NotAllowedError") logPermission("camera", false);
       setStatus("error");
       setError(
         e instanceof DOMException && e.name === "NotAllowedError"

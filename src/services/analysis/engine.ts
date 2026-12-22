@@ -306,30 +306,6 @@ export function countFiller(
   return (normalizedText.match(new RegExp(fillerPattern(filler, language), "gu")) ?? []).length;
 }
 
-/** Where the fillers are in a text, as [start, end) character ranges in
- *  order and never overlapping — to mark them in the person's own words. */
-export function fillerRanges(text: string, language: SpeechLanguage): [number, number][] {
-  const lower = text.toLowerCase();
-  // Lower-casing can change the length of a few characters; then the
-  // positions would not line up, so nothing is marked rather than the
-  // wrong words.
-  if (lower.length !== text.length) return [];
-  const ranges: [number, number][] = [];
-  for (const filler of FILLERS[language]) {
-    for (const match of lower.matchAll(new RegExp(fillerPattern(filler, language), "gu"))) {
-      ranges.push([match.index, match.index + match[0].length]);
-    }
-  }
-  ranges.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
-  const merged: [number, number][] = [];
-  for (const range of ranges) {
-    const last = merged[merged.length - 1];
-    if (last && range[0] < last[1]) last[1] = Math.max(last[1], range[1]);
-    else merged.push([range[0], range[1]]);
-  }
-  return merged;
-}
-
 /** Counts standalone occurrences of a word/phrase (unicode-aware). */
 export function countPhrase(normalizedText: string, phrase: string): number {
   const pattern = new RegExp(

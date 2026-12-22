@@ -72,6 +72,28 @@ export function getDevicePremium(): DevicePremium | null {
   }
 }
 
+const TRIAL_KEY = "eloq-trial";
+
+/** Remembers on this phone that a plan started with a free trial and until
+ *  when: the store only says when the current period ends. Used only to
+ *  count people on trial apart (Google Analytics). */
+function rememberTrial(plan: PlanId, days: number): void {
+  try {
+    window.localStorage.setItem(TRIAL_KEY, JSON.stringify({ plan, until: Date.now() + days * 86_400_000 }));
+  } catch {
+    // Counted as the plan itself.
+  }
+}
+
+export function inFreeTrial(premium: DevicePremium): boolean {
+  try {
+    const trial = JSON.parse(window.localStorage.getItem(TRIAL_KEY) ?? "null") as { plan: PlanId; until: number } | null;
+    return trial !== null && trial.plan === premium.plan && Date.now() < trial.until;
+  } catch {
+    return false;
+  }
+}
+
 /* ── Checked by our server ───────────────────────────────────────────── */
 
 interface StoreTransaction {
@@ -251,8 +273,9 @@ async function androidOfferToken(plan: PlanId): Promise<string | null> {
   }
 }
 
-/** Opens Apple's purchase sheet for a plan. */
-export async function purchasePlan(plan: PlanId): Promise<PurchaseOutcome> {
+/** Opens the store's purchase sheet for a plan. `trialDays`: the free trial
+ *  it starts with, if any. */
+export async function purchasePlan(plan: PlanId, trialDays?: number): Promise<PurchaseOutcome> {
   if (!isNativeApp()) return "failed";
   try {
     const { NativePurchases, PURCHASE_TYPE } = await storeKit();
@@ -267,6 +290,7 @@ export async function purchasePlan(plan: PlanId): Promise<PurchaseOutcome> {
     // account when signed in). If it can't be reached right now, the
     // store's own answer unlocks the app and the next opening retries.
     const checked = await verifyWithServer([transaction]);
+    if (trialDays) rememberTrial(plan, trialDays);
     write(checked === undefined || checked === null ? { plan, expiresAt: transaction.expirationDate ?? null } : checked);
     void syncDevicePremium();
     return "purchased";

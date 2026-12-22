@@ -10,7 +10,7 @@ const MAX_UPLOAD_BYTES = 4_400_000;
 /** Segments transcribed at the same time. */
 const CONCURRENCY = 3;
 
-async function transcribeOne(segment: AudioSegment, language: SpeechLanguage, purpose?: "teaser"): Promise<string | null> {
+async function transcribeOne(segment: AudioSegment, language: SpeechLanguage): Promise<string | null> {
   const { blob, speechSeconds, seconds } = segment;
   if (blob.size === 0) return null;
   if (blob.size > MAX_UPLOAD_BYTES) {
@@ -25,7 +25,7 @@ async function transcribeOne(segment: AudioSegment, language: SpeechLanguage, pu
         headers: {
           "Content-Type": blob.type || "audio/webm",
           "x-speech-seconds": String(speechSeconds),
-          ...(await aiHeaders(purpose)),
+          ...(await aiHeaders()),
         },
         body: blob,
       });
@@ -54,9 +54,6 @@ async function transcribeOne(segment: AudioSegment, language: SpeechLanguage, pu
 export async function transcribeRecording(
   segments: AudioSegment[],
   language: SpeechLanguage,
-  /** "teaser": the 10-second recording of the app's first questions, the
-   *  only transcription the apps give without Premium. */
-  purpose?: "teaser",
 ): Promise<string | null> {
   if (segments.length === 0) return null;
   const results: (string | null)[] = new Array(segments.length).fill(null);
@@ -64,7 +61,7 @@ export async function transcribeRecording(
   async function worker() {
     while (next < segments.length) {
       const index = next++;
-      results[index] = await transcribeOne(segments[index], language, purpose);
+      results[index] = await transcribeOne(segments[index], language);
     }
   }
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, segments.length) }, worker));

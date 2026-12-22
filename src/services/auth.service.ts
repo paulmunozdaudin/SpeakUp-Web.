@@ -30,7 +30,7 @@ import {
   type UserCredential,
 } from "firebase/auth";
 import { authHeaders, getClientAuth, isConfirmed } from "@/lib/firebase/client";
-import { logEvent } from "@/lib/analytics";
+import { logEvent, setUserProperty } from "@/lib/analytics";
 import { getStoredReferralCode } from "@/lib/referral";
 import { DICTIONARIES, getLocale } from "@/lib/i18n";
 import { ensureProfile } from "./profile.service";
@@ -117,9 +117,10 @@ export async function afterSignIn(result: UserCredential, method: "google" | "ap
       await linkWithCredential(user, credential).catch((error) => console.error("[auth] not linked:", error?.code));
     }
   }
-  if (method !== "email" && getAdditionalUserInfo(result)?.isNewUser) {
-    logEvent("sign_up", { method });
-  }
+  // An e-mail account was already counted when it was created (signUp).
+  const isNew = method !== "email" && getAdditionalUserInfo(result)?.isNewUser;
+  logEvent(isNew ? "sign_up" : "login", { method });
+  setUserProperty("sign_in_method", method);
   await ensureProfile(user.uid, user.displayName);
 }
 

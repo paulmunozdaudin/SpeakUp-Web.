@@ -21,10 +21,16 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { AiConsentSheet } from "@/components/native/ai-consent-sheet";
-import { VoiceTeaser } from "@/components/onboarding/voice-teaser";
+import { AnalyticsCheckbox } from "@/components/legal/analytics-checkbox";
 import { usePremium } from "@/hooks/use-premium";
-import { logEvent } from "@/lib/analytics";
+import { useScreen } from "@/hooks/use-screen";
+import {
+  analyticsAvailable,
+  getAnalyticsConsent,
+  logEvent,
+  setAnalyticsConsent,
+  setUserProperty,
+} from "@/lib/analytics";
 import { useDict } from "@/lib/i18n";
 import { hapticSuccess, hapticTap } from "@/lib/native";
 import {
@@ -41,9 +47,10 @@ import {
 import { cn } from "@/utils/cn";
 
 /**
- * First-run flow of the app: a welcome, three quick questions and a
- * 10-second recording with a small real result, then the Premium screen (free trial on the yearly plan) and, once paid, the
- * account (/account). With ?edit=1 it is just the questions, opened from
+ * First-run flow of the app: a welcome and three quick questions, then the
+ * Premium screen (free trial on the yearly plan) and, once paid, the
+ * account (/account). Nothing here uses the microphone: it is asked for in
+ * the first practice. With ?edit=1 it is just the questions, opened from
  * the profile.
  */
 
@@ -62,8 +69,12 @@ const FEELING_STYLE: Record<Feeling, { icon: LucideIcon; color: string }> = {
   good: { icon: Laugh, color: "#34d399" },
 };
 
-type Step = "hello" | "goal" | "feeling" | "focus" | "try";
+type Step = "hello" | "goal" | "feeling" | "focus";
 const QUESTIONS: Step[] = ["goal", "feeling", "focus"];
+
+/** The tick on the measuring checkbox before "Start", kept while someone
+ *  goes to read the privacy policy and comes back. */
+let measureDraft: boolean | null = null;
 
 function EloqMark({ size }: { size: number }) {
   return (
@@ -140,6 +151,9 @@ function WelcomeFlow() {
   const [focus, setFocus] = useState<FocusArea[]>([]);
   const [name, setName] = useState("");
   const premium = usePremium();
+  // Only where there is something to measure with (not in the 1.0 apps).
+  const [canMeasure] = useState(analyticsAvailable);
+  const [measure, setMeasure] = useState(() => measureDraft ?? getAnalyticsConsent() === "granted");
 
   // Opened from the profile to change the answers: start on the questions
   // with what was chosen before. Read after mount — the URL and the stored
@@ -157,27 +171,40 @@ function WelcomeFlow() {
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
+  useScreen(editing ? "edit_answers" : `welcome_${step}`);
+  useEffect(() => {
+    const index = QUESTIONS.indexOf(step);
+    if (editing || index < 0) return;
+    logEvent("onboarding_step", { step_number: index + 1, step_name: step });
+  }, [step, editing]);
+
   const questionIndex = QUESTIONS.indexOf(step);
-  const totalSteps = editing ? QUESTIONS.length : QUESTIONS.length + 1;
-  const progressIndex = step === "try" ? QUESTIONS.length : questionIndex;
 
   const answers = () => ({ name: name.trim() || undefined, goal, goals, feeling, focus });
+
+  /** Leaving the first screen: the checkbox as it stands is the answer. */
+  function answerMeasuring() {
+    if (canMeasure) setAnalyticsConsent(measure);
+  }
 
   function next() {
     void hapticTap();
     if (step === "hello") {
+      answerMeasuring();
       logEvent("onboarding_start");
       return setStep("goal");
     }
-    if (step === "goal") return setStep("feeling");
+    if (step === "goal") {
+      if (goal) setUserProperty("goal", goal);
+      return setStep("feeling");
+    }
     if (step === "feeling") return setStep("focus");
     if (step === "focus") {
       if (editing) {
         saveOnboarding(answers());
         return router.push("/profile");
       }
-      saveOnboarding({ ...answers(), skipped: !goal && !feeling && focus.length === 0 });
-      return setStep("try");
+      return finish();
     }
   }
 
@@ -185,13 +212,11 @@ function WelcomeFlow() {
     if (step === "goal") return editing ? router.push("/profile") : setStep("hello");
     if (step === "feeling") return setStep("goal");
     if (step === "focus") return setStep("feeling");
-    if (step === "try") return setStep("focus");
   }
 
   function skipQuestions() {
     if (editing) return router.push("/profile");
-    saveOnboarding({ ...answers(), skipped: !goal && !feeling && focus.length === 0 });
-    setStep("try");
+    finish();
   }
 
   // The answers are kept on the device and travel with the account once
@@ -200,6 +225,9 @@ function WelcomeFlow() {
   // no free practice before paying. The account comes after paying.
   function finish() {
     saveOnboarding({ ...answers(), skipped: !goal && !feeling && focus.length === 0 });
+    logEvent("onboarding_complete", {
+      questions: !goal && !feeling && focus.length === 0 ? "skipped" : "answered",
+    });
     void hapticSuccess();
     router.push(premium.isPremium ? "/home?tutorial=1" : "/premium?from=onboarding");
   }
@@ -221,22 +249,18 @@ function WelcomeFlow() {
             <ArrowLeft className="h-5.5 w-5.5" />
           </button>
           <div className="flex flex-1 gap-1.5">
-            {Array.from({ length: totalSteps }).map((_, i) => (
+            {Array.from({ length: QUESTIONS.length }).map((_, i) => (
               <span key={i} className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-muted">
                 <span
                   className="block h-full rounded-full bg-accent transition-[width] duration-300"
-                  style={{ width: i <= progressIndex ? "100%" : "0%" }}
+                  style={{ width: i <= questionIndex ? "100%" : "0%" }}
                 />
               </span>
             ))}
           </div>
-          {questionIndex >= 0 ? (
-            <button type="button" onClick={skipQuestions} className="shrink-0 cursor-pointer text-sm font-medium text-muted">
-              {o.skip}
-            </button>
-          ) : (
-            <span className="w-10" />
-          )}
+          <button type="button" onClick={skipQuestions} className="shrink-0 cursor-pointer text-sm font-medium text-muted">
+            {o.skip}
+          </button>
         </header>
       )}
 
@@ -260,12 +284,22 @@ function WelcomeFlow() {
                 <h1 className="mt-9 text-[40px] font-bold leading-[1.05] tracking-tight">{o.tagline}</h1>
                 <p className="mt-4 max-w-xs text-[17px] leading-snug text-muted">{o.welcomeSubtitle}</p>
               </div>
+              {canMeasure && (
+                <AnalyticsCheckbox
+                  checked={measure}
+                  onChange={(value) => {
+                    measureDraft = value;
+                    setMeasure(value);
+                  }}
+                />
+              )}
               <Button size="lg" className="h-14 w-full rounded-2xl text-base" onClick={next}>
                 {o.start}
                 <ArrowRight className="h-4.5 w-4.5" />
               </Button>
               <Link
                 href={`/login?next=${encodeURIComponent("/premium?restore=1")}`}
+                onClick={answerMeasuring}
                 className="mt-4 block text-center text-[15px] font-medium text-muted"
               >
                 {o.haveAccount}
@@ -339,12 +373,8 @@ function WelcomeFlow() {
               </div>
             </Question>
           )}
-
-          {step === "try" && <VoiceTeaser goal={goal} onDone={finish} />}
         </motion.div>
       </AnimatePresence>
-      {/* The first recording in the app asks before the voice is sent. */}
-      <AiConsentSheet />
 
       {questionIndex >= 0 && (
         <Button size="lg" disabled={!canContinue} onClick={next} className="mt-5 h-14 w-full shrink-0 rounded-2xl text-base">

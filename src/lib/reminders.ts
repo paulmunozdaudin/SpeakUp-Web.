@@ -7,6 +7,7 @@
  * per-device preference, like the notification permission itself).
  */
 
+import type { AnalyticsEvents } from "@/lib/analytics";
 import { isNativeApp } from "@/lib/native";
 
 const STORAGE_KEY = "eloq-reminder";
@@ -117,4 +118,12 @@ export async function scheduleComeBackReminder(text: { title: string; body: stri
   } catch {
     return false;
   }
+}
+
+/** Which of the reminders above a tapped notification was. */
+export function reminderType(id: number): AnalyticsEvents["reminder_open"]["reminder_type"] | null {
+  if (id === NOTIFICATION_ID) return "daily";
+  if (id === TRIAL_NOTIFICATION_ID) return "trial_ending";
+  if (id === COMEBACK_NOTIFICATION_ID) return "come_back";
+  return null;
 }

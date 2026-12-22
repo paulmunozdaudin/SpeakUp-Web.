@@ -2,8 +2,10 @@
 
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { keepReminderOpen, logEvent } from "@/lib/analytics";
 import { getOnboarding } from "@/lib/onboarding";
 import { isNativeApp, NATIVE_AUTH_CALLBACK } from "@/lib/native";
+import { reminderType } from "@/lib/reminders";
 import { useUser } from "@/hooks/use-user";
 
 /**
@@ -80,6 +82,9 @@ export function NativeBridge() {
         "localNotificationActionPerformed",
         ({ notification }) => {
           const path = (notification.extra as { path?: string } | undefined)?.path;
+          const type = reminderType(notification.id);
+          if (type && path) keepReminderOpen(type);
+          else if (type) logEvent("reminder_open", { reminder_type: type });
           if (path) window.location.href = path;
         },
       );

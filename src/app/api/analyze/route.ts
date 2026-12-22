@@ -122,7 +122,7 @@ function isValidBody(body: unknown): body is AnalyzeBody {
  */
 export async function POST(request: Request) {
   // In the apps, the voice analysis is for Premium only (the website is left as it is).
-  const denied = await checkAiAccess(request, "analyze");
+  const denied = await checkAiAccess(request);
   if (denied) return denied;
   try {
     const body: unknown = await request.json();
