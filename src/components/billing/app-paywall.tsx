@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Children, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 import { AskParentsSheet } from "@/components/billing/ask-parents-sheet";
 import { useTheme } from "@/components/theme/theme-provider";
 import { useScreen } from "@/hooks/use-screen";
@@ -28,6 +28,36 @@ const HERO_MIN_HEIGHT = 170;
 /** The headline takes the largest of these that keeps it in two lines. */
 const HEADLINE_SIZES = [32, 30, 28];
 const HEADLINE_LINE = 1.12;
+
+/** The same for the plans' titles, all of one size and in one line. */
+const TITLE_SIZES = [16, 15, 14];
+
+/** Runs a measure now and again when the text may fit differently: the font
+ *  arrives (it can start loading after this) or the room for it changes. */
+function measureText(texts: Element[], measure: () => void): () => void {
+  measure();
+  const observer = new ResizeObserver(measure);
+  texts.forEach((text) => observer.observe(text));
+  document.fonts?.addEventListener("loadingdone", measure);
+  return () => {
+    observer.disconnect();
+    document.fonts?.removeEventListener("loadingdone", measure);
+  };
+}
+
+/** A row of links with a dot between each two. */
+function DotRow({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-center">
+      {Children.toArray(children).map((child, index) => (
+        <span key={index} className="flex items-center">
+          {index > 0 && <span aria-hidden>·</span>}
+          {child}
+        </span>
+      ))}
+    </div>
+  );
+}
 
 /**
  * The Premium screen of the apps, the only paywall: Eloq in use, one
@@ -179,11 +209,26 @@ export function AppPaywall() {
         if (tallest < size * HEADLINE_LINE * 2.5) break;
       }
     };
-    measure();
-    void document.fonts?.ready.then(measure);
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    return measureText([box], measure);
   }, [headlineKey]);
+
+  const plansRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = plansRef.current;
+    if (!box) return;
+    const titles = [...box.querySelectorAll<HTMLElement>("[data-plan-title]")];
+    const measure = () => {
+      delete box.dataset.tight;
+      for (const size of TITLE_SIZES) {
+        box.style.setProperty("--plan-title", `${size}px`);
+        if (titles.every((title) => title.offsetHeight < 30)) return;
+      }
+      // Very long prices: the one per week moves down to the second line,
+      // and leaves the whole first line to the title.
+      box.dataset.tight = "";
+    };
+    return measureText(titles, measure);
+  }, [store, locale]);
 
   const heroRef = useRef<HTMLDivElement>(null);
   const [showHero, setShowHero] = useState(false);
@@ -198,11 +243,11 @@ export function AppPaywall() {
   }, []);
 
   const small = "text-[12px] leading-[16px] text-muted";
-  const link = "cursor-pointer py-1 underline underline-offset-2";
+  const link = "cursor-pointer px-1.5 py-1";
 
   return (
     <div className="fixed inset-0 z-40 overflow-y-auto bg-background">
-      <div className="mx-auto flex min-h-full w-full max-w-md flex-col px-5 pb-[calc(env(safe-area-inset-bottom)+8px)] pt-[calc(env(safe-area-inset-top)+4px)]">
+      <div className="mx-auto flex min-h-full w-full max-w-md flex-col px-4 pb-[calc(env(safe-area-inset-bottom)+8px)] pt-[calc(env(safe-area-inset-top)+4px)]">
         <div className="relative z-10 flex h-11 shrink-0 items-center">
           {fromQuestions && (
             <Link
@@ -232,7 +277,7 @@ export function AppPaywall() {
         <div
           ref={headlineRef}
           style={{ lineHeight: HEADLINE_LINE }}
-          className={cn("-mx-3 mt-2 grid shrink-0 text-center text-[32px] font-bold tracking-[-0.03em]", !store && store !== null && "invisible")}
+          className={cn("-mx-2 mt-2 grid shrink-0 text-center text-[32px] font-bold tracking-[-0.03em]", !store && store !== null && "invisible")}
         >
           {headlines.map((text) => {
             const active = text === headline(selected);
@@ -257,7 +302,7 @@ export function AppPaywall() {
               </button>
             </div>
           ) : (
-            <div role="radiogroup" aria-label={m.choosePlan} className="space-y-2.5">
+            <div ref={plansRef} role="radiogroup" aria-label={m.choosePlan} className="group/plans space-y-2.5 [--plan-title:16px]">
               {offered.map((plan) => {
                 const price = prices[plan]!;
                 const active = plan === selected;
@@ -270,7 +315,7 @@ export function AppPaywall() {
                   : saving
                     ? fill(c.planAndSave, { plan: m.plans[plan], n: saving })
                     : m.plans[plan];
-                const perWeek = plan === "weekly" ? price.priceString : formatPrice(pricePerWeek(price.price, plan), locale, price.currency);
+                const perWeek = formatPrice(pricePerWeek(price.price, plan), locale, price.currency);
                 return (
                   <button
                     key={plan}
@@ -300,14 +345,29 @@ export function AppPaywall() {
                         {trialText(c.band, trial)}
                       </span>
                     ) : null}
-                    <span className={cn("flex min-h-[58px] items-center justify-between gap-2 px-3.5 py-2", active ? "text-foreground" : "text-muted")}>
-                      <span className="min-w-0">
-                        <span className="block text-[16px] font-semibold leading-5 tracking-[-0.01em]">{title}</span>
+                    <span className={cn("flex min-h-[58px] items-center gap-2 px-3 py-2", active ? "text-foreground" : "text-muted")}>
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2",
+                          active ? "border-accent bg-accent text-white" : "border-border dark:border-white/25",
+                        )}
+                      >
+                        {active && <Check className="h-3 w-3" strokeWidth={3.5} />}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span data-plan-title className="block group-data-tight/plans:whitespace-nowrap text-[length:var(--plan-title)] font-semibold leading-5 tracking-[-0.01em]">{title}</span>
                         {plan !== "weekly" && <span className="mt-0.5 block text-[14px] leading-[18px]">{charged(plan)}</span>}
                       </span>
-                      <span className="shrink-0 text-right text-muted">
-                        <span className="block text-[13px] leading-4 tabular-nums">{perWeek}</span>
-                        <span className="block text-[10.5px] leading-[13px]">{c.aWeek}</span>
+                      {/* By the week, this is what is charged: it stands out with the plan. */}
+                      <span
+                        className={cn(
+                          "shrink-0 whitespace-nowrap text-right text-[12px] leading-4 tabular-nums",
+                          active && plan === "weekly" ? "text-foreground" : "text-muted",
+                          plan !== "weekly" && "group-data-tight/plans:self-end",
+                        )}
+                      >
+                        {fill(c.perWeek, { price: perWeek })}
                       </span>
                     </span>
                   </button>
@@ -328,7 +388,7 @@ export function AppPaywall() {
 
         <div className={cn("mt-3 shrink-0 text-center", small)}>
           {offered.length > 0 && (
-            <div className="-mx-2 grid">
+            <div className="-mx-1 grid">
               {offered.map((plan) => (
                 <div key={plan} aria-hidden={plan !== selected} className={cn("[grid-area:1/1]", plan !== selected && "invisible")}>
                   <p>{payLine(plan)}</p>
@@ -337,33 +397,37 @@ export function AppPaywall() {
               ))}
             </div>
           )}
-          <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-4">
-            <button type="button" disabled={busy} onClick={() => void handleRestore()} className={link}>
-              {c.restore}
-            </button>
-            <Link href="/terms" className={link}>
-              {c.terms}
-            </Link>
-            <Link href="/privacy" className={link}>
-              {c.privacy}
-            </Link>
-            {/* For everyone: taking back the permission to measure, and
-                deleting the account, have to be possible without paying. */}
-            <Link href="/settings" className={link}>
-              {d.appUi.settings}
-            </Link>
-            {/* A new phone or a reinstall: sign in, and the plan they have
-                comes back without paying. */}
-            {!fromQuestions && !userLoading && !user && (
-              <Link href={`/login?next=${encodeURIComponent("/premium?restore=1")}`} className={link}>
-                {d.onboarding.haveAccount}
-              </Link>
-            )}
-            {offerParents && (
-              <button type="button" onClick={() => setParentsOpen(true)} className={link}>
-                {p.parents.button}
+          <div className="mt-1.5">
+            <DotRow>
+              <button type="button" disabled={busy} onClick={() => void handleRestore()} className={link}>
+                {c.restore}
               </button>
-            )}
+              <Link href="/terms" className={link}>
+                {c.terms}
+              </Link>
+              <Link href="/privacy" className={link}>
+                {c.privacy}
+              </Link>
+              {/* For everyone: taking back the permission to measure, and
+                  deleting the account, have to be possible without paying. */}
+              <Link href="/settings" className={link}>
+                {d.appUi.settings}
+              </Link>
+            </DotRow>
+            <DotRow>
+              {/* A new phone or a reinstall: sign in, and the plan they have
+                  comes back without paying. */}
+              {!fromQuestions && !userLoading && !user && (
+                <Link href={`/login?next=${encodeURIComponent("/premium?restore=1")}`} className={link}>
+                  {d.onboarding.haveAccount}
+                </Link>
+              )}
+              {offerParents && (
+                <button type="button" onClick={() => setParentsOpen(true)} className={link}>
+                  {p.parents.button}
+                </button>
+              )}
+            </DotRow>
           </div>
         </div>
       </div>

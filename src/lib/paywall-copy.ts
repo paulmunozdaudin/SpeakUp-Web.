@@ -46,7 +46,8 @@ export interface PaywallCopy {
     planAndSave: string;
     /** What is charged: "{price} a year". */
     charged: Record<PlanId, string>;
-    aWeek: string;
+    /** Beside each plan, always short and on one line. */
+    perWeek: string;
     payTrial: TrialText;
     pay: string;
     /** With a free trial: {store} is the App Store or Google Play. */
@@ -127,7 +128,7 @@ const es: PaywallCopy = {
     tryFree: "Pruébalo gratis",
     planAndSave: "{plan}, ahorra {n} %",
     charged: { yearly: "{price} al año", monthly: "{price} al mes", weekly: "{price} a la semana" },
-    aWeek: "a la semana",
+    perWeek: "{price}/sem",
     payTrial: { one: "1 día gratis. Después, {charged}.", other: "{n} días gratis. Después, {charged}." },
     pay: "Solo {charged}.",
     subscription: "Eloq Premium es una suscripción que se renueva sola.",
@@ -208,7 +209,7 @@ const en: PaywallCopy = {
     tryFree: "Try it free",
     planAndSave: "{plan}, save {n}%",
     charged: { yearly: "{price} a year", monthly: "{price} a month", weekly: "{price} a week" },
-    aWeek: "a week",
+    perWeek: "{price}/wk",
     payTrial: { one: "1 day free. Then {charged}.", other: "{n} days free. Then {charged}." },
     pay: "Just {charged}.",
     subscription: "Eloq Premium is a subscription that renews itself.",
@@ -289,7 +290,7 @@ const fr: PaywallCopy = {
     tryFree: "Essai gratuit",
     planAndSave: "{plan}, économise {n} %",
     charged: { yearly: "{price} par an", monthly: "{price} par mois", weekly: "{price} par semaine" },
-    aWeek: "par semaine",
+    perWeek: "{price}/sem",
     payTrial: { one: "1 jour gratuit. Ensuite, {charged}.", other: "{n} jours gratuits. Ensuite, {charged}." },
     pay: "Seulement {charged}.",
     subscription: "Eloq Premium est un abonnement qui se renouvelle seul.",
