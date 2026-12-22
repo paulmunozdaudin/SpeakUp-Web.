@@ -7,7 +7,6 @@ import { AppOnly } from "@/components/web/app-only";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
-  ArrowRight,
   Briefcase,
   Check,
   Frown,
@@ -21,12 +20,10 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { AnalyticsCheckbox } from "@/components/legal/analytics-checkbox";
 import { usePremium } from "@/hooks/use-premium";
 import { useScreen } from "@/hooks/use-screen";
 import {
   analyticsAvailable,
-  getAnalyticsConsent,
   logEvent,
   setAnalyticsConsent,
   setUserProperty,
@@ -39,6 +36,7 @@ import {
   getOnboarding,
   GOALS,
   onboardingGoals,
+  rememberFromQuestions,
   saveOnboarding,
   type Feeling,
   type FocusArea,
@@ -47,11 +45,11 @@ import {
 import { cn } from "@/utils/cn";
 
 /**
- * First-run flow of the app: a welcome and three quick questions, then the
- * Premium screen (free trial on the yearly plan) and, once paid, the
- * account (/account). Nothing here uses the microphone: it is asked for in
+ * First-run flow of the app: a welcome and three quick questions, then how
+ * the free trial works (/welcome/trial), the Premium screen and, once paid,
+ * the account (/account). Nothing here uses the microphone: it is asked for in
  * the first practice. With ?edit=1 it is just the questions, opened from
- * the profile.
+ * the profile; with ?back=1, the last one, coming back from the next screen.
  */
 
 const GOAL_STYLE: Record<Goal, { icon: LucideIcon; color: string }> = {
@@ -71,10 +69,6 @@ const FEELING_STYLE: Record<Feeling, { icon: LucideIcon; color: string }> = {
 
 type Step = "hello" | "goal" | "feeling" | "focus";
 const QUESTIONS: Step[] = ["goal", "feeling", "focus"];
-
-/** The tick on the measuring checkbox before "Start", kept while someone
- *  goes to read the privacy policy and comes back. */
-let measureDraft: boolean | null = null;
 
 function EloqMark({ size }: { size: number }) {
   return (
@@ -144,16 +138,20 @@ function WelcomeFlow() {
   const o = d.onboarding;
   const router = useRouter();
   const [editing, setEditing] = useState(false);
-  const [step, setStep] = useState<Step>("hello");
-  const [goals, setGoals] = useState<Goal[]>([]);
+  // Coming back from the next screen: the last question, as it was left.
+  // Read while rendering: this flow only exists in the browser (AppOnly).
+  const [returning] = useState(() => (new URLSearchParams(window.location.search).get("back") === "1" ? getOnboarding() : null));
+  const [step, setStep] = useState<Step>(returning ? "focus" : "hello");
+  const [goals, setGoals] = useState<Goal[]>(() => onboardingGoals(returning));
   const goal = goals[0];
-  const [feeling, setFeeling] = useState<Feeling | undefined>();
-  const [focus, setFocus] = useState<FocusArea[]>([]);
+  const [feeling, setFeeling] = useState<Feeling | undefined>(returning?.feeling);
+  const [focus, setFocus] = useState<FocusArea[]>(returning?.focus ?? []);
   const [name, setName] = useState("");
   const premium = usePremium();
   // Only where there is something to measure with (not in the 1.0 apps).
   const [canMeasure] = useState(analyticsAvailable);
-  const [measure, setMeasure] = useState(() => measureDraft ?? getAnalyticsConsent() === "granted");
+  // The question about measuring, over the first screen.
+  const [asking, setAsking] = useState(false);
 
   // Opened from the profile to change the answers: start on the questions
   // with what was chosen before. Read after mount — the URL and the stored
@@ -182,15 +180,16 @@ function WelcomeFlow() {
 
   const answers = () => ({ name: name.trim() || undefined, goal, goals, feeling, focus });
 
-  /** Leaving the first screen: the checkbox as it stands is the answer. */
-  function answerMeasuring() {
-    if (canMeasure) setAnalyticsConsent(measure);
+  /** Nothing is measured until this is a yes. */
+  function answerMeasuring(granted: boolean) {
+    setAnalyticsConsent(granted);
+    setAsking(false);
+    next();
   }
 
   function next() {
     void hapticTap();
     if (step === "hello") {
-      answerMeasuring();
       logEvent("onboarding_start");
       return setStep("goal");
     }
@@ -225,11 +224,18 @@ function WelcomeFlow() {
   // no free practice before paying. The account comes after paying.
   function finish() {
     saveOnboarding({ ...answers(), skipped: !goal && !feeling && focus.length === 0 });
-    logEvent("onboarding_complete", {
-      questions: !goal && !feeling && focus.length === 0 ? "skipped" : "answered",
-    });
+    // Counted once, not again after coming back to change an answer.
+    if (!returning) {
+      logEvent("onboarding_complete", {
+        questions: !goal && !feeling && focus.length === 0 ? "skipped" : "answered",
+      });
+    }
     void hapticSuccess();
-    router.push(premium.isPremium ? "/home?tutorial=1" : "/premium?from=onboarding");
+    if (premium.isPremium) return router.push("/home?tutorial=1");
+    rememberFromQuestions();
+    // The phone's own "back" also lands on the last question.
+    window.history.replaceState(null, "", "/welcome?back=1");
+    router.push("/welcome/trial");
   }
 
   const canContinue =
@@ -284,22 +290,11 @@ function WelcomeFlow() {
                 <h1 className="mt-9 text-[40px] font-bold leading-[1.05] tracking-tight">{o.tagline}</h1>
                 <p className="mt-4 max-w-xs text-[17px] leading-snug text-muted">{o.welcomeSubtitle}</p>
               </div>
-              {canMeasure && (
-                <AnalyticsCheckbox
-                  checked={measure}
-                  onChange={(value) => {
-                    measureDraft = value;
-                    setMeasure(value);
-                  }}
-                />
-              )}
-              <Button size="lg" className="h-14 w-full rounded-2xl text-base" onClick={next}>
+              <button type="button" onClick={() => (canMeasure ? setAsking(true) : next())} className={cn(BIG_BUTTON, "w-full")}>
                 {o.start}
-                <ArrowRight className="h-4.5 w-4.5" />
-              </Button>
+              </button>
               <Link
                 href={`/login?next=${encodeURIComponent("/premium?restore=1")}`}
-                onClick={answerMeasuring}
                 className="mt-4 block text-center text-[15px] font-medium text-muted"
               >
                 {o.haveAccount}
@@ -376,12 +371,51 @@ function WelcomeFlow() {
         </motion.div>
       </AnimatePresence>
 
+      {asking && step === "hello" && <MeasureSheet onAnswer={answerMeasuring} onClose={() => setAsking(false)} />}
+
       {questionIndex >= 0 && (
         <Button size="lg" disabled={!canContinue} onClick={next} className="mt-5 h-14 w-full shrink-0 rounded-2xl text-base">
           {editing && step === "focus" ? o.save : o.continue}
         </Button>
       )}
     </main>
+  );
+}
+
+const BIG_BUTTON =
+  "flex h-14 cursor-pointer items-center justify-center rounded-2xl bg-accent px-3 text-[16px] font-semibold text-white active:opacity-80";
+
+/** May Eloq measure how the app is used? Yes and no look exactly the same,
+ *  and either one starts; closing it answers nothing. */
+function MeasureSheet({ onAnswer, onClose }: { onAnswer: (granted: boolean) => void; onClose: () => void }) {
+  const d = useDict();
+  const c = d.analyticsConsent;
+  return (
+    <div className="fixed inset-0 z-50 flex items-end bg-black/50" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={c.askTitle}
+        onClick={(event) => event.stopPropagation()}
+        className="mx-auto w-full max-w-md rounded-t-[28px] bg-surface px-5 pb-[calc(env(safe-area-inset-bottom)+20px)] pt-6"
+      >
+        <h2 className="text-[21px] font-bold leading-tight tracking-tight">{c.askTitle}</h2>
+        <p className="mt-2 text-[14px] leading-snug text-muted">
+          {c.ask}{" "}
+          <Link href="/privacy" className="font-medium text-accent underline underline-offset-4">
+            {d.appLegal.privacy}
+          </Link>
+        </p>
+        <div className="mt-5 grid grid-cols-2 gap-2.5">
+          <button type="button" onClick={() => onAnswer(true)} className={BIG_BUTTON}>
+            {c.accept}
+          </button>
+          <button type="button" onClick={() => onAnswer(false)} className={BIG_BUTTON}>
+            {c.reject}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 

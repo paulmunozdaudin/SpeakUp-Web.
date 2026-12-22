@@ -13,9 +13,9 @@ export function AppIntro() {
       <span className="intro-ripple" />
       <span className="intro-ripple intro-ripple-2" />
       <svg viewBox="0 0 24 24" width="124" height="124">
-        <circle className="intro-ring intro-ring-3" cx="12" cy="12" r="10.5" fill="none" stroke="#ffffff" strokeWidth="1.1" />
-        <circle className="intro-ring intro-ring-2" cx="12" cy="12" r="8" fill="none" stroke="#ffffff" strokeWidth="1.1" />
-        <circle className="intro-ring intro-ring-1" cx="12" cy="12" r="5.3" fill="none" stroke="#ffffff" strokeWidth="1.1" />
+        <circle className="intro-ring intro-ring-3" cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" strokeWidth="1.1" />
+        <circle className="intro-ring intro-ring-2" cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="1.1" />
+        <circle className="intro-ring intro-ring-1" cx="12" cy="12" r="5.3" fill="none" stroke="currentColor" strokeWidth="1.1" />
         <circle className="intro-core" cx="12" cy="12" r="2.6" fill="none" stroke="#a996fb" strokeWidth="1.3" />
         <circle className="intro-core" cx="12" cy="12" r="1" fill="#a996fb" />
       </svg>

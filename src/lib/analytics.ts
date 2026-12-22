@@ -9,12 +9,11 @@
  * the website, through the web SDK.
  *
  * In the apps nothing goes to Google's ads, not even after a yes: the
- * checkbox only asks about seeing how the app is used, and on iPhone Eloq
+ * question only asks about seeing how the app is used, and on iPhone Eloq
  * tells Apple that it does not track.
  *
  * Nothing is loaded, stored or sent until the person says yes (EU rules):
- * in the apps, a checkbox on the first screen of the welcome questions
- * (components/legal/analytics-checkbox); on the website, a note
+ * in the apps, two equal buttons before the first questions (app/welcome); on the website, a note
  * (components/legal/analytics-consent). Events never carry the name, the
  * e-mail, the account id or anything the person says or writes: only the
  * fixed values below.

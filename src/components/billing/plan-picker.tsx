@@ -2,7 +2,6 @@
 
 import { Check } from "lucide-react";
 import { useDict, useLocale } from "@/lib/i18n";
-import { PAYWALL_COPY, storeCopy } from "@/lib/paywall-copy";
 import { fill } from "@/lib/challenges";
 import { formatPrice, PLAN_IDS, pricePerWeek, savingVsWeekly, type PlanId } from "@/lib/plans";
 import { cn } from "@/utils/cn";
@@ -13,13 +12,11 @@ export interface PlanPrice {
   priceString: string;
   /** The store's currency (ISO code); euros when absent (the website). */
   currency?: string;
-  /** Free-trial days this person can still get on the plan. */
-  trialDays?: number;
 }
 
 /**
  * The three Premium plans as a single choice: price per period, what it
- * comes to per week, its free trial and how much it saves against paying
+ * comes to per week and how much it saves against paying
  * weekly. What will be charged (the full price of the period) is always the
  * most prominent of them: App Store rule 3.1.2.
  */
@@ -38,7 +35,6 @@ export function PlanPicker({
   const d = useDict();
   const m = d.premium;
   const { locale } = useLocale();
-  const p = storeCopy(PAYWALL_COPY[locale]);
   const weekly = prices.weekly?.price ?? 0;
   const offered = PLAN_IDS.filter((plan) => prices[plan]);
   const best = offered.reduce<PlanId | null>(
@@ -93,11 +89,6 @@ export function PlanPicker({
                   {fill(m.perWeek, { price: formatPrice(pricePerWeek(price.price, plan), locale, price.currency) })}
                 </span>
               )}
-              {price.trialDays ? (
-                <span className="block text-[12.5px] leading-snug text-muted">
-                  {fill(p.trialPlanHint, { n: price.trialDays })}
-                </span>
-              ) : null}
             </span>
             <span className="shrink-0 text-right">
               <span className="block text-[22px] font-extrabold leading-tight tracking-tight tabular-nums">{price.priceString}</span>

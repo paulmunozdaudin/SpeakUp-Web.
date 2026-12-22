@@ -17,23 +17,19 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 const STORAGE_KEY = "eloq-theme";
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
-/** What applies until the user chooses: light on the website, dark in the
- *  app (it opens on a dark loading screen). */
-function defaultTheme(): Theme {
-  return typeof document !== "undefined" && document.documentElement.classList.contains("native-app")
-    ? "dark"
-    : "light";
-}
+/** What applies until the user chooses, on the website and in the apps,
+ *  whatever the device is set to. */
+const DEFAULT_THEME: Theme = "light";
 
 function readStoredTheme(): Theme {
-  if (typeof window === "undefined") return "light";
+  if (typeof window === "undefined") return DEFAULT_THEME;
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored === "light" || stored === "dark" || stored === "system") return stored;
   } catch {
     // localStorage unavailable (private mode, etc.)
   }
-  return defaultTheme();
+  return DEFAULT_THEME;
 }
 
 function deviceIsDark(): boolean {
@@ -117,8 +113,7 @@ export function useTheme(): ThemeContextValue {
 
 /**
  * Inline script injected in <head> to set the theme class before hydration,
- * preventing a flash of the wrong theme. With nothing stored, the website
- * is light; the app's own script (nativeInitScript) makes it dark there.
+ * preventing a flash of the wrong theme. With nothing stored, it is light.
  */
 export const themeInitScript = `
 (function () {

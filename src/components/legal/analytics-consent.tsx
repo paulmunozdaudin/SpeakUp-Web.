@@ -20,8 +20,8 @@ import { CookieNotice } from "./cookie-notice";
 /**
  * Asks once, on the website, whether Eloq may measure its use with Google
  * Analytics (EU rules: before anything is stored or sent). Yes and no weigh
- * the same, and the answer can be changed in Settings. The apps ask with a
- * checkbox in the welcome questions instead (AnalyticsCheckbox). Where there
+ * the same, and the answer can be changed in Settings. The apps ask
+ * before the first questions instead (app/welcome). Where there
  * is no Analytics, the website keeps its informative cookie notice.
  */
 export function AnalyticsConsent() {
@@ -42,8 +42,8 @@ export function AnalyticsConsent() {
 
   if (state === "none") return <CookieNotice />;
   if (state !== "ask" || native) return null;
-  // On preview links the welcome questions carry the checkbox.
-  if (pathname === "/welcome" && !isInformativeWeb()) return null;
+  // On preview links the welcome screen asks by itself.
+  if (pathname.startsWith("/welcome") && !isInformativeWeb()) return null;
 
   function answer(granted: boolean) {
     setAnalyticsConsent(granted);

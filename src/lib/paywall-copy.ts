@@ -1,14 +1,25 @@
 import type { Locale } from "@/lib/i18n";
 import { isAndroidApp } from "@/lib/native";
+import type { PlanId } from "@/lib/plans";
 
 /**
  * Text for the paywall's newer pieces: the "what you get" carousel, the
- * yearly plan's free trial and "Ask your parents". Placeholders in {braces} are
+ * Premium screen of the apps, its free trial and "Ask your parents". Placeholders in {braces} are
  * filled with fill() from "@/lib/challenges".
  */
+/** A text that depends on how long the free trial is: one day, or {n}. */
+export interface TrialText {
+  one: string;
+  other: string;
+}
+
+export function trialText(text: TrialText, days: number): string {
+  return days === 1 ? text.one : text.other.replaceAll("{n}", String(days));
+}
+
 export interface PaywallCopy {
   /** Same texts for the Android app, where Google Play takes payment. */
-  android: { legal: string; reminderBody: string; theirPhoneNote: string; yourPhoneNote: string };
+  android: { subscription: string; reminderBody: string; theirPhoneNote: string; yourPhoneNote: string };
   carouselTitle: string;
   /** Same heading, for someone who already has Premium. */
   carouselTitleActive: string;
@@ -23,13 +34,38 @@ export interface PaywallCopy {
   /** The store gave no prices, or there is no connection. */
   pricesFailed: string;
   retry: string;
-  /** Shown on the yearly plan when it has a free trial. */
-  trialPlanHint: string;
-  ctaTrial: string;
-  trial: {
-    legal: string;
-    reminderTitle: string;
-    reminderBody: string;
+  /** The notice the day before the free trial ends. */
+  trial: { reminderTitle: string; reminderBody: string };
+  /** The Premium screen of the apps. Line breaks are part of the headline. */
+  app: {
+    headlineTrial: TrialText;
+    headline: string;
+    band: TrialText;
+    tryAndSave: string;
+    tryFree: string;
+    planAndSave: string;
+    /** What is charged: "{price} a year". */
+    charged: Record<PlanId, string>;
+    aWeek: string;
+    payTrial: TrialText;
+    pay: string;
+    /** With a free trial: {store} is the App Store or Google Play. */
+    subscription: string;
+    cancelTrial: TrialText;
+    cancel: string;
+    restore: string;
+    terms: string;
+    privacy: string;
+  };
+  /** The screen before it: what happens each day of the free trial. */
+  trialSteps: {
+    title: string;
+    today: string;
+    day: string;
+    todayText: string;
+    noticeText: string;
+    /** {plan} in lower case, {price} as charged. */
+    startText: TrialText;
   };
   parents: {
     button: string;
@@ -73,19 +109,44 @@ const es: PaywallCopy = {
   subscriptionNeeded: "Para usar Eloq hace falta una suscripción.",
   pricesFailed: "No hemos podido cargar los precios. Comprueba tu conexión e inténtalo de nuevo.",
   retry: "Reintentar",
-  trialPlanHint: "{n} días de prueba gratis",
-  ctaTrial: "Empezar {n} días gratis",
   trial: {
-    legal:
-      "Prueba gratuita de {n} días. Después, {price} al año con renovación automática. Cancela al menos 24 h antes de que termine la prueba en Ajustes › Apple ID › Suscripciones para no pagar.",
     reminderTitle: "Tu prueba gratis acaba mañana",
     reminderBody: "Si no quieres seguir, cancélala hoy en Ajustes › Apple ID › Suscripciones.",
   },
   android: {
-    legal: "Prueba gratuita de {n} días. Después, {price} al año con renovación automática. Cancela al menos 24 h antes de que termine la prueba en Google Play › Pagos y suscripciones › Suscripciones para no pagar.",
+    subscription: "Para usar Eloq hace falta una suscripción, que se renueva sola.",
     reminderBody: "Si no quieres seguir, cancélala hoy en Google Play › Pagos y suscripciones › Suscripciones.",
     theirPhoneNote: "Con el grupo familiar de Google",
     yourPhoneNote: "Si no usáis grupo familiar",
+  },
+  app: {
+    headlineTrial: { one: "Empieza tu día\nGRATIS para continuar", other: "Empieza tus {n} días\nGRATIS para continuar" },
+    headline: "Desbloquea Eloq y\nllega antes a tus metas",
+    band: { one: "1 DÍA GRATIS", other: "{n} DÍAS GRATIS" },
+    tryAndSave: "Pruébalo gratis y ahorra {n} %",
+    tryFree: "Pruébalo gratis",
+    planAndSave: "{plan}, ahorra {n} %",
+    charged: { yearly: "{price} al año", monthly: "{price} al mes", weekly: "{price} a la semana" },
+    aWeek: "a la semana",
+    payTrial: { one: "1 día gratis. Después, {charged}.", other: "{n} días gratis. Después, {charged}." },
+    pay: "Solo {charged}.",
+    subscription: "Eloq Premium es una suscripción que se renueva sola.",
+    cancelTrial: { one: "Cancela hoy en {store} y no pagas.", other: "Cancela en {store} 24 h antes y no pagas." },
+    cancel: "Cancela cuando quieras en {store}.",
+    restore: "Restaurar",
+    terms: "Términos",
+    privacy: "Privacidad",
+  },
+  trialSteps: {
+    title: "Así funciona tu prueba gratis",
+    today: "Hoy",
+    day: "Día {n}",
+    todayText: "Retos, entrevistas y exposiciones, sin pagar nada.",
+    noticeText: "Te avisamos en el móvil, si permites los avisos.",
+    startText: {
+      one: "Empieza el plan {plan}: {price}. Si no quieres seguir, cancela hoy.",
+      other: "Empieza el plan {plan}: {price}. Si no quieres seguir, cancela 24 h antes.",
+    },
   },
   parents: {
     button: "Pídeselo a tus padres",
@@ -129,19 +190,44 @@ const en: PaywallCopy = {
   subscriptionNeeded: "You need a subscription to use Eloq.",
   pricesFailed: "We couldn't load the prices. Check your connection and try again.",
   retry: "Try again",
-  trialPlanHint: "{n}-day free trial",
-  ctaTrial: "Start {n} days free",
   trial: {
-    legal:
-      "{n}-day free trial. Then {price} a year, renewing automatically. Cancel at least 24 h before the trial ends in Settings › Apple ID › Subscriptions to avoid paying.",
     reminderTitle: "Your free trial ends tomorrow",
     reminderBody: "If you don't want to continue, cancel today in Settings › Apple ID › Subscriptions.",
   },
   android: {
-    legal: "{n}-day free trial. Then {price} a year, renewing automatically. Cancel at least 24 h before the trial ends in Google Play › Payments & subscriptions › Subscriptions to avoid paying.",
+    subscription: "You need a subscription to use Eloq. It renews itself.",
     reminderBody: "If you don't want to continue, cancel today in Google Play › Payments & subscriptions › Subscriptions.",
     theirPhoneNote: "With a Google family group",
     yourPhoneNote: "If you don't use a family group",
+  },
+  app: {
+    headlineTrial: { one: "Start your FREE day\nto continue", other: "Start your {n} FREE days\nto continue" },
+    headline: "Unlock Eloq and reach\nyour goals sooner",
+    band: { one: "1 DAY FREE", other: "{n} DAYS FREE" },
+    tryAndSave: "Try it free and save {n}%",
+    tryFree: "Try it free",
+    planAndSave: "{plan}, save {n}%",
+    charged: { yearly: "{price} a year", monthly: "{price} a month", weekly: "{price} a week" },
+    aWeek: "a week",
+    payTrial: { one: "1 day free. Then {charged}.", other: "{n} days free. Then {charged}." },
+    pay: "Just {charged}.",
+    subscription: "Eloq Premium is a subscription that renews itself.",
+    cancelTrial: { one: "Cancel today in {store} and you don't pay.", other: "Cancel in {store} 24 h before and you don't pay." },
+    cancel: "Cancel whenever you want in {store}.",
+    restore: "Restore",
+    terms: "Terms",
+    privacy: "Privacy",
+  },
+  trialSteps: {
+    title: "How your free trial works",
+    today: "Today",
+    day: "Day {n}",
+    todayText: "Challenges, interviews and presentations, without paying anything.",
+    noticeText: "We remind you on your phone, if you allow notifications.",
+    startText: {
+      one: "Your {plan} plan starts: {price}. If you don't want to continue, cancel today.",
+      other: "Your {plan} plan starts: {price}. If you don't want to continue, cancel 24 h before.",
+    },
   },
   parents: {
     button: "Ask your parents",
@@ -185,19 +271,44 @@ const fr: PaywallCopy = {
   subscriptionNeeded: "Il faut un abonnement pour utiliser Eloq.",
   pricesFailed: "Nous n'avons pas pu charger les prix. Vérifie ta connexion et réessaie.",
   retry: "Réessayer",
-  trialPlanHint: "{n} jours d'essai gratuit",
-  ctaTrial: "Commencer {n} jours gratuits",
   trial: {
-    legal:
-      "Essai gratuit de {n} jours. Ensuite, {price} par an avec renouvellement automatique. Annule au moins 24 h avant la fin de l'essai dans Réglages › Identifiant Apple › Abonnements pour ne rien payer.",
     reminderTitle: "Ton essai gratuit se termine demain",
     reminderBody: "Si tu ne veux pas continuer, annule aujourd'hui dans Réglages › Identifiant Apple › Abonnements.",
   },
   android: {
-    legal: "Essai gratuit de {n} jours. Ensuite, {price} par an avec renouvellement automatique. Annule au moins 24 h avant la fin de l'essai dans Google Play › Paiements et abonnements › Abonnements pour ne rien payer.",
+    subscription: "Il faut un abonnement pour utiliser Eloq. Il se renouvelle seul.",
     reminderBody: "Si tu ne veux pas continuer, annule aujourd'hui dans Google Play › Paiements et abonnements › Abonnements.",
     theirPhoneNote: "Avec le groupe familial Google",
     yourPhoneNote: "Sans groupe familial",
+  },
+  app: {
+    headlineTrial: { one: "Commence ton jour\nGRATUIT pour continuer", other: "Commence tes {n} jours\nGRATUITS pour continuer" },
+    headline: "Débloque Eloq et atteins\nplus vite tes objectifs",
+    band: { one: "1 JOUR GRATUIT", other: "{n} JOURS GRATUITS" },
+    tryAndSave: "Essai gratuit, économise {n} %",
+    tryFree: "Essai gratuit",
+    planAndSave: "{plan}, économise {n} %",
+    charged: { yearly: "{price} par an", monthly: "{price} par mois", weekly: "{price} par semaine" },
+    aWeek: "par semaine",
+    payTrial: { one: "1 jour gratuit. Ensuite, {charged}.", other: "{n} jours gratuits. Ensuite, {charged}." },
+    pay: "Seulement {charged}.",
+    subscription: "Eloq Premium est un abonnement qui se renouvelle seul.",
+    cancelTrial: { one: "Annule aujourd'hui dans {store} et tu ne paies rien.", other: "Annule dans {store} 24 h avant et tu ne paies rien." },
+    cancel: "Annule quand tu veux dans {store}.",
+    restore: "Restaurer",
+    terms: "Conditions",
+    privacy: "Confidentialité",
+  },
+  trialSteps: {
+    title: "Comment marche ton essai gratuit",
+    today: "Aujourd'hui",
+    day: "Jour {n}",
+    todayText: "Défis, entretiens et exposés, sans rien payer.",
+    noticeText: "On te prévient sur ton téléphone, si tu autorises les notifications.",
+    startText: {
+      one: "Le forfait {plan} commence : {price}. Si tu ne veux pas continuer, annule aujourd'hui.",
+      other: "Le forfait {plan} commence : {price}. Si tu ne veux pas continuer, annule 24 h avant.",
+    },
   },
   parents: {
     button: "Demande à tes parents",
@@ -233,7 +344,8 @@ export function storeCopy(copy: PaywallCopy): PaywallCopy {
   if (!isAndroidApp()) return copy;
   return {
     ...copy,
-    trial: { ...copy.trial, legal: copy.android.legal, reminderBody: copy.android.reminderBody },
+    trial: { ...copy.trial, reminderBody: copy.android.reminderBody },
+    app: { ...copy.app, subscription: copy.android.subscription },
     parents: { ...copy.parents, theirPhoneNote: copy.android.theirPhoneNote, yourPhoneNote: copy.android.yourPhoneNote },
   };
 }

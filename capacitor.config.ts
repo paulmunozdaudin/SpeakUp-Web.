@@ -39,7 +39,7 @@ const config: CapacitorConfig = {
       "@capgo/capacitor-social-login",
       "@capgo/native-purchases",
     ],
-    backgroundColor: "#09090b",
+    backgroundColor: "#fafafa",
   },
   ios: {
     // The native plugins built into the app. A new one must be added to
@@ -58,7 +58,7 @@ const config: CapacitorConfig = {
       "@capgo/native-purchases",
     ],
     contentInset: "never",
-    backgroundColor: "#09090b",
+    backgroundColor: "#fafafa",
     // No Safari-style page previews on long-press: it's an app, not a browser.
     allowsLinkPreview: false,
     // The test app can be inspected from Safari on a Mac.
@@ -98,7 +98,7 @@ const config: CapacitorConfig = {
       launchAutoHide: true,
       launchShowDuration: 5000,
       launchFadeOutDuration: 250,
-      backgroundColor: "#09090b",
+      backgroundColor: "#fafafa",
       showSpinner: false,
     },
     LocalNotifications: {

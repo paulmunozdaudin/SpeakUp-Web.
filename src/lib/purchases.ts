@@ -159,6 +159,14 @@ async function storeKit() {
 
 /* ── What the app calls ──────────────────────────────────────────────── */
 
+let lastProducts: Partial<Record<PlanId, StoreProduct>> | null = null;
+
+/** The store's last answer since the app was opened: the next screen starts
+ *  with it instead of an empty one, while it asks again. */
+export function lastStoreProducts(): Partial<Record<PlanId, StoreProduct>> | null {
+  return lastProducts;
+}
+
 /** Prices as the App Store reports them, per plan. Null when the store
  *  has none of the products (not set up yet, or no connection). */
 export async function loadStoreProducts(): Promise<Partial<Record<PlanId, StoreProduct>> | null> {
@@ -196,6 +204,7 @@ export async function loadStoreProducts(): Promise<Partial<Record<PlanId, StoreP
     return null;
   }
   if (Object.keys(result).length === 0) return null;
+  lastProducts = result;
   // Remembered for the price hints elsewhere in the app (Home, Settings…).
   try {
     const stored: StoredPrices = {};

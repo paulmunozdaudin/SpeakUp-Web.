@@ -1,0 +1,382 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
+import { AskParentsSheet } from "@/components/billing/ask-parents-sheet";
+import { useTheme } from "@/components/theme/theme-provider";
+import { useScreen } from "@/hooks/use-screen";
+import { useUser } from "@/hooks/use-user";
+import { logEvent } from "@/lib/analytics";
+import { fill } from "@/lib/challenges";
+import { useDict, useLocale } from "@/lib/i18n";
+import { hapticSuccess, hapticTap, isAndroidApp } from "@/lib/native";
+import { cameFromQuestions } from "@/lib/onboarding";
+import { PAYWALL_COPY, storeCopy, trialText } from "@/lib/paywall-copy";
+import { DEFAULT_PLAN, formatPrice, PLAN_IDS, planSaving, pricePerWeek, type PlanId } from "@/lib/plans";
+import { lastStoreProducts, loadStoreProducts, purchasePlan, restorePurchases, type StoreProduct } from "@/lib/purchases";
+import { scheduleTrialReminder } from "@/lib/reminders";
+import { cn } from "@/utils/cn";
+
+type Products = Partial<Record<PlanId, StoreProduct>>;
+
+/** The picture takes the room left above the headline; with less than this
+ *  (small phones) there is none. */
+const HERO_MIN_HEIGHT = 170;
+
+/** The headline takes the largest of these that keeps it in two lines. */
+const HEADLINE_SIZES = [32, 30, 28];
+
+/**
+ * The Premium screen of the apps, the only paywall: Eloq in use, one
+ * headline, the plans the store offers and one button, all on screen without
+ * scrolling. Without Premium it can't be closed; whoever comes from the
+ * first questions can go back to them.
+ *
+ * Every number comes from the store (price, currency, free days) or is
+ * worked out from it (price per week, saving), so a change there shows here
+ * by itself. Changing plan moves nothing: the texts that depend on the plan
+ * are laid on top of each other, and the tallest one sets the room.
+ */
+export function AppPaywall() {
+  const d = useDict();
+  const m = d.premium;
+  const { locale } = useLocale();
+  const p = storeCopy(PAYWALL_COPY[locale]);
+  const c = p.app;
+  const router = useRouter();
+  const { resolvedTheme } = useTheme();
+  const { user, loading: userLoading } = useUser();
+
+  // undefined: still asking the store; null: it has no prices.
+  const [store, setStore] = useState<Products | null | undefined>(() => lastStoreProducts() ?? undefined);
+  const [wanted, setWanted] = useState<PlanId>(DEFAULT_PLAN);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  // Offered only to someone who closed the payment without buying.
+  const [offerParents, setOfferParents] = useState(false);
+  const [parentsOpen, setParentsOpen] = useState(false);
+  // Read once: this screen only exists in the browser (AppOnly).
+  const [fromQuestions] = useState(cameFromQuestions);
+
+  useScreen(parentsOpen ? "ask_parents" : "paywall_plans");
+
+  // Asks the store for the plans; "Try again" asks once more. A store that
+  // never answers counts as "no prices" after a while, so there is always
+  // a way to retry (an answer that comes later is still used).
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    const giveUp = window.setTimeout(() => setStore((current) => (current === undefined ? null : current)), 12_000);
+    loadStoreProducts().then((products) => {
+      if (!cancelled) setStore((current) => products ?? current ?? null);
+    });
+    return () => {
+      cancelled = true;
+      window.clearTimeout(giveUp);
+    };
+  }, [attempt]);
+
+  function retryStore() {
+    setMessage(null);
+    setStore(undefined);
+    setAttempt((n) => n + 1);
+  }
+
+  // No prices, and the connection comes back or the person returns to the
+  // app: asked again without having to tap.
+  useEffect(() => {
+    if (store !== null) return;
+    const again = () => {
+      if (document.visibilityState !== "visible") return;
+      setStore(undefined);
+      setAttempt((n) => n + 1);
+    };
+    window.addEventListener("online", again);
+    document.addEventListener("visibilitychange", again);
+    return () => {
+      window.removeEventListener("online", again);
+      document.removeEventListener("visibilitychange", again);
+    };
+  }, [store]);
+
+  const prices: Products = store ?? {};
+  const offered = PLAN_IDS.filter((plan) => prices[plan]);
+  // The store may stop offering a plan: then, the first of the rest.
+  const selected = prices[wanted] ? wanted : offered[0];
+  const chosen = selected && prices[selected];
+
+  async function handleContinue() {
+    if (!selected || !chosen) return;
+    const plan = selected;
+    const trial = chosen.trialDays;
+    setMessage(null);
+    setBusy(true);
+    logEvent("begin_checkout", { plan });
+    const outcome = await purchasePlan(plan, trial);
+    if (outcome === "purchased") {
+      void hapticSuccess();
+      logEvent(trial ? "trial_start" : "subscription_start", { plan });
+      if (trial) void scheduleTrialReminder(trial, { title: p.trial.reminderTitle, body: p.trial.reminderBody });
+      // Paid without an account (a new person, straight from the first
+      // questions): next, the account, so Premium follows them to any
+      // phone. The purchase itself already belongs to their Apple ID /
+      // Google account, so "Restore" keeps working too.
+      if (!user) {
+        router.push("/account");
+        return;
+      }
+    }
+    if (outcome === "cancelled") {
+      logEvent("purchase_cancel", { plan });
+      setOfferParents(true);
+    }
+    if (outcome === "failed") {
+      logEvent("purchase_fail", { plan });
+      setMessage(m.purchaseFailed);
+    }
+    setBusy(false);
+  }
+
+  async function handleRestore() {
+    setMessage(null);
+    setBusy(true);
+    const found = await restorePurchases();
+    logEvent("restore_purchases", { result: found ? "found" : "not_found" });
+    setMessage(found ? m.restored : isAndroidApp() ? m.nothingToRestoreAndroid : m.nothingToRestore);
+    setBusy(false);
+  }
+
+  const storeName = isAndroidApp() ? "Google Play" : { es: "la App Store", en: "the App Store", fr: "l'App Store" }[locale];
+  const charged = (plan: PlanId) => fill(c.charged[plan], { price: prices[plan]!.priceString });
+  const headline = (plan: PlanId | undefined) => {
+    const trial = plan && prices[plan]?.trialDays;
+    return trial ? trialText(c.headlineTrial, trial) : c.headline;
+  };
+  const payLine = (plan: PlanId) => {
+    const trial = prices[plan]!.trialDays;
+    return fill(trial ? trialText(c.payTrial, trial) : c.pay, { charged: charged(plan) });
+  };
+  const subscriptionLine = (plan: PlanId) => {
+    const trial = prices[plan]!.trialDays;
+    return `${c.subscription} ${fill(trial ? trialText(c.cancelTrial, trial) : c.cancel, { store: storeName })}`;
+  };
+
+  /* The headline's size: the largest that keeps every version of it (one per
+     kind of plan) in two lines, so it doesn't change with the plan either. */
+  const headlines = [...new Set(offered.length ? offered.map(headline) : [c.headline])];
+  const headlineKey = headlines.join("|");
+  const headlineRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = headlineRef.current;
+    if (!box) return;
+    const measure = () => {
+      for (const size of HEADLINE_SIZES) {
+        box.style.fontSize = `${size}px`;
+        const lines = [...box.children].map((line) => (line as HTMLElement).firstElementChild!.getClientRects().length);
+        if (Math.max(...lines) <= 2) break;
+      }
+    };
+    measure();
+    void document.fonts?.ready.then(measure);
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [headlineKey]);
+
+  const heroRef = useRef<HTMLDivElement>(null);
+  const [showHero, setShowHero] = useState(false);
+  useLayoutEffect(() => {
+    const box = heroRef.current;
+    if (!box) return;
+    const measure = () => setShowHero(box.clientHeight >= HERO_MIN_HEIGHT);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
+
+  const small = "text-[12px] leading-[16px] text-muted";
+  const link = "cursor-pointer py-1 underline underline-offset-2";
+
+  return (
+    <div className="fixed inset-0 z-40 overflow-y-auto bg-background">
+      <div className="mx-auto flex min-h-full w-full max-w-md flex-col px-5 pb-[calc(env(safe-area-inset-bottom)+8px)] pt-[calc(env(safe-area-inset-top)+4px)]">
+        <div className="relative z-10 flex h-11 shrink-0 items-center">
+          {fromQuestions && (
+            <Link
+              // The free trial, explained, sits between the questions and this.
+              href={prices.yearly?.trialDays ? "/welcome/trial" : "/welcome?back=1"}
+              aria-label={d.appLegal.back}
+              className="-ml-2 flex h-11 w-11 items-center justify-center rounded-full text-foreground"
+            >
+              <ArrowLeft className="h-6 w-6" />
+            </Link>
+          )}
+        </div>
+
+        <div ref={heroRef} aria-hidden className="relative -mt-11 min-h-0 flex-1 overflow-hidden">
+          {showHero && (
+            <>
+              <div className="absolute left-1/2 top-1 w-[72%] max-w-[290px] -translate-x-1/2 overflow-hidden rounded-t-[38px] border-[6px] border-b-0 border-[#18181b] bg-background pt-4 dark:border-[#3f3f46]">
+                {/* A real screen of the app: public/paywall (one per language and theme). */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/paywall/challenge-${locale}-${resolvedTheme}.webp`} alt="" width={620} height={1060} className="block w-full" />
+              </div>
+              <div className="absolute inset-x-0 bottom-0 h-24 bg-[linear-gradient(to_top,var(--background)_8%,transparent)]" />
+            </>
+          )}
+        </div>
+
+        <div
+          ref={headlineRef}
+          className={cn("mt-2 grid shrink-0 text-center text-[32px] font-bold leading-[1.12] tracking-[-0.03em]", !store && store !== null && "invisible")}
+        >
+          {headlines.map((text) => {
+            const active = text === headline(selected);
+            return (
+              <h1 key={text} aria-hidden={!active} className={cn("self-end whitespace-pre-line [grid-area:1/1]", !active && "invisible")}>
+                <span>{text}</span>
+              </h1>
+            );
+          })}
+        </div>
+
+        <div className="mt-4 shrink-0">
+          {store === undefined ? (
+            <p role="status" className="flex h-[200px] items-center justify-center text-sm text-muted">
+              {m.loadingStore}
+            </p>
+          ) : store === null ? (
+            <div role="alert" className="flex h-[200px] flex-col items-center justify-center rounded-2xl border-2 border-border px-5 text-center">
+              <p className="text-[14px] leading-snug text-muted">{p.pricesFailed}</p>
+              <button type="button" onClick={retryStore} className="mt-3 h-11 cursor-pointer px-4 text-[16px] font-semibold text-accent">
+                {p.retry}
+              </button>
+            </div>
+          ) : (
+            <div role="radiogroup" aria-label={m.choosePlan} className="space-y-2.5">
+              {offered.map((plan) => {
+                const price = prices[plan]!;
+                const active = plan === selected;
+                const trial = price.trialDays;
+                const saving = plan === "yearly" ? planSaving(plan, prices) : 0;
+                const title = trial
+                  ? saving
+                    ? fill(c.tryAndSave, { n: saving })
+                    : c.tryFree
+                  : saving
+                    ? fill(c.planAndSave, { plan: m.plans[plan], n: saving })
+                    : m.plans[plan];
+                const perWeek = plan === "weekly" ? price.priceString : formatPrice(pricePerWeek(price.price, plan), locale, price.currency);
+                return (
+                  <button
+                    key={plan}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    disabled={busy}
+                    onClick={() => {
+                      void hapticTap();
+                      setWanted(plan);
+                      logEvent("plan_select", { plan });
+                    }}
+                    className={cn(
+                      "block w-full cursor-pointer overflow-hidden rounded-2xl border-2 bg-surface text-left",
+                      // The plan with the free trial keeps its colour, at half
+                      // strength, while another one is chosen.
+                      active ? "border-accent" : trial ? "border-accent/50" : "border-border",
+                    )}
+                  >
+                    {trial ? (
+                      <span
+                        className={cn(
+                          "block py-1 text-center text-[12px] font-bold leading-4 tracking-[0.04em] text-white",
+                          active ? "bg-accent" : "bg-accent/50",
+                        )}
+                      >
+                        {trialText(c.band, trial)}
+                      </span>
+                    ) : null}
+                    <span className={cn("flex min-h-[58px] items-center justify-between gap-2 px-3.5 py-2", active ? "text-foreground" : "text-muted")}>
+                      <span className="min-w-0">
+                        <span className="block text-[16px] font-semibold leading-5 tracking-[-0.01em]">{title}</span>
+                        {plan !== "weekly" && <span className="mt-0.5 block text-[14px] leading-[18px]">{charged(plan)}</span>}
+                      </span>
+                      <span className="shrink-0 text-right text-muted">
+                        <span className="block text-[13px] leading-4 tabular-nums">{perWeek}</span>
+                        <span className="block text-[10.5px] leading-[13px]">{c.aWeek}</span>
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <button
+          type="button"
+          disabled={busy || !chosen}
+          onClick={() => void handleContinue()}
+          className="mt-4 flex h-[54px] w-full shrink-0 cursor-pointer items-center justify-center rounded-2xl bg-accent text-[17px] font-semibold text-white disabled:opacity-50"
+        >
+          {m.continue}
+        </button>
+
+        <div className={cn("mt-3 shrink-0 text-center", small)}>
+          {offered.length > 0 && (
+            <div className="-mx-2 grid">
+              {offered.map((plan) => (
+                <div key={plan} aria-hidden={plan !== selected} className={cn("[grid-area:1/1]", plan !== selected && "invisible")}>
+                  <p>{payLine(plan)}</p>
+                  <p className="mt-1 text-balance">{subscriptionLine(plan)}</p>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-4">
+            <button type="button" disabled={busy} onClick={() => void handleRestore()} className={link}>
+              {c.restore}
+            </button>
+            <Link href="/terms" className={link}>
+              {c.terms}
+            </Link>
+            <Link href="/privacy" className={link}>
+              {c.privacy}
+            </Link>
+            {/* For everyone: taking back the permission to measure, and
+                deleting the account, have to be possible without paying. */}
+            <Link href="/settings" className={link}>
+              {d.appUi.settings}
+            </Link>
+            {/* A new phone or a reinstall: sign in, and the plan they have
+                comes back without paying. */}
+            {!fromQuestions && !userLoading && !user && (
+              <Link href={`/login?next=${encodeURIComponent("/premium?restore=1")}`} className={link}>
+                {d.onboarding.haveAccount}
+              </Link>
+            )}
+            {offerParents && (
+              <button type="button" onClick={() => setParentsOpen(true)} className={link}>
+                {p.parents.button}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {message && (
+        <button
+          type="button"
+          role="status"
+          onClick={() => setMessage(null)}
+          className="fixed inset-x-5 top-[calc(env(safe-area-inset-top)+8px)] z-50 mx-auto max-w-md cursor-pointer rounded-2xl bg-foreground px-4 py-3 text-center text-[14px] leading-snug text-background"
+        >
+          {message}
+        </button>
+      )}
+      {parentsOpen && <AskParentsSheet onClose={() => setParentsOpen(false)} />}
+    </div>
+  );
+}
