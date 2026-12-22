@@ -8,7 +8,7 @@ import type { LegalContent } from "./types";
 export const privacyContent: LegalContent = {
   es: {
     title: "Política de Privacidad",
-    updated: "Última actualización: 21 de diciembre de 2026",
+    updated: "Última actualización: 22 de diciembre de 2026",
     intro:
       "Esta política explica qué datos recoge Eloq AI, para qué los usa, con quién los comparte y qué derechos tienes sobre ellos. La hemos escrito intentando reflejar exactamente cómo funciona el producto hoy — sin florituras legales innecesarias.",
     sections: [
@@ -30,7 +30,8 @@ export const privacyContent: LegalContent = {
           "Datos de compra (solo si contratas Eloq Premium): el plan que tienes y si la suscripción está activa. El pago se hace en las apps de iPhone y Android y lo gestionan Apple (App Store) o Google (Google Play). Nosotros nunca vemos ni almacenamos tus datos de pago (número de tarjeta, etc.).",
           "Datos técnicos básicos: dirección IP y registros de acceso estándar generados por nuestro proveedor de alojamiento (Vercel) al servir la web, con fines de seguridad y disponibilidad.",
           "Estadísticas de uso: usamos Vercel Web Analytics para contar de forma agregada qué pantallas se visitan. No usa cookies, no te identifica y no sigue tu actividad en otras apps o webs.",
-          "Medición con Google Analytics (solo si aceptas): contamos los pasos principales (empezar, grabar, ver los planes, suscribirse, crear cuenta) y qué anuncios de Google traen gente. Google recibe un identificador aleatorio de tu navegador o de la instalación de la app y datos técnicos del dispositivo; nunca tu nombre, tu email, tu voz ni lo que dices. No lo usamos para mostrarte anuncios personalizados, y en la app de iPhone no lo usamos para nada relacionado con anuncios. La base legal es tu consentimiento y puedes retirarlo en Perfil → Ajustes → «Estadísticas de uso».",
+          "Medición con Google Analytics en las apps (solo si marcas la casilla de la primera pantalla; nunca viene marcada): contamos qué pantallas ves y cuánto tiempo, los pasos del formulario inicial, si das permiso al micrófono y a la cámara, los pasos de la pantalla de planes y de compra, el inicio de sesión, las prácticas que empiezas, terminas o dejas (tipo, duración y nota por tramos), tu nivel, tu racha, si compartes y si abres la app desde un recordatorio. También el objetivo que eliges, tu plan y si entras con Apple, Google o correo. En Android, además, desde qué enlace o campaña llegaste a Google Play.",
+          "Google recibe esos datos con un identificador aleatorio de tu navegador o de la instalación de la app y datos técnicos del dispositivo; nunca tu nombre, tu email, tu número de cuenta, tu voz ni lo que dices. En las apps no los usamos para anuncios. En la web, solo si aceptas el aviso, contamos las visitas y qué anuncios de Google traen gente, sin mostrarte anuncios personalizados. La base legal es tu consentimiento y puedes retirarlo cuando quieras en Perfil → Ajustes → «Estadísticas de uso».",
         ],
       },
       {
@@ -100,7 +101,7 @@ export const privacyContent: LegalContent = {
   },
   fr: {
     title: "Politique de Confidentialité",
-    updated: "Dernière mise à jour : 21 décembre 2026",
+    updated: "Dernière mise à jour : 22 décembre 2026",
     intro:
       "Cette politique explique quelles données Eloq AI collecte, à quoi elles servent, avec qui elles sont partagées et quels droits tu as sur elles. Nous avons essayé de décrire exactement comment le produit fonctionne aujourd'hui, sans fioritures juridiques inutiles.",
     sections: [
@@ -122,7 +123,8 @@ export const privacyContent: LegalContent = {
           "Données d'achat (seulement si tu souscris à Eloq Premium) : ton offre et le statut de ton abonnement. Le paiement se fait dans les applications iPhone et Android et il est géré par Apple (App Store) ou Google (Google Play). Nous ne voyons ni ne stockons jamais tes données de paiement (numéro de carte, etc.).",
           "Données techniques de base : adresse IP et journaux d'accès standard générés par notre hébergeur (Vercel) lors de la mise à disposition du site, à des fins de sécurité et de disponibilité.",
           "Statistiques d'utilisation : nous utilisons Vercel Web Analytics pour compter, de façon agrégée, les écrans visités. Il n'utilise pas de cookies, ne t'identifie pas et ne suit pas ton activité dans d'autres applications ou sites.",
-          "Mesure avec Google Analytics (seulement si tu acceptes) : nous comptons les étapes principales (commencer, enregistrer, voir les offres, s'abonner, créer un compte) et quelles publicités Google amènent des personnes. Google reçoit un identifiant aléatoire de ton navigateur ou de l'installation de l'app et des données techniques de l'appareil ; jamais ton nom, ton e-mail, ta voix ni ce que tu dis. Nous ne l'utilisons pas pour te montrer des publicités personnalisées et, dans l'app iPhone, nous ne l'utilisons pour rien qui concerne la publicité. La base légale est ton consentement, que tu peux retirer dans Profil → Réglages → « Statistiques d'utilisation ».",
+          "Mesure avec Google Analytics dans les apps (seulement si tu coches la case du premier écran ; elle n'est jamais cochée d'avance) : nous comptons les écrans que tu vois et combien de temps, les étapes du questionnaire de départ, si tu autorises le micro et la caméra, les étapes de l'écran des offres et de l'achat, la connexion, les entraînements que tu commences, termines ou abandonnes (type, durée et note par tranches), ton niveau, ta série, si tu partages et si tu ouvres l'app depuis un rappel. Également l'objectif que tu choisis, ton offre et si tu te connectes avec Apple, Google ou ton e-mail. Sur Android, aussi le lien ou la campagne qui t'a amené sur Google Play.",
+          "Google reçoit ces données avec un identifiant aléatoire de ton navigateur ou de l'installation de l'app et des données techniques de l'appareil ; jamais ton nom, ton e-mail, ton numéro de compte, ta voix ni ce que tu dis. Dans les apps, nous ne les utilisons pas pour la publicité. Sur le site web, seulement si tu acceptes l'avis, nous comptons les visites et quelles publicités Google amènent des personnes, sans te montrer de publicités personnalisées. La base légale est ton consentement, que tu peux retirer quand tu veux dans Profil → Réglages → « Statistiques d'utilisation ».",
         ],
       },
       {
@@ -192,7 +194,7 @@ export const privacyContent: LegalContent = {
   },
   en: {
     title: "Privacy Policy",
-    updated: "Last updated: December 21, 2026",
+    updated: "Last updated: December 22, 2026",
     intro:
       "This policy explains what data Eloq AI collects, what we use it for, who we share it with, and what rights you have over it. We've tried to describe exactly how the product works today, without unnecessary legal padding.",
     sections: [
@@ -214,7 +216,8 @@ export const privacyContent: LegalContent = {
           "Purchase data (only if you subscribe to Eloq Premium): your plan and whether the subscription is active. Payment is made in the iPhone and Android apps and handled by Apple (App Store) or Google (Google Play). We never see or store your payment details (card number, etc.).",
           "Basic technical data: IP address and standard access logs generated by our hosting provider (Vercel) while serving the site, for security and availability purposes.",
           "Usage statistics: we use Vercel Web Analytics to count, in aggregate, which screens are visited. It uses no cookies, does not identify you and does not track your activity in other apps or websites.",
-          "Measurement with Google Analytics (only if you accept): we count the main steps (starting, recording, seeing the plans, subscribing, creating an account) and which Google ads bring people. Google receives a random identifier of your browser or app install and technical device data; never your name, your email, your voice or what you say. We don't use it to show you personalized ads, and in the iPhone app we don't use it for anything related to ads. The legal basis is your consent, which you can withdraw in Profile → Settings → \"Usage statistics\".",
+          "Measurement with Google Analytics in the apps (only if you tick the box on the first screen; it is never ticked beforehand): we count which screens you see and for how long, the steps of the first questions, whether you allow the microphone and the camera, the steps of the plans and purchase screen, signing in, the practices you start, finish or leave (type, and length and score in ranges), your level, your streak, whether you share and whether you open the app from a reminder. Also the goal you choose, your plan and whether you sign in with Apple, Google or e-mail. On Android, also which link or campaign brought you to Google Play.",
+          "Google receives this with a random identifier of your browser or app install and technical device data; never your name, your email, your account number, your voice or what you say. In the apps we don't use it for ads. On the website, only if you accept the notice, we count visits and which Google ads bring people, without showing you personalized ads. The legal basis is your consent, which you can withdraw at any time in Profile → Settings → \"Usage statistics\".",
         ],
       },
       {

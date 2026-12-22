@@ -10,7 +10,8 @@ import { usePremium } from "@/hooks/use-premium";
 import { useFreeQuota } from "@/hooks/use-free-quota";
 import { useUser } from "@/hooks/use-user";
 import { useWebPlans } from "@/hooks/use-web-plans";
-import { logEvent } from "@/lib/analytics";
+import { useScreen } from "@/hooks/use-screen";
+import { logEvent, type PaywallStep } from "@/lib/analytics";
 import { useDict, useLocale } from "@/lib/i18n";
 import { fill } from "@/lib/challenges";
 import { hapticSuccess, isAndroidApp } from "@/lib/native";
@@ -155,10 +156,25 @@ export default function PremiumPage() {
   const storeMissing = native ? store === null : webLoaded && Object.keys(prices).length === 0;
   const chosen = prices[selected];
 
+  // Which of the three offers is on screen, for the counts below.
+  const step: PaywallStep =
+    view === "exit" && prices.weekly ? "before_you_go" : view === "trial" && trialDays && prices.yearly ? "trial" : "plans";
+  const selling = !premium.loading && !userLoading && !premium.isPremium;
+  const countedStep = useRef<PaywallStep | null>(null);
+  useEffect(() => {
+    if (!selling || countedStep.current === step) return;
+    countedStep.current = step;
+    logEvent("paywall_step", { paywall_step: step });
+  }, [selling, step]);
+  useScreen(
+    premium.isPremium ? "premium_active" : !selling ? null : parentsOpen ? "ask_parents" : `paywall_${step}`,
+  );
+
   // Closing walks through the other offers before leaving: the free trial,
   // then "before you go" (weekly plan, parents, a reminder tomorrow).
   const exitAvailable = !premium.isPremium && Boolean(prices.weekly) && (!storeMissing || previewTrial);
   function close() {
+    if (selling) logEvent("paywall_close", { paywall_step: step });
     if (trialDays && !trialSeen && !premium.isPremium) {
       setTrialSeen(true);
       setSelected("yearly");
@@ -185,7 +201,8 @@ export default function PremiumPage() {
     setBusy(true);
     if (native) {
       const trial = prices[plan]?.trialDays;
-      const outcome = await purchasePlan(plan);
+      logEvent("begin_checkout", { plan, paywall_step: step });
+      const outcome = await purchasePlan(plan, trial);
       if (outcome === "purchased") {
         void hapticSuccess();
         logEvent(trial ? "trial_start" : "subscription_start", { plan });
@@ -199,6 +216,8 @@ export default function PremiumPage() {
           return;
         }
       }
+      if (outcome === "cancelled") logEvent("purchase_cancel", { plan, paywall_step: step });
+      if (outcome === "failed") logEvent("purchase_fail", { plan, paywall_step: step });
       if (outcome === "failed") setMessage({ tone: "error", text: m.purchaseFailed });
       setBusy(false);
       return;
@@ -216,6 +235,7 @@ export default function PremiumPage() {
     setMessage(null);
     setBusy(true);
     const found = await restorePurchases();
+    logEvent("restore_purchases", { result: found ? "found" : "not_found" });
     setMessage({ tone: found ? "info" : "error", text: found ? m.restored : isAndroidApp() ? m.nothingToRestoreAndroid : m.nothingToRestore });
     setBusy(false);
   }
@@ -244,6 +264,7 @@ export default function PremiumPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setRestoreTried(true);
     void restorePurchases().then((found) => {
+      logEvent("restore_purchases", { result: found ? "found" : "not_found" });
       if (found) router.replace("/home");
     });
   }, [premium.loading, premium.isPremium, userLoading, native, restoreTried, router]);
@@ -288,7 +309,11 @@ export default function PremiumPage() {
           onAskParents={() => setParentsOpen(true)}
           onRemind={() => scheduleComeBackReminder({ title: p.exit.notifTitle, body: p.exit.notifBody })}
           onAllPlans={() => setView("plans")}
-          onClose={() => (window.history.length > 1 ? router.back() : router.push(native ? "/home" : "/profile"))}
+          onClose={() => {
+            logEvent("paywall_close", { paywall_step: step });
+            if (window.history.length > 1) router.back();
+            else router.push(native ? "/home" : "/profile");
+          }}
         />
         {message && (
           <p className="mx-auto mt-3 max-w-md rounded-2xl bg-danger/10 px-4 py-2.5 text-center text-sm text-danger">{message.text}</p>
@@ -398,7 +423,10 @@ export default function PremiumPage() {
           {storeLoading ? (
             <p className="rounded-2xl bg-surface px-4 py-6 text-center text-sm text-muted">{m.loadingStore}</p>
           ) : (
-            <PlanPicker prices={prices} selected={selected} onSelect={setSelected} disabled={busy} />
+            <PlanPicker prices={prices} selected={selected} onSelect={(plan) => {
+                setSelected(plan);
+                logEvent("plan_select", { plan });
+              }} disabled={busy} />
           )}
 
           {/* In the app the button stays at the bottom of the screen. */}

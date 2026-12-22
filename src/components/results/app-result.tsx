@@ -9,6 +9,7 @@ import { useDict } from "@/lib/i18n";
 import { computeChallengeProgress, DAILY_BONUS_XP, fill, levelForXp, sessionXp } from "@/lib/challenges";
 import { useSessions } from "@/hooks/use-sessions";
 import { BAR_PALETTE, SKILL_COLORS, SKILL_KEYS } from "@/lib/app-progress";
+import { logEvent } from "@/lib/analytics";
 import { shareText } from "@/lib/native";
 import { motion } from "framer-motion";
 import { Ring, scoreColor } from "@/components/app/ring";
@@ -119,6 +120,7 @@ export function AppResult({
               d.results.shareText.replace("{score}", String(score)),
               "https://eloq-oral.com",
             );
+            if (result === "shared") logEvent("share", { method: "system", content_type: "result" });
             setCopied(result === "copied");
           }}
         >

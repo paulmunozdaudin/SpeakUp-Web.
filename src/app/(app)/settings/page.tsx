@@ -54,6 +54,7 @@ import {
   ANALYTICS_CONSENT_EVENT,
   analyticsAvailable,
   getAnalyticsConsent,
+  logEvent,
   setAnalyticsConsent,
 } from "@/lib/analytics";
 import { signOut } from "@/services/auth.service";
@@ -451,7 +452,10 @@ export default function SettingsPage() {
         <button
           type="button"
           className={cn(ROW, "cursor-pointer")}
-          onClick={() => void shareText(a.shareAppText, "https://eloq-oral.com")}
+          onClick={async () => {
+            const result = await shareText(a.shareAppText, "https://eloq-oral.com");
+            if (result === "shared") logEvent("share", { method: "system", content_type: "app" });
+          }}
         >
           <RowIcon icon={Share2} color="#eab308" />
           <span className="flex-1">{a.shareApp}</span>

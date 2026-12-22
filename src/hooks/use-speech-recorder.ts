@@ -1,6 +1,7 @@
 "use client";
 
 import { ensureAiConsent } from "@/lib/ai-consent";
+import { logPermission } from "@/lib/analytics";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SpeechLanguage } from "@/types";
 import { isIOS } from "@/utils/platform";
@@ -575,6 +576,7 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
         },
       });
     } catch (e) {
+      if (e instanceof DOMException && e.name === "NotAllowedError") logPermission("microphone", false);
       closeAudio();
       setStatus("error");
       setError(
@@ -584,6 +586,7 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
       );
       return;
     }
+    logPermission("microphone", true);
     streamRef.current = stream;
     // The audio context is created only now, with the microphone already
     // live: on iPhones a context made before the mic turned on can be left

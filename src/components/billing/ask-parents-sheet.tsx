@@ -3,6 +3,7 @@
 import { CreditCard, Send, Smartphone, X } from "lucide-react";
 import { useLocale } from "@/lib/i18n";
 import { PARENTS_URL, PAYWALL_COPY, storeCopy } from "@/lib/paywall-copy";
+import { logEvent } from "@/lib/analytics";
 import { shareText } from "@/lib/native";
 import { EloqMark } from "@/components/ui/eloq-mark";
 
@@ -91,7 +92,10 @@ export function AskParentsSheet({ onClose }: { onClose: () => void }) {
         <div className="mt-auto space-y-2.5 pt-6">
           <button
             type="button"
-            onClick={() => void shareText(t.message, PARENTS_URL)}
+            onClick={async () => {
+              const result = await shareText(t.message, PARENTS_URL);
+              if (result === "shared") logEvent("share", { method: "system", content_type: "ask_parents" });
+            }}
             className="flex h-[54px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-accent text-[16px] font-semibold text-white active:opacity-80"
           >
             <Send className="h-[18px] w-[18px]" />

@@ -1,5 +1,6 @@
 "use client";
 
+import { logPermission } from "@/lib/analytics";
 import { useEffect, useRef, useState } from "react";
 
 /**
@@ -113,7 +114,9 @@ export function useGazeTracker(enabled: boolean) {
           video: { facingMode: "user", width: { ideal: 480 }, height: { ideal: 360 } },
           audio: false,
         });
+        logPermission("camera", true);
       } catch (e) {
+        if (e instanceof DOMException && e.name === "NotAllowedError") logPermission("camera", false);
         if (!cancelled) setStatus(e instanceof DOMException && e.name === "NotAllowedError" ? "denied" : "unavailable");
         return;
       }

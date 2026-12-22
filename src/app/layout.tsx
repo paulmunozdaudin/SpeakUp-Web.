@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { ThemeProvider, themeInitScript } from "@/components/theme/theme-provider";
 import { LocaleHtmlLang } from "@/components/theme/locale-html-lang";
 import { RegisterServiceWorker } from "@/components/pwa/register-service-worker";
+import { AppTracker } from "@/components/analytics/app-tracker";
 import { AnalyticsConsent } from "@/components/legal/analytics-consent";
 import { ErrorReporter } from "@/components/monitoring/error-reporter";
 import { AppIntro } from "@/components/native/app-intro";
@@ -89,6 +90,7 @@ export default function RootLayout({
         <Analytics />
         <RegisterServiceWorker />
         <AnalyticsConsent />
+        <AppTracker />
         <ErrorReporter />
         <NativeBridge />
         <AccountSync />

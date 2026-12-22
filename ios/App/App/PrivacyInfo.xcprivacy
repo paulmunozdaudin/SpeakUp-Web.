@@ -115,7 +115,8 @@
 			</array>
 		</dict>
 		<!-- Transcripts, scores and feedback saved in the user's history, and
-		     the answers to the first questions. -->
+		     the answers to the first questions (the main goal also goes to
+		     Google Analytics, only after saying yes). -->
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeOtherUserContent</string>
@@ -127,6 +128,7 @@
 			<array>
 				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
 				<string>NSPrivacyCollectedDataTypePurposeProductPersonalization</string>
+				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
 			</array>
 		</dict>
 		<!-- Anonymous usage analytics and error reports. -->

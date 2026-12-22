@@ -4,6 +4,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { Gauge, Mic, Share2, Sparkles, Video } from "lucide-react";
 import { useState } from "react";
+import { logEvent } from "@/lib/analytics";
 import { shareText } from "@/lib/native";
 import type { AnalysisResult, PracticeMode } from "@/types";
 import { FRENCH_EXAM_MODES } from "@/types";
@@ -118,6 +119,7 @@ export function ScoreHeader({
                   d.results.shareText.replace("{score}", String(analysis.overallScore)),
                   "https://eloq-oral.com",
                 );
+                if (result === "shared") logEvent("share", { method: "system", content_type: "result" });
                 setCopied(result === "copied");
               }}
             >

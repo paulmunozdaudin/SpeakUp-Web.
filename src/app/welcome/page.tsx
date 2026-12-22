@@ -22,9 +22,17 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AiConsentSheet } from "@/components/native/ai-consent-sheet";
+import { AnalyticsCheckbox } from "@/components/legal/analytics-checkbox";
 import { VoiceTeaser } from "@/components/onboarding/voice-teaser";
 import { usePremium } from "@/hooks/use-premium";
-import { logEvent } from "@/lib/analytics";
+import { useScreen } from "@/hooks/use-screen";
+import {
+  analyticsAvailable,
+  getAnalyticsConsent,
+  logEvent,
+  setAnalyticsConsent,
+  setUserProperty,
+} from "@/lib/analytics";
 import { useDict } from "@/lib/i18n";
 import { hapticSuccess, hapticTap } from "@/lib/native";
 import {
@@ -38,6 +46,7 @@ import {
   type FocusArea,
   type Goal,
 } from "@/lib/onboarding";
+import { getTeaserResult } from "@/lib/voice-teaser";
 import { cn } from "@/utils/cn";
 
 /**
@@ -64,6 +73,12 @@ const FEELING_STYLE: Record<Feeling, { icon: LucideIcon; color: string }> = {
 
 type Step = "hello" | "goal" | "feeling" | "focus" | "try";
 const QUESTIONS: Step[] = ["goal", "feeling", "focus"];
+/** The steps after the welcome, in order, as they are counted. */
+const COUNTED_STEPS: Step[] = [...QUESTIONS, "try"];
+
+/** The tick on the measuring checkbox before "Start", kept while someone
+ *  goes to read the privacy policy and comes back. */
+let measureDraft: boolean | null = null;
 
 function EloqMark({ size }: { size: number }) {
   return (
@@ -140,6 +155,9 @@ function WelcomeFlow() {
   const [focus, setFocus] = useState<FocusArea[]>([]);
   const [name, setName] = useState("");
   const premium = usePremium();
+  // Only where there is something to measure with (not in the 1.0 apps).
+  const [canMeasure] = useState(analyticsAvailable);
+  const [measure, setMeasure] = useState(() => measureDraft ?? getAnalyticsConsent() === "granted");
 
   // Opened from the profile to change the answers: start on the questions
   // with what was chosen before. Read after mount — the URL and the stored
@@ -157,19 +175,35 @@ function WelcomeFlow() {
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
+  useScreen(editing ? "edit_answers" : `welcome_${step}`);
+  useEffect(() => {
+    const index = COUNTED_STEPS.indexOf(step);
+    if (editing || index < 0) return;
+    logEvent("onboarding_step", { step_number: index + 1, step_name: step === "try" ? "voice_try" : step });
+  }, [step, editing]);
+
   const questionIndex = QUESTIONS.indexOf(step);
   const totalSteps = editing ? QUESTIONS.length : QUESTIONS.length + 1;
   const progressIndex = step === "try" ? QUESTIONS.length : questionIndex;
 
   const answers = () => ({ name: name.trim() || undefined, goal, goals, feeling, focus });
 
+  /** Leaving the first screen: the checkbox as it stands is the answer. */
+  function answerMeasuring() {
+    if (canMeasure) setAnalyticsConsent(measure);
+  }
+
   function next() {
     void hapticTap();
     if (step === "hello") {
+      answerMeasuring();
       logEvent("onboarding_start");
       return setStep("goal");
     }
-    if (step === "goal") return setStep("feeling");
+    if (step === "goal") {
+      if (goal) setUserProperty("goal", goal);
+      return setStep("feeling");
+    }
     if (step === "feeling") return setStep("focus");
     if (step === "focus") {
       if (editing) {
@@ -200,6 +234,10 @@ function WelcomeFlow() {
   // no free practice before paying. The account comes after paying.
   function finish() {
     saveOnboarding({ ...answers(), skipped: !goal && !feeling && focus.length === 0 });
+    logEvent("onboarding_complete", {
+      questions: !goal && !feeling && focus.length === 0 ? "skipped" : "answered",
+      voice_try: getTeaserResult() ? "done" : "skipped",
+    });
     void hapticSuccess();
     router.push(premium.isPremium ? "/home?tutorial=1" : "/premium?from=onboarding");
   }
@@ -260,12 +298,22 @@ function WelcomeFlow() {
                 <h1 className="mt-9 text-[40px] font-bold leading-[1.05] tracking-tight">{o.tagline}</h1>
                 <p className="mt-4 max-w-xs text-[17px] leading-snug text-muted">{o.welcomeSubtitle}</p>
               </div>
+              {canMeasure && (
+                <AnalyticsCheckbox
+                  checked={measure}
+                  onChange={(value) => {
+                    measureDraft = value;
+                    setMeasure(value);
+                  }}
+                />
+              )}
               <Button size="lg" className="h-14 w-full rounded-2xl text-base" onClick={next}>
                 {o.start}
                 <ArrowRight className="h-4.5 w-4.5" />
               </Button>
               <Link
                 href={`/login?next=${encodeURIComponent("/premium?restore=1")}`}
+                onClick={answerMeasuring}
                 className="mt-4 block text-center text-[15px] font-medium text-muted"
               >
                 {o.haveAccount}

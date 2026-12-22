@@ -39,6 +39,9 @@ import { checkFreeQuota, QuotaExceededError } from "@/services/sessions.service"
 import { paywallHref } from "@/lib/paywall-entry";
 import { QuotaExceededNotice } from "@/components/billing/quota-exceeded-notice";
 import { useDict } from "@/lib/i18n";
+import { usePracticeTracker } from "@/hooks/use-practice-tracker";
+import { useScreen } from "@/hooks/use-screen";
+import { practiceKind } from "@/lib/practice-tracking";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { PracticeList } from "@/components/app/practice-list";
 import type { CapturedFrame } from "@/utils/video-frames";
@@ -128,6 +131,8 @@ export default function PracticePage() {
   const [error, setError] = useState<string | null>(null);
   const [quotaExceeded, setQuotaExceeded] = useState(false);
   const [recorderKey, setRecorderKey] = useState(0);
+  const tracker = usePracticeTracker();
+  useScreen(analyzing ? "analyzing" : `practice_${step}`);
 
   async function handleContinue() {
     if (!config.title.trim()) {
@@ -170,6 +175,7 @@ export default function PracticePage() {
     setError(null);
     setTake({ transcript, durationSeconds, language: config.language });
     setAnalyzing(true);
+    tracker.stage("analysis");
     try {
       const session = await analyzeAndSave({
         transcript,
@@ -183,8 +189,10 @@ export default function PracticePage() {
         frames,
         pauses,
       });
+      tracker.complete(session);
       router.push(`/results/${session.id}`);
     } catch (e) {
+      tracker.stage("error");
       setAnalyzing(false);
       reportClientError("analysis", e instanceof Error ? e.message : String(e));
       setError(e instanceof Error ? e.message : d.auth.genericError);
@@ -482,7 +490,10 @@ export default function PracticePage() {
             <div className="flex items-center justify-between">
               <button
                 type="button"
-                onClick={() => setStep("setup")}
+                onClick={() => {
+                  tracker.leave();
+                  setStep("setup");
+                }}
                 disabled={analyzing}
                 className="inline-flex cursor-pointer items-center gap-1.5 text-sm text-muted transition-colors hover:text-foreground disabled:opacity-50"
               >
@@ -506,6 +517,9 @@ export default function PracticePage() {
               targetDurationMinutes={config.targetDurationMinutes}
               analysisMode={config.analysisMode}
               onFinish={handleFinish}
+              onRecordingChange={(recording) => {
+                if (recording) tracker.begin(practiceKind(config.mode));
+              }}
               disabled={analyzing}
             />
 
