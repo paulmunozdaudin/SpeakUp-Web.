@@ -3,7 +3,6 @@ import { getSessionUser } from "@/lib/firebase/session";
 import { isAdminEmail, isReviewAccount } from "@/lib/admin";
 import { getFreshSubscription } from "@/services/billing/refresh";
 import { givesPremium } from "@/services/billing/subscriptions";
-import { clientAddress, overLimit, tooManyRequests } from "@/services/rate-limit";
 import { storeConfigured, type Store } from "@/services/billing/store-verify";
 
 /**
@@ -16,8 +15,6 @@ import { storeConfigured, type Store } from "@/services/billing/store-verify";
  *   checked their purchase with the store and gave the app a pass, signed
  *   here, that lasts one day (header x-eloq-pass). The app renews it by
  *   checking the purchase again, so a refund ends it within a day.
- * - The 10-second recording at the end of the app's first questions:
- *   transcription only, only a short recording, and a few per connection.
  * - Everyone else is refused, whether or not the request says it comes from
  *   the apps (header x-eloq-client): nobody practises on the public website
  *   (lib/web-mode). Vercel previews and localhost stay open for a browser,
@@ -26,9 +23,6 @@ import { storeConfigured, type Store } from "@/services/billing/store-verify";
 
 const PASS_HEADER = "x-eloq-pass";
 const CLIENT_HEADER = "x-eloq-client";
-const PURPOSE_HEADER = "x-eloq-purpose";
-/** A 10-second WAV at 16 kHz is ~320 KB; a little room for a slow stop. */
-const TEASER_MAX_BYTES = 420_000;
 const PASS_LIFE = 86_400_000;
 
 function passSecret(): string | null {
@@ -75,13 +69,11 @@ export async function accountHasPremium(request: Request): Promise<boolean> {
   return givesPremium(await getFreshSubscription(user.id));
 }
 
-export type AiUse = "transcribe" | "analyze";
-
 /**
  * Null when the request may go on; otherwise the response to send (402,
  * with a message the app shows as the paywall).
  */
-export async function checkAiAccess(request: Request, use: AiUse, bytes = 0): Promise<Response | null> {
+export async function checkAiAccess(request: Request): Promise<Response | null> {
   const client = request.headers.get(CLIENT_HEADER);
   if (client === "ios" || client === "android") {
     // Until the store keys are in Vercel, nothing can be checked: paying
@@ -90,9 +82,6 @@ export async function checkAiAccess(request: Request, use: AiUse, bytes = 0): Pr
   } else if (process.env.VERCEL_ENV !== "production") return null;
 
   if (readPass(request.headers.get(PASS_HEADER))) return null;
-  if (use === "transcribe" && request.headers.get(PURPOSE_HEADER) === "teaser" && bytes > 0 && bytes <= TEASER_MAX_BYTES) {
-    return (await overLimit("teaser", clientAddress(request), 40, 3600)) ? tooManyRequests() : null;
-  }
   if (await accountHasPremium(request).catch(() => false)) return null;
   return Response.json({ error: "premium-required" }, { status: 402 });
 }

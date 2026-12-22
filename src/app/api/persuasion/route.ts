@@ -32,7 +32,7 @@ const REACTIONS = {
  */
 export async function POST(request: Request) {
   // In the apps, the voice analysis is for Premium only (the website is left as it is).
-  const denied = await checkAiAccess(request, "analyze");
+  const denied = await checkAiAccess(request);
   if (denied) return denied;
   const body = (await request.json().catch(() => null)) as
     | { language?: string; topic?: string; transcript?: string; seconds?: number; character?: string }

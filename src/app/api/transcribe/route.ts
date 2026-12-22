@@ -34,9 +34,8 @@ export async function POST(request: Request) {
   if (buffer.byteLength > MAX_AUDIO_BYTES) {
     return NextResponse.json({ error: "Recording is too large." }, { status: 413 });
   }
-  // In the apps, for Premium only, except the short recording at the end
-  // of the first questions (the website is left as it is).
-  const denied = await checkAiAccess(request, "transcribe", buffer.byteLength);
+  // In the apps, for Premium only (the website is left as it is).
+  const denied = await checkAiAccess(request);
   if (denied) return denied;
 
   // How long someone was speaking in this audio, as the client measured it

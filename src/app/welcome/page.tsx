@@ -21,9 +21,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { AiConsentSheet } from "@/components/native/ai-consent-sheet";
 import { AnalyticsCheckbox } from "@/components/legal/analytics-checkbox";
-import { VoiceTeaser } from "@/components/onboarding/voice-teaser";
 import { usePremium } from "@/hooks/use-premium";
 import { useScreen } from "@/hooks/use-screen";
 import {
@@ -46,13 +44,13 @@ import {
   type FocusArea,
   type Goal,
 } from "@/lib/onboarding";
-import { getTeaserResult } from "@/lib/voice-teaser";
 import { cn } from "@/utils/cn";
 
 /**
- * First-run flow of the app: a welcome, three quick questions and a
- * 10-second recording with a small real result, then the Premium screen (free trial on the yearly plan) and, once paid, the
- * account (/account). With ?edit=1 it is just the questions, opened from
+ * First-run flow of the app: a welcome and three quick questions, then the
+ * Premium screen (free trial on the yearly plan) and, once paid, the
+ * account (/account). Nothing here uses the microphone: it is asked for in
+ * the first practice. With ?edit=1 it is just the questions, opened from
  * the profile.
  */
 
@@ -71,10 +69,8 @@ const FEELING_STYLE: Record<Feeling, { icon: LucideIcon; color: string }> = {
   good: { icon: Laugh, color: "#34d399" },
 };
 
-type Step = "hello" | "goal" | "feeling" | "focus" | "try";
+type Step = "hello" | "goal" | "feeling" | "focus";
 const QUESTIONS: Step[] = ["goal", "feeling", "focus"];
-/** The steps after the welcome, in order, as they are counted. */
-const COUNTED_STEPS: Step[] = [...QUESTIONS, "try"];
 
 /** The tick on the measuring checkbox before "Start", kept while someone
  *  goes to read the privacy policy and comes back. */
@@ -177,14 +173,12 @@ function WelcomeFlow() {
 
   useScreen(editing ? "edit_answers" : `welcome_${step}`);
   useEffect(() => {
-    const index = COUNTED_STEPS.indexOf(step);
+    const index = QUESTIONS.indexOf(step);
     if (editing || index < 0) return;
-    logEvent("onboarding_step", { step_number: index + 1, step_name: step === "try" ? "voice_try" : step });
+    logEvent("onboarding_step", { step_number: index + 1, step_name: step });
   }, [step, editing]);
 
   const questionIndex = QUESTIONS.indexOf(step);
-  const totalSteps = editing ? QUESTIONS.length : QUESTIONS.length + 1;
-  const progressIndex = step === "try" ? QUESTIONS.length : questionIndex;
 
   const answers = () => ({ name: name.trim() || undefined, goal, goals, feeling, focus });
 
@@ -210,8 +204,7 @@ function WelcomeFlow() {
         saveOnboarding(answers());
         return router.push("/profile");
       }
-      saveOnboarding({ ...answers(), skipped: !goal && !feeling && focus.length === 0 });
-      return setStep("try");
+      return finish();
     }
   }
 
@@ -219,13 +212,11 @@ function WelcomeFlow() {
     if (step === "goal") return editing ? router.push("/profile") : setStep("hello");
     if (step === "feeling") return setStep("goal");
     if (step === "focus") return setStep("feeling");
-    if (step === "try") return setStep("focus");
   }
 
   function skipQuestions() {
     if (editing) return router.push("/profile");
-    saveOnboarding({ ...answers(), skipped: !goal && !feeling && focus.length === 0 });
-    setStep("try");
+    finish();
   }
 
   // The answers are kept on the device and travel with the account once
@@ -236,7 +227,6 @@ function WelcomeFlow() {
     saveOnboarding({ ...answers(), skipped: !goal && !feeling && focus.length === 0 });
     logEvent("onboarding_complete", {
       questions: !goal && !feeling && focus.length === 0 ? "skipped" : "answered",
-      voice_try: getTeaserResult() ? "done" : "skipped",
     });
     void hapticSuccess();
     router.push(premium.isPremium ? "/home?tutorial=1" : "/premium?from=onboarding");
@@ -259,22 +249,18 @@ function WelcomeFlow() {
             <ArrowLeft className="h-5.5 w-5.5" />
           </button>
           <div className="flex flex-1 gap-1.5">
-            {Array.from({ length: totalSteps }).map((_, i) => (
+            {Array.from({ length: QUESTIONS.length }).map((_, i) => (
               <span key={i} className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-muted">
                 <span
                   className="block h-full rounded-full bg-accent transition-[width] duration-300"
-                  style={{ width: i <= progressIndex ? "100%" : "0%" }}
+                  style={{ width: i <= questionIndex ? "100%" : "0%" }}
                 />
               </span>
             ))}
           </div>
-          {questionIndex >= 0 ? (
-            <button type="button" onClick={skipQuestions} className="shrink-0 cursor-pointer text-sm font-medium text-muted">
-              {o.skip}
-            </button>
-          ) : (
-            <span className="w-10" />
-          )}
+          <button type="button" onClick={skipQuestions} className="shrink-0 cursor-pointer text-sm font-medium text-muted">
+            {o.skip}
+          </button>
         </header>
       )}
 
@@ -387,12 +373,8 @@ function WelcomeFlow() {
               </div>
             </Question>
           )}
-
-          {step === "try" && <VoiceTeaser goal={goal} onDone={finish} />}
         </motion.div>
       </AnimatePresence>
-      {/* The first recording in the app asks before the voice is sent. */}
-      <AiConsentSheet />
 
       {questionIndex >= 0 && (
         <Button size="lg" disabled={!canContinue} onClick={next} className="mt-5 h-14 w-full shrink-0 rounded-2xl text-base">

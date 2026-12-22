@@ -49,12 +49,11 @@ async function renewPass(): Promise<void> {
   if (pass || getDevicePremium()) await syncDevicePremium();
 }
 
-export async function aiHeaders(purpose?: "teaser"): Promise<Record<string, string>> {
+export async function aiHeaders(): Promise<Record<string, string>> {
   if (!isNativeApp()) return {};
-  if (purpose !== "teaser") await renewPass().catch(() => {});
+  await renewPass().catch(() => {});
   const headers: Record<string, string> = { "x-eloq-client": Capacitor.getPlatform() === "android" ? "android" : "ios", ...(await authHeaders()) };
   const pass = storedPass();
   if (pass) headers["x-eloq-pass"] = pass;
-  if (purpose) headers["x-eloq-purpose"] = purpose;
   return headers;
 }

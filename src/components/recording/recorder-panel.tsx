@@ -16,7 +16,7 @@ import { cn } from "@/utils/cn";
 import { reportClientError } from "@/utils/report-error";
 import { transcribeRecording } from "@/services/transcription.service";
 import type { AudioSegment } from "@/lib/pcm-capture";
-import { ensureAiConsent } from "@/lib/ai-consent";
+import { readyToRecord } from "@/lib/ai-consent";
 import { hapticTap } from "@/lib/native";
 import { fill } from "@/lib/challenges";
 import { useNativeApp } from "@/hooks/use-native-app";
@@ -249,7 +249,7 @@ export function RecorderPanel({
 
   async function handleStart() {
     // Ask before the camera or microphone turn on (native app only).
-    if (!ensureAiConsent()) return;
+    if (!(await readyToRecord())) return;
     setEmptyTake(false);
     setFailure(null);
     failedTakeRef.current = null;

@@ -4,10 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Mic, Briefcase, GraduationCap, Presentation } from "lucide-react";
 import { useDict, useLocale } from "@/lib/i18n";
 import { PAYWALL_COPY, storeCopy } from "@/lib/paywall-copy";
-import { isNativeApp } from "@/lib/native";
-import { getTeaserResult, type TeaserResult } from "@/lib/voice-teaser";
-import { VOICE_TEASER_COPY } from "@/lib/voice-teaser-copy";
-import { TeaserResultView } from "@/components/onboarding/voice-teaser";
+import { useNativeApp } from "@/hooks/use-native-app";
 import { cn } from "@/utils/cn";
 
 const CHALLENGE_TYPES = ["improvise", "reading", "explain", "noFillers", "story"] as const;
@@ -15,7 +12,7 @@ const CHALLENGE_TYPES = ["improvise", "reading", "explain", "noFillers", "story"
 const CURVE = [44, 49, 47, 55, 58, 63, 61, 69, 72];
 
 /**
- * "Here's what you get": four cards that slide by themselves (and can be
+ * "Here's what you get": a few cards that slide by themselves (and can be
  * swiped), each showing a thing Premium gives — drawn like the app shows
  * it, so it reads at a glance.
  */
@@ -27,16 +24,10 @@ export function PremiumCarousel({ className, active = false }: { className?: str
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const touched = useRef(false);
-  // In the apps the first card is never an example: it is the person's own
-  // 10-second result from the first questions, or it is left out. (The
-  // website keeps its card as it is.)
-  const [app, setApp] = useState<{ native: boolean; teaser: TeaserResult | null }>({ native: false, teaser: null });
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setApp({ native: isNativeApp(), teaser: isNativeApp() ? getTeaserResult() : null });
-  }, []);
-  const showAnalysis = !app.native || app.teaser !== null;
-  const COUNT = showAnalysis ? 4 : 3;
+  // The first card is an example of a result. The apps never show one: a
+  // result there is always the person's own. (The website keeps it.)
+  const native = useNativeApp();
+  const COUNT = native ? 3 : 4;
 
   // Advance every few seconds until the person swipes it themselves.
   useEffect(() => {
@@ -65,15 +56,7 @@ export function PremiumCarousel({ className, active = false }: { className?: str
         className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto"
         style={{ scrollbarWidth: "none" }}
       >
-        {app.teaser && (
-          <div className={card}>
-            <p className={title}>{VOICE_TEASER_COPY[locale].paywallTitle}</p>
-            <div className="w-full">
-              <TeaserResultView result={app.teaser} compact />
-            </div>
-          </div>
-        )}
-        {!app.native && (
+        {!native && (
           <div className={card}>
             <p className={title}>{s.analysis.title}</p>
             <div className="w-full space-y-1.5 text-[13px]">

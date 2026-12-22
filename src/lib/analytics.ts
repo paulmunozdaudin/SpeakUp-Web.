@@ -51,10 +51,8 @@ export interface AnalyticsEvents {
   onboarding_start: None;
   /** Sees a step of the first questions. */
   onboarding_step: { step_number: number; step_name: string };
-  /** Finished the 10-second recording of the first questions (apps). */
-  voice_try_recorded: None;
   /** Reached the end of the first questions. */
-  onboarding_complete: { questions: "answered" | "skipped"; voice_try: "done" | "skipped" };
+  onboarding_complete: { questions: "answered" | "skipped" };
   /** Answered the phone's question about the microphone or the camera. */
   permission_result: { permission: "microphone" | "camera"; result: "granted" | "denied" };
   /** Sees the Premium screen without having Premium. */
@@ -108,7 +106,6 @@ interface UserProperties {
  *  is tested in a browser. */
 const WEBSITE_EVENTS: AnalyticsEvent[] = [
   "onboarding_start",
-  "voice_try_recorded",
   "paywall_view",
   "trial_start",
   "subscription_start",

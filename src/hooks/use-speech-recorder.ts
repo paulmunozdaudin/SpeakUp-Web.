@@ -1,6 +1,6 @@
 "use client";
 
-import { ensureAiConsent } from "@/lib/ai-consent";
+import { readyToRecord } from "@/lib/ai-consent";
 import { logPermission } from "@/lib/analytics";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SpeechLanguage } from "@/types";
@@ -540,7 +540,7 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
   const start = useCallback(async () => {
     // In the native app, nothing is recorded until the user has agreed to
     // their practice being sent to the AI service.
-    if (!ensureAiConsent()) return;
+    if (!(await readyToRecord())) return;
     setError(null);
     setTranscript("");
     setInterimTranscript("");
