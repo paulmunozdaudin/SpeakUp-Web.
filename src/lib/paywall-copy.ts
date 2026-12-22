@@ -4,7 +4,7 @@ import type { PlanId } from "@/lib/plans";
 
 /**
  * Text for the paywall's newer pieces: the "what you get" carousel, the
- * Premium screen of the apps, its free trial and "Ask your parents". Placeholders in {braces} are
+ * Premium screen of the apps and its free trial. Placeholders in {braces} are
  * filled with fill() from "@/lib/challenges".
  */
 /** A text that depends on how long the free trial is: one day, or {n}. */
@@ -19,7 +19,7 @@ export function trialText(text: TrialText, days: number): string {
 
 export interface PaywallCopy {
   /** Same texts for the Android app, where Google Play takes payment. */
-  android: { subscription: string; reminderBody: string; theirPhoneNote: string; yourPhoneNote: string };
+  android: { subscription: string; reminderBody: string };
   carouselTitle: string;
   /** Same heading, for someone who already has Premium. */
   carouselTitleActive: string;
@@ -58,27 +58,6 @@ export interface PaywallCopy {
     terms: string;
     privacy: string;
   };
-  parents: {
-    button: string;
-    eyebrow: string;
-    title: string;
-    step1: string;
-    cardTitle: string;
-    cardText: string;
-    step2: string;
-    theirPhoneTitle: string;
-    theirPhoneText: string;
-    theirPhoneNote: string;
-    yourPhoneTitle: string;
-    yourPhoneText: string;
-    yourPhoneNote: string;
-    step3: string;
-    step3Text: string;
-    send: string;
-    close: string;
-    /** The message the student sends; the link to the parents page follows it. */
-    message: string;
-  };
 }
 
 const es: PaywallCopy = {
@@ -107,8 +86,6 @@ const es: PaywallCopy = {
   android: {
     subscription: "Para usar Eloq hace falta una suscripción, que se renueva sola.",
     reminderBody: "Si no quieres seguir, cancélala hoy en Google Play › Pagos y suscripciones › Suscripciones.",
-    theirPhoneNote: "Con el grupo familiar de Google",
-    yourPhoneNote: "Si no usáis grupo familiar",
   },
   app: {
     headlineTrial: { one: "Empieza tu día\nGRATIS para continuar", other: "Empieza tus {n} días\nGRATIS para continuar" },
@@ -127,27 +104,6 @@ const es: PaywallCopy = {
     restore: "Restaurar",
     terms: "Términos",
     privacy: "Privacidad",
-  },
-  parents: {
-    button: "Pídeselo a tus padres",
-    eyebrow: "Sin tarjeta",
-    title: "Pídeselo a tus padres",
-    step1: "Envíales el mensaje",
-    cardTitle: "Eloq · para mis padres",
-    cardText: "Qué es, cuánto cuesta y cómo se paga",
-    step2: "Ellos pagan, como prefieran",
-    theirPhoneTitle: "Desde su móvil",
-    theirPhoneText: "Pulsas comprar, les llega un aviso y lo aprueban",
-    theirPhoneNote: "Con «En familia» de Apple",
-    yourPhoneTitle: "En tu móvil",
-    yourPhoneText: "Pulsas comprar y ponen su contraseña o tarjeta",
-    yourPhoneNote: "Si no usáis «En familia»",
-    step3: "Eloq se desbloquea solo",
-    step3Text: "No tienes que volver a comprar",
-    send: "Enviar mensaje",
-    close: "Cerrar",
-    message:
-      "Hola, quiero usar Eloq para mejorar cómo hablo en público: exposiciones, exámenes orales y entrevistas. Aquí explican qué es, cuánto cuesta y cómo se paga:",
   },
 };
 
@@ -177,8 +133,6 @@ const en: PaywallCopy = {
   android: {
     subscription: "You need a subscription to use Eloq. It renews itself.",
     reminderBody: "If you don't want to continue, cancel today in Google Play › Payments & subscriptions › Subscriptions.",
-    theirPhoneNote: "With a Google family group",
-    yourPhoneNote: "If you don't use a family group",
   },
   app: {
     headlineTrial: { one: "Start your FREE day\nto continue", other: "Start your {n} FREE days\nto continue" },
@@ -197,27 +151,6 @@ const en: PaywallCopy = {
     restore: "Restore",
     terms: "Terms",
     privacy: "Privacy",
-  },
-  parents: {
-    button: "Ask your parents",
-    eyebrow: "No card",
-    title: "Ask your parents",
-    step1: "Send them the message",
-    cardTitle: "Eloq · for my parents",
-    cardText: "What it is, what it costs and how to pay",
-    step2: "They pay, however they like",
-    theirPhoneTitle: "From their phone",
-    theirPhoneText: "You tap buy, they get a request and approve it",
-    theirPhoneNote: "With Apple Family Sharing",
-    yourPhoneTitle: "On your phone",
-    yourPhoneText: "You tap buy and they enter their password or card",
-    yourPhoneNote: "If you don't use Family Sharing",
-    step3: "Eloq unlocks by itself",
-    step3Text: "You don't have to buy it again",
-    send: "Send message",
-    close: "Close",
-    message:
-      "Hi! I'd like to use Eloq to get better at speaking in public: presentations, oral exams and interviews. This page explains what it is, what it costs and how to pay:",
   },
 };
 
@@ -247,8 +180,6 @@ const fr: PaywallCopy = {
   android: {
     subscription: "Il faut un abonnement pour utiliser Eloq. Il se renouvelle seul.",
     reminderBody: "Si tu ne veux pas continuer, annule aujourd'hui dans Google Play › Paiements et abonnements › Abonnements.",
-    theirPhoneNote: "Avec le groupe familial Google",
-    yourPhoneNote: "Sans groupe familial",
   },
   app: {
     headlineTrial: { one: "Commence ton jour\nGRATUIT pour continuer", other: "Commence tes {n} jours\nGRATUITS pour continuer" },
@@ -268,33 +199,9 @@ const fr: PaywallCopy = {
     terms: "Conditions",
     privacy: "Confidentialité",
   },
-  parents: {
-    button: "Demande à tes parents",
-    eyebrow: "Sans carte",
-    title: "Demande à tes parents",
-    step1: "Envoie-leur le message",
-    cardTitle: "Eloq · pour mes parents",
-    cardText: "Ce que c'est, combien ça coûte et comment payer",
-    step2: "Ils paient, comme ils préfèrent",
-    theirPhoneTitle: "Depuis leur téléphone",
-    theirPhoneText: "Tu appuies sur acheter, ils reçoivent une demande et l'acceptent",
-    theirPhoneNote: "Avec le Partage familial d'Apple",
-    yourPhoneTitle: "Sur ton téléphone",
-    yourPhoneText: "Tu appuies sur acheter et ils saisissent leur mot de passe ou leur carte",
-    yourPhoneNote: "Sans Partage familial",
-    step3: "Eloq se débloque tout seul",
-    step3Text: "Pas besoin de racheter",
-    send: "Envoyer le message",
-    close: "Fermer",
-    message:
-      "Salut ! J'aimerais utiliser Eloq pour progresser à l'oral : exposés, oraux d'examen et entretiens. Cette page explique ce que c'est, combien ça coûte et comment payer :",
-  },
 };
 
 export const PAYWALL_COPY: Record<Locale, PaywallCopy> = { es, en, fr };
-
-/** The page the "Ask your parents" message links to. */
-export const PARENTS_URL = "https://eloq-oral.com/padres";
 
 /** The copy for the store this person pays through: on the Android app,
  *  the Apple-specific instructions become Google Play ones. */
@@ -304,7 +211,6 @@ export function storeCopy(copy: PaywallCopy): PaywallCopy {
     ...copy,
     trial: { ...copy.trial, reminderBody: copy.android.reminderBody },
     app: { ...copy.app, subscription: copy.android.subscription },
-    parents: { ...copy.parents, theirPhoneNote: copy.android.theirPhoneNote, yourPhoneNote: copy.android.yourPhoneNote },
   };
 }
 

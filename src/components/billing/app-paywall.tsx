@@ -4,7 +4,6 @@ import { Children, useEffect, useLayoutEffect, useRef, useState, type ReactNode 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Check } from "lucide-react";
-import { AskParentsSheet } from "@/components/billing/ask-parents-sheet";
 import { useTheme } from "@/components/theme/theme-provider";
 import { useScreen } from "@/hooks/use-screen";
 import { useUser } from "@/hooks/use-user";
@@ -85,13 +84,10 @@ export function AppPaywall() {
   const [wanted, setWanted] = useState<PlanId>(DEFAULT_PLAN);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  // Offered only to someone who closed the payment without buying.
-  const [offerParents, setOfferParents] = useState(false);
-  const [parentsOpen, setParentsOpen] = useState(false);
   // Read once: this screen only exists in the browser (AppOnly).
   const [fromQuestions] = useState(cameFromQuestions);
 
-  useScreen(parentsOpen ? "ask_parents" : "paywall_plans");
+  useScreen("paywall_plans");
 
   // Asks the store for the plans; "Try again" asks once more. A store that
   // never answers counts as "no prices" after a while, so there is always
@@ -159,10 +155,8 @@ export function AppPaywall() {
         return;
       }
     }
-    if (outcome === "cancelled") {
-      logEvent("purchase_cancel", { plan });
-      setOfferParents(true);
-    }
+    // Closed without buying: everything stays as it was.
+    if (outcome === "cancelled") logEvent("purchase_cancel", { plan });
     if (outcome === "failed") {
       logEvent("purchase_fail", { plan });
       setMessage(m.purchaseFailed);
@@ -421,11 +415,6 @@ export function AppPaywall() {
                   {d.onboarding.haveAccount}
                 </Link>
               )}
-              {offerParents && (
-                <button type="button" onClick={() => setParentsOpen(true)} className={link}>
-                  {p.parents.button}
-                </button>
-              )}
             </DotRow>
           </div>
         </div>
@@ -441,7 +430,6 @@ export function AppPaywall() {
           {message}
         </button>
       )}
-      {parentsOpen && <AskParentsSheet onClose={() => setParentsOpen(false)} />}
     </div>
   );
 }

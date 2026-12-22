@@ -79,7 +79,7 @@ export interface AnalyticsEvents {
   level_up: { level: number };
   /** A practice that made the streak longer (from 2 days on). */
   streak_extend: { streak_days: number };
-  share: { method: "system"; content_type: "result" | "app" | "ask_parents" };
+  share: { method: "system"; content_type: "result" | "app" };
   /** Opened the app from one of its reminders. */
   reminder_open: { reminder_type: "daily" | "trial_ending" };
 }
