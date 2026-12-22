@@ -251,8 +251,7 @@ export function AppPaywall() {
         <div className="relative z-10 flex h-11 shrink-0 items-center">
           {fromQuestions && (
             <Link
-              // The free trial, explained, sits between the questions and this.
-              href={prices.yearly?.trialDays ? "/welcome/trial" : "/welcome?back=1"}
+              href="/welcome?back=1"
               aria-label={d.appLegal.back}
               className="-ml-2 flex h-11 w-11 items-center justify-center rounded-full text-foreground"
             >

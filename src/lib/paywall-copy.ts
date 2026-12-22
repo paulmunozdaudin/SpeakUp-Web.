@@ -58,16 +58,6 @@ export interface PaywallCopy {
     terms: string;
     privacy: string;
   };
-  /** The screen before it: what happens each day of the free trial. */
-  trialSteps: {
-    title: string;
-    today: string;
-    day: string;
-    todayText: string;
-    noticeText: string;
-    /** {plan} in lower case, {price} as charged. */
-    startText: TrialText;
-  };
   parents: {
     button: string;
     eyebrow: string;
@@ -137,17 +127,6 @@ const es: PaywallCopy = {
     restore: "Restaurar",
     terms: "Términos",
     privacy: "Privacidad",
-  },
-  trialSteps: {
-    title: "Así funciona tu prueba gratis",
-    today: "Hoy",
-    day: "Día {n}",
-    todayText: "Retos, entrevistas y exposiciones, sin pagar nada.",
-    noticeText: "Te avisamos en el móvil, si permites los avisos.",
-    startText: {
-      one: "Empieza el plan {plan}: {price}. Si no quieres seguir, cancela hoy.",
-      other: "Empieza el plan {plan}: {price}. Si no quieres seguir, cancela 24 h antes.",
-    },
   },
   parents: {
     button: "Pídeselo a tus padres",
@@ -219,17 +198,6 @@ const en: PaywallCopy = {
     terms: "Terms",
     privacy: "Privacy",
   },
-  trialSteps: {
-    title: "How your free trial works",
-    today: "Today",
-    day: "Day {n}",
-    todayText: "Challenges, interviews and presentations, without paying anything.",
-    noticeText: "We remind you on your phone, if you allow notifications.",
-    startText: {
-      one: "Your {plan} plan starts: {price}. If you don't want to continue, cancel today.",
-      other: "Your {plan} plan starts: {price}. If you don't want to continue, cancel 24 h before.",
-    },
-  },
   parents: {
     button: "Ask your parents",
     eyebrow: "No card",
@@ -299,17 +267,6 @@ const fr: PaywallCopy = {
     restore: "Restaurer",
     terms: "Conditions",
     privacy: "Confidentialité",
-  },
-  trialSteps: {
-    title: "Comment marche ton essai gratuit",
-    today: "Aujourd'hui",
-    day: "Jour {n}",
-    todayText: "Défis, entretiens et exposés, sans rien payer.",
-    noticeText: "On te prévient sur ton téléphone, si tu autorises les notifications.",
-    startText: {
-      one: "Le forfait {plan} commence : {price}. Si tu ne veux pas continuer, annule aujourd'hui.",
-      other: "Le forfait {plan} commence : {price}. Si tu ne veux pas continuer, annule 24 h avant.",
-    },
   },
   parents: {
     button: "Demande à tes parents",

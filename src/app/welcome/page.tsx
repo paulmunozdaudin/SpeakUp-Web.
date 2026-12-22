@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AppOnly } from "@/components/web/app-only";
@@ -19,16 +19,18 @@ import {
   Sparkles,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { useTheme } from "@/components/theme/theme-provider";
 import { Button } from "@/components/ui/button";
 import { usePremium } from "@/hooks/use-premium";
 import { useScreen } from "@/hooks/use-screen";
 import {
   analyticsAvailable,
+  getAnalyticsConsent,
   logEvent,
   setAnalyticsConsent,
   setUserProperty,
 } from "@/lib/analytics";
-import { useDict } from "@/lib/i18n";
+import { useDict, useLocale } from "@/lib/i18n";
 import { hapticSuccess, hapticTap } from "@/lib/native";
 import {
   FEELINGS,
@@ -45,11 +47,11 @@ import {
 import { cn } from "@/utils/cn";
 
 /**
- * First-run flow of the app: a welcome and three quick questions, then how
- * the free trial works (/welcome/trial), the Premium screen and, once paid,
- * the account (/account). Nothing here uses the microphone: it is asked for in
+ * First-run flow of the app: a welcome, over which the app asks whether it
+ * may measure, and three quick questions, then the Premium screen and, once
+ * paid, the account (/account). Nothing here uses the microphone: it is asked for in
  * the first practice. With ?edit=1 it is just the questions, opened from
- * the profile; with ?back=1, the last one, coming back from the next screen.
+ * the profile; with ?back=1, the last one, coming back from the Premium screen.
  */
 
 const GOAL_STYLE: Record<Goal, { icon: LucideIcon; color: string }> = {
@@ -138,7 +140,7 @@ function WelcomeFlow() {
   const o = d.onboarding;
   const router = useRouter();
   const [editing, setEditing] = useState(false);
-  // Coming back from the next screen: the last question, as it was left.
+  // Coming back from the Premium screen: the last question, as it was left.
   // Read while rendering: this flow only exists in the browser (AppOnly).
   const [returning] = useState(() => (new URLSearchParams(window.location.search).get("back") === "1" ? getOnboarding() : null));
   const [step, setStep] = useState<Step>(returning ? "focus" : "hello");
@@ -148,10 +150,10 @@ function WelcomeFlow() {
   const [focus, setFocus] = useState<FocusArea[]>(returning?.focus ?? []);
   const [name, setName] = useState("");
   const premium = usePremium();
-  // Only where there is something to measure with (not in the 1.0 apps).
-  const [canMeasure] = useState(analyticsAvailable);
-  // The question about measuring, over the first screen.
-  const [asking, setAsking] = useState(false);
+  // The question about measuring, over the first screen, until it is
+  // answered: closing the app leaves it for the next time. Only where there
+  // is something to measure with (not in the 1.0 apps).
+  const [asking, setAsking] = useState(() => analyticsAvailable() && getAnalyticsConsent() === null);
 
   // Opened from the profile to change the answers: start on the questions
   // with what was chosen before. Read after mount — the URL and the stored
@@ -169,6 +171,13 @@ function WelcomeFlow() {
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
+  // The picture of the Premium screen, ready by the time they get there.
+  const { locale } = useLocale();
+  const { resolvedTheme } = useTheme();
+  useEffect(() => {
+    if (step === "focus" && !editing) new Image().src = `/paywall/challenge-${locale}-${resolvedTheme}.webp`;
+  }, [step, editing, locale, resolvedTheme]);
+
   useScreen(editing ? "edit_answers" : `welcome_${step}`);
   useEffect(() => {
     const index = QUESTIONS.indexOf(step);
@@ -182,9 +191,9 @@ function WelcomeFlow() {
 
   /** Nothing is measured until this is a yes. */
   function answerMeasuring(granted: boolean) {
+    void hapticTap();
     setAnalyticsConsent(granted);
     setAsking(false);
-    next();
   }
 
   function next() {
@@ -235,7 +244,7 @@ function WelcomeFlow() {
     rememberFromQuestions();
     // The phone's own "back" also lands on the last question.
     window.history.replaceState(null, "", "/welcome?back=1");
-    router.push("/welcome/trial");
+    router.push("/premium?from=onboarding");
   }
 
   const canContinue =
@@ -273,6 +282,8 @@ function WelcomeFlow() {
       <AnimatePresence mode="wait">
         <motion.div
           key={step}
+          // Nothing behind the question answers until it is.
+          inert={asking && step === "hello"}
           initial={{ opacity: 0, x: 24 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -24 }}
@@ -290,7 +301,7 @@ function WelcomeFlow() {
                 <h1 className="mt-9 text-[40px] font-bold leading-[1.05] tracking-tight">{o.tagline}</h1>
                 <p className="mt-4 max-w-xs text-[17px] leading-snug text-muted">{o.welcomeSubtitle}</p>
               </div>
-              <button type="button" onClick={() => (canMeasure ? setAsking(true) : next())} className={cn(BIG_BUTTON, "w-full")}>
+              <button type="button" onClick={next} className={cn(BIG_BUTTON, "w-full")}>
                 {o.start}
               </button>
               <Link
@@ -371,7 +382,7 @@ function WelcomeFlow() {
         </motion.div>
       </AnimatePresence>
 
-      {asking && step === "hello" && <MeasureSheet onAnswer={answerMeasuring} onClose={() => setAsking(false)} />}
+      {asking && step === "hello" && <MeasureSheet onAnswer={answerMeasuring} />}
 
       {questionIndex >= 0 && (
         <Button size="lg" disabled={!canContinue} onClick={next} className="mt-5 h-14 w-full shrink-0 rounded-2xl text-base">
@@ -385,18 +396,41 @@ function WelcomeFlow() {
 const BIG_BUTTON =
   "flex h-14 cursor-pointer items-center justify-center rounded-2xl bg-accent px-3 text-[16px] font-semibold text-white active:opacity-80";
 
-/** May Eloq measure how the app is used? Yes and no look exactly the same,
- *  and either one starts; closing it answers nothing. */
-function MeasureSheet({ onAnswer, onClose }: { onAnswer: (granted: boolean) => void; onClose: () => void }) {
+/** Whether the app's loading screen (components/native/app-intro) is out of
+ *  the way, or on its way out. Always, where there is none. */
+function subscribeToIntro(onChange: () => void): () => void {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributeFilter: ["class"] });
+  return () => observer.disconnect();
+}
+
+function introGone(): boolean {
+  const { classList } = document.documentElement;
+  return !classList.contains("native-app") || classList.contains("intro-leaving") || classList.contains("intro-done");
+}
+
+/** May Eloq measure how the app is used? It comes up by itself as soon as
+ *  the loading screen leaves. Yes and no look exactly the same, and only
+ *  they close it. */
+function MeasureSheet({ onAnswer }: { onAnswer: (granted: boolean) => void }) {
   const d = useDict();
   const c = d.analyticsConsent;
+  const ready = useSyncExternalStore(subscribeToIntro, introGone, () => false);
+  if (!ready) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end bg-black/50" onClick={onClose}>
-      <div
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.25 }}
+      className="fixed inset-0 z-50 flex touch-none items-end bg-black/50"
+    >
+      <motion.div
         role="dialog"
         aria-modal="true"
         aria-label={c.askTitle}
-        onClick={(event) => event.stopPropagation()}
+        initial={{ y: "100%" }}
+        animate={{ y: 0 }}
+        transition={{ duration: 0.35, ease: "easeOut" }}
         className="mx-auto w-full max-w-md rounded-t-[28px] bg-surface px-5 pb-[calc(env(safe-area-inset-bottom)+20px)] pt-6"
       >
         <h2 className="text-[21px] font-bold leading-tight tracking-tight">{c.askTitle}</h2>
@@ -414,8 +448,8 @@ function MeasureSheet({ onAnswer, onClose }: { onAnswer: (granted: boolean) => v
             {c.reject}
           </button>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }
 
