@@ -4,10 +4,12 @@ import { Logo } from "@/components/ui/logo";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { LanguageToggle } from "@/components/theme/language-toggle";
+import { useChannel } from "@/hooks/use-channel";
 import { useDict } from "@/lib/i18n";
 
 export function Navbar() {
   const d = useDict();
+  const channel = useChannel();
 
   const links = [
     { href: "#features", label: d.nav.features },
@@ -33,7 +35,7 @@ export function Navbar() {
         <div className="flex items-center gap-3">
           <LanguageToggle />
           <ThemeToggle />
-          <a href="/app">
+          <a href={`/app?s=${channel}`}>
             <Button size="sm">{d.landing.downloadShort}</Button>
           </a>
         </div>

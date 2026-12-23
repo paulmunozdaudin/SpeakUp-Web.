@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { ArrowRight, Presentation, Zap } from "lucide-react";
+import { useChannel } from "@/hooks/use-channel";
 import { useDict } from "@/lib/i18n";
 import { cn } from "@/utils/cn";
 
@@ -13,6 +14,7 @@ import { cn } from "@/utils/cn";
  */
 export function TwoPaths() {
   const d = useDict();
+  const channel = useChannel();
 
   const paths = [
     {
@@ -59,7 +61,7 @@ export function TwoPaths() {
               transition={{ duration: 0.5, delay: i * 0.1 }}
             >
               <a
-                href="/app"
+                href={`/app?s=${channel}`}
                 className={cn(
                   "group relative flex h-full flex-col rounded-3xl border p-7 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-accent/10",
                   path.highlighted
