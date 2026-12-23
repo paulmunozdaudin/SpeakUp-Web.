@@ -173,8 +173,8 @@ export const en = {
         answer: "Your recording is transcribed and analyzed by speech AI models, which give you scores plus concrete, personalized suggestions.",
       },
       {
-        question: "Is my audio private?",
-        answer: "Yes. Your recordings belong to you, are stored securely, and are never used to train models or shared with anyone. You can delete any session at any time.",
+        question: "What happens to my recordings?",
+        answer: "We don't keep your recordings, neither the audio nor the camera images. To analyse your practice, your voice is sent to OpenAI, which turns it into text and doesn't keep it. The text of what you said and, in the camera mode, some images may stay at OpenAI for up to 30 days to monitor abuse; they are never used to train its models. We only keep the text of your practice and its report, in your account, until you delete them.",
       },
       {
         question: "What can I practice?",
@@ -1350,8 +1350,8 @@ export const es: Dictionary = {
         answer: "Tu grabación se transcribe y la analizan modelos de IA de voz, que te dan puntuaciones y sugerencias concretas y personalizadas.",
       },
       {
-        question: "¿Mi audio es privado?",
-        answer: "Sí. Tus grabaciones son tuyas, se guardan de forma segura y nunca se usan para entrenar modelos ni se comparten con nadie. Puedes borrar cualquier sesión cuando quieras.",
+        question: "¿Qué pasa con mis grabaciones?",
+        answer: "No guardamos tus grabaciones: ni el audio ni las imágenes de la cámara. Para analizar tu práctica, tu voz se envía a OpenAI, que la pasa a texto y no la guarda. El texto de lo que dices y, en el modo con cámara, algunas imágenes pueden quedarse en OpenAI hasta 30 días para vigilar abusos; nunca se usan para entrenar sus modelos. Nosotros solo guardamos el texto de la práctica y su informe, en tu cuenta, hasta que los borres.",
       },
       {
         question: "¿Qué puedo practicar?",
@@ -2526,8 +2526,8 @@ export const fr: Dictionary = {
         answer: "Ton enregistrement est transcrit et analysé par des modèles d'IA vocale, qui te donnent des notes et des suggestions concrètes et personnalisées.",
       },
       {
-        question: "Mon audio est-il privé ?",
-        answer: "Oui. Tes enregistrements t'appartiennent, sont stockés de façon sécurisée, et ne sont jamais utilisés pour entraîner des modèles ni partagés avec qui que ce soit. Tu peux supprimer n'importe quelle session à tout moment.",
+        question: "Que deviennent mes enregistrements ?",
+        answer: "Nous ne gardons pas tes enregistrements : ni l'audio ni les images de la caméra. Pour analyser ton entraînement, ta voix est envoyée à OpenAI, qui la transforme en texte et ne la garde pas. Le texte de ce que tu dis et, dans le mode caméra, certaines images peuvent rester chez OpenAI jusqu'à 30 jours pour surveiller les abus ; ils ne servent jamais à entraîner ses modèles. Nous ne gardons que le texte de l'entraînement et son rapport, dans ton compte, jusqu'à ce que tu les supprimes.",
       },
       {
         question: "Que puis-je m'entraîner à dire ?",
