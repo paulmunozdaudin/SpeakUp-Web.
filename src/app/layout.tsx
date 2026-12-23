@@ -10,7 +10,7 @@ import { ErrorReporter } from "@/components/monitoring/error-reporter";
 import { AppIntro } from "@/components/native/app-intro";
 import { NativeBridge } from "@/components/native/native-bridge";
 import { AccountSync } from "@/components/auth/account-sync";
-import { nativeInitScript } from "@/lib/native";
+import { androidConnectScript, nativeInitScript } from "@/lib/native";
 import { ReferralCapture } from "@/components/referral/referral-capture";
 import "./globals.css";
 
@@ -81,6 +81,7 @@ export default function RootLayout({
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: androidConnectScript }} />
         <script dangerouslySetInnerHTML={{ __html: nativeInitScript }} />
       </head>
       <body className="flex min-h-full flex-col">
