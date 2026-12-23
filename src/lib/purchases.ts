@@ -14,6 +14,7 @@
 import { Capacitor } from "@capacitor/core";
 import { isNativeApp } from "@/lib/native";
 import { savePass } from "@/lib/ai-access";
+import { countApplePurchase } from "@/lib/apple-charges";
 import { authHeaders } from "@/lib/firebase/client";
 import { PLAN_IDS, PLANS, planForAppleProduct, STORE_PRICES_KEY, type PlanId, type StoredPrices } from "@/lib/plans";
 import { reportClientError } from "@/utils/report-error";
@@ -373,6 +374,7 @@ export async function purchasePlan(plan: PlanId, trialDays?: number): Promise<Pu
         ...(android ? { planIdentifier: ANDROID_BASE_PLANS[plan], ...(offerToken ? { offerToken } : {}) } : {}),
       }),
     );
+    countApplePurchase(transaction);
     // The server checks the purchase with the store (and saves it on the
     // account when signed in). If it can't be reached right now, the
     // store's own answer unlocks the app and the next opening retries.
