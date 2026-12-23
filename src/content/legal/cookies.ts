@@ -7,7 +7,7 @@ import type { LegalContent } from "./types";
 export const cookiesContent: LegalContent = {
   es: {
     title: "Política de Cookies",
-    updated: "Última actualización: 21 de diciembre de 2026",
+    updated: "Última actualización: 23 de diciembre de 2026",
     intro:
       "Esta página explica qué cookies y tecnologías similares usa Eloq AI, y por qué. La resumimos aquí de forma clara porque creemos que no deberías tener que leer la política de privacidad entera solo para saber esto.",
     sections: [
@@ -35,7 +35,7 @@ export const cookiesContent: LegalContent = {
       {
         heading: "4. Cómo controlar o borrar esto",
         paragraphs: [
-          "Puedes cambiar tu respuesta sobre Google Analytics cuando quieras en Perfil → Ajustes → «Estadísticas de uso».",
+          "Puedes cambiar tu respuesta sobre Google Analytics cuando quieras en Perfil → Ajustes → «Estadísticas de uso» o arriba de la página de Privacidad, en la app.",
           "Puedes borrar las cookies y el almacenamiento local en cualquier momento desde la configuración de tu navegador (normalmente en «Privacidad» o «Datos de sitios»). Si lo haces, simplemente se cerrará tu sesión y se olvidarán tus preferencias de idioma/tema.",
         ],
       },
@@ -49,7 +49,7 @@ export const cookiesContent: LegalContent = {
   },
   fr: {
     title: "Politique de Cookies",
-    updated: "Dernière mise à jour : 21 décembre 2026",
+    updated: "Dernière mise à jour : 23 décembre 2026",
     intro:
       "Cette page explique quels cookies et technologies similaires Eloq AI utilise, et pourquoi. Nous le résumons ici clairement, car nous pensons que tu ne devrais pas avoir à lire toute la politique de confidentialité juste pour le savoir.",
     sections: [
@@ -77,7 +77,7 @@ export const cookiesContent: LegalContent = {
       {
         heading: "4. Comment contrôler ou supprimer cela",
         paragraphs: [
-          "Tu peux changer ta réponse sur Google Analytics à tout moment dans Profil → Réglages → « Statistiques d'utilisation ».",
+          "Tu peux changer ta réponse sur Google Analytics à tout moment dans Profil → Réglages → « Statistiques d'utilisation » ou en haut de la page Confidentialité, dans l'app.",
           "Tu peux supprimer les cookies et le stockage local à tout moment depuis les paramètres de ton navigateur (généralement sous « Confidentialité » ou « Données des sites »). Si tu le fais, ta session sera simplement fermée et tes préférences de langue/thème oubliées.",
         ],
       },
@@ -91,7 +91,7 @@ export const cookiesContent: LegalContent = {
   },
   en: {
     title: "Cookie Policy",
-    updated: "Last updated: December 21, 2026",
+    updated: "Last updated: December 23, 2026",
     intro:
       "This page explains which cookies and similar technologies Eloq AI uses, and why. We've kept it short and separate because you shouldn't have to read the whole privacy policy just to find this out.",
     sections: [
@@ -119,7 +119,7 @@ export const cookiesContent: LegalContent = {
       {
         heading: "4. How to control or clear this",
         paragraphs: [
-          "You can change your answer about Google Analytics at any time in Profile → Settings → \"Usage statistics\".",
+          "You can change your answer about Google Analytics at any time in Profile → Settings → \"Usage statistics\" or at the top of the Privacy page, in the app.",
           "You can delete cookies and local storage at any time from your browser's settings (usually under \"Privacy\" or \"Site data\"). Doing so will simply log you out and forget your language/theme preferences.",
         ],
       },

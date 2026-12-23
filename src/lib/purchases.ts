@@ -16,6 +16,7 @@ import { isNativeApp } from "@/lib/native";
 import { savePass } from "@/lib/ai-access";
 import { authHeaders } from "@/lib/firebase/client";
 import { PLAN_IDS, PLANS, planForAppleProduct, STORE_PRICES_KEY, type PlanId, type StoredPrices } from "@/lib/plans";
+import { reportClientError } from "@/utils/report-error";
 
 const STORAGE_KEY = "eloq-premium";
 export const PREMIUM_CHANGE_EVENT = "eloq-premium-change";
@@ -157,27 +158,109 @@ async function storeKit() {
   return { NativePurchases, PURCHASE_TYPE };
 }
 
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Longer than the plugin itself needs to give up on Google Play (two
+ *  attempts of 5 s to connect). */
+const STORE_TIMEOUT_MS = 15_000;
+
+let turn: Promise<unknown> = Promise.resolve();
+
+/** One question to the store at a time. On Android they all share one
+ *  connection to Google Play Billing and each new question closes it, so
+ *  two at once (the app asks for prices and for purchases as it opens, and
+ *  the Premium screen asks again) can leave the first without an answer.
+ *  One that never answers stops holding up the rest after a while. */
+function inTurn<T>(ask: () => Promise<T>): Promise<T> {
+  const answer = turn.then(ask);
+  const settled = answer.then(
+    () => {},
+    () => {},
+  );
+  turn = turn.then(() => Promise.race([settled, wait(STORE_TIMEOUT_MS)]));
+  return answer;
+}
+
 /* ── What the app calls ──────────────────────────────────────────────── */
 
-let lastProducts: Partial<Record<PlanId, StoreProduct>> | null = null;
+type StoreProducts = Partial<Record<PlanId, StoreProduct>>;
+
+let lastProducts: StoreProducts | null = null;
 
 /** The store's last answer since the app was opened: the next screen starts
  *  with it instead of an empty one, while it asks again. */
-export function lastStoreProducts(): Partial<Record<PlanId, StoreProduct>> | null {
+export function lastStoreProducts(): StoreProducts | null {
   return lastProducts;
 }
 
-/** Prices as the App Store reports them, per plan. Null when the store
- *  has none of the products (not set up yet, or no connection). */
-export async function loadStoreProducts(): Promise<Partial<Record<PlanId, StoreProduct>> | null> {
-  if (!isNativeApp()) return null;
-  const result: Partial<Record<PlanId, StoreProduct>> = {};
+const missingPlans = (products: StoreProducts) => PLAN_IDS.filter((plan) => !products[plan]);
+
+const RETRY_AFTER_MS = 1500;
+
+/** The query under way, shared by everyone who asks meanwhile. */
+let loading: Promise<StoreProducts | null> | null = null;
+
+/** Prices as the App Store or Google Play report them, per plan. Null when
+ *  the store has none of the products (not set up yet, or no connection).
+ *  A plan the store doesn't report is not offered, so if any is missing the
+ *  store is asked once more: the first connection to Google Play after
+ *  opening the app sometimes fails. */
+export function loadStoreProducts(): Promise<StoreProducts | null> {
+  if (!isNativeApp()) return Promise.resolve(null);
+  loading ??= askTwice().finally(() => {
+    loading = null;
+  });
+  return loading;
+}
+
+async function askTwice(): Promise<StoreProducts | null> {
+  const first = await queryStoreProducts();
+  let { products, problem } = first;
+  if (problem) {
+    await wait(RETRY_AFTER_MS);
+    const again = await queryStoreProducts();
+    products = { ...products, ...again.products };
+    // What is still wrong after both, not what the second one fixed.
+    problem = missingPlans(products).length > 0 ? (again.problem ?? first.problem) : null;
+  }
+  // Why, in the store's own words: on the phone's console and in the
+  // server's log (Vercel → Logs, "store-prices").
+  if (problem) {
+    console.error("[purchases] store prices:", problem);
+    reportClientError("store-prices", `${Capacitor.getPlatform()}: ${problem}`);
+  }
+  if (Object.keys(products).length === 0) return lastProducts;
+  lastProducts = products;
+  // Remembered for the price hints elsewhere in the app (Home, Settings…).
+  try {
+    const stored: StoredPrices = {};
+    for (const plan of PLAN_IDS) {
+      const product = products[plan];
+      if (product) stored[plan] = { price: product.price, currency: product.currency };
+    }
+    window.localStorage.setItem(STORE_PRICES_KEY, JSON.stringify(stored));
+  } catch {
+    // Storage unavailable: the hints just show no price.
+  }
+  return products;
+}
+
+/** One question to the store. `problem`: why some plan has no price. */
+async function queryStoreProducts(): Promise<{ products: StoreProducts; problem: string | null }> {
+  const result: StoreProducts = {};
   try {
     const { NativePurchases, PURCHASE_TYPE } = await storeKit();
-    const { products } = await NativePurchases.getProducts({
-      productIdentifiers: PLAN_IDS.map((id) => PLANS[id].appleProductId),
-      productType: PURCHASE_TYPE.SUBS,
-    });
+    const { products } = await inTurn(() =>
+      Promise.race([
+        NativePurchases.getProducts({
+          productIdentifiers: PLAN_IDS.map((id) => PLANS[id].appleProductId),
+          productType: PURCHASE_TYPE.SUBS,
+        }),
+        wait(STORE_TIMEOUT_MS).then(() => {
+          throw new Error("the store did not answer");
+        }),
+      ]),
+    );
     const android = Capacitor.getPlatform() === "android";
     for (const product of products) {
       // Google Play: `identifier` is the base plan, `planIdentifier` the
@@ -200,23 +283,12 @@ export async function loadStoreProducts(): Promise<Partial<Record<PlanId, StoreP
       if (result[plan]?.trialDays && !trialDays) continue;
       result[plan] = { price: product.price, priceString: product.priceString, currency: product.currencyCode || undefined, ...(trialDays ? { trialDays } : {}) };
     }
-  } catch {
-    return null;
+  } catch (error) {
+    const e = error as { code?: string; message?: string } | null;
+    return { products: {}, problem: [e?.code, e?.message ?? String(error)].filter(Boolean).join(": ") };
   }
-  if (Object.keys(result).length === 0) return null;
-  lastProducts = result;
-  // Remembered for the price hints elsewhere in the app (Home, Settings…).
-  try {
-    const stored: StoredPrices = {};
-    for (const plan of PLAN_IDS) {
-      const product = result[plan];
-      if (product) stored[plan] = { price: product.price, currency: product.currency };
-    }
-    window.localStorage.setItem(STORE_PRICES_KEY, JSON.stringify(stored));
-  } catch {
-    // Storage unavailable: the hints fall back to the website prices.
-  }
-  return result;
+  const missing = missingPlans(result);
+  return { products: result, problem: missing.length > 0 ? `not returned by the store: ${missing.join(", ")}` : null };
 }
 
 /** Asks the store what is active right now and updates the cached answer.
@@ -225,10 +297,12 @@ export async function syncDevicePremium(): Promise<DevicePremium | null> {
   if (!isNativeApp()) return null;
   try {
     const { NativePurchases, PURCHASE_TYPE } = await storeKit();
-    const { purchases } = await NativePurchases.getPurchases({
-      productType: PURCHASE_TYPE.SUBS,
-      onlyCurrentEntitlements: true,
-    });
+    const { purchases } = await inTurn(() =>
+      NativePurchases.getPurchases({
+        productType: PURCHASE_TYPE.SUBS,
+        onlyCurrentEntitlements: true,
+      }),
+    );
     const ours = purchases.filter((t) => planForAppleProduct(t.productIdentifier) && !t.revocationDate);
     const active = ours
       .filter((t) => t.isActive !== false)
@@ -266,10 +340,12 @@ function cancelled(error: unknown): boolean {
 async function androidOfferToken(plan: PlanId): Promise<string | null> {
   try {
     const { NativePurchases, PURCHASE_TYPE } = await storeKit();
-    const { products } = await NativePurchases.getProducts({
-      productIdentifiers: [PLANS[plan].appleProductId],
-      productType: PURCHASE_TYPE.SUBS,
-    });
+    const { products } = await inTurn(() =>
+      NativePurchases.getProducts({
+        productIdentifiers: [PLANS[plan].appleProductId],
+        productType: PURCHASE_TYPE.SUBS,
+      }),
+    );
     const entries = products.filter(
       (product) => planForAppleProduct(product.planIdentifier ?? "") === plan && product.identifier === ANDROID_BASE_PLANS[plan] && product.offerToken,
     );
@@ -290,11 +366,13 @@ export async function purchasePlan(plan: PlanId, trialDays?: number): Promise<Pu
     const { NativePurchases, PURCHASE_TYPE } = await storeKit();
     const android = Capacitor.getPlatform() === "android";
     const offerToken = android ? await androidOfferToken(plan) : null;
-    const transaction = await NativePurchases.purchaseProduct({
-      productIdentifier: PLANS[plan].appleProductId,
-      productType: PURCHASE_TYPE.SUBS,
-      ...(android ? { planIdentifier: ANDROID_BASE_PLANS[plan], ...(offerToken ? { offerToken } : {}) } : {}),
-    });
+    const transaction = await inTurn(() =>
+      NativePurchases.purchaseProduct({
+        productIdentifier: PLANS[plan].appleProductId,
+        productType: PURCHASE_TYPE.SUBS,
+        ...(android ? { planIdentifier: ANDROID_BASE_PLANS[plan], ...(offerToken ? { offerToken } : {}) } : {}),
+      }),
+    );
     // The server checks the purchase with the store (and saves it on the
     // account when signed in). If it can't be reached right now, the
     // store's own answer unlocks the app and the next opening retries.
@@ -314,7 +392,7 @@ export async function restorePurchases(): Promise<boolean> {
   if (!isNativeApp()) return false;
   try {
     const { NativePurchases } = await storeKit();
-    await NativePurchases.restorePurchases();
+    await inTurn(() => NativePurchases.restorePurchases());
   } catch {
     // Fall through: the sync below still reports what the store knows.
   }

@@ -8,7 +8,7 @@ import type { LegalContent } from "./types";
 export const privacyContent: LegalContent = {
   es: {
     title: "Política de Privacidad",
-    updated: "Última actualización: 22 de diciembre de 2026",
+    updated: "Última actualización: 23 de diciembre de 2026",
     intro:
       "Esta política explica qué datos recoge Eloq AI, para qué los usa, con quién los comparte y qué derechos tienes sobre ellos. La hemos escrito intentando reflejar exactamente cómo funciona el producto hoy — sin florituras legales innecesarias.",
     sections: [
@@ -23,15 +23,18 @@ export const privacyContent: LegalContent = {
         heading: "2. Qué datos recogemos",
         paragraphs: [
           "Datos de cuenta (solo si te registras): nombre, email y contraseña. La contraseña nunca la vemos en texto plano — la gestiona Firebase Authentication (Google), nuestro proveedor de cuentas, de forma cifrada.",
+          "Respuestas del formulario inicial: para qué quieres Eloq, cómo te sientes al hablar y qué quieres mejorar. Se guardan en tu dispositivo y, si creas una cuenta, también en tu perfil. Las usamos para recomendarte prácticas.",
           "Contenido de tus prácticas: el título y tema que escribes, el modo elegido, la duración, la transcripción de texto de lo que dices, y el informe que genera la IA (puntuaciones, resumen, recomendaciones). No almacenamos el audio de tu voz — se procesa para convertirlo en texto y se descarta.",
           "Cámara (solo si eliges el modo «Voz + cámara»): nunca se activa por defecto y nunca se sube ni se guarda el vídeo. Se extraen unos pocos fotogramas fijos en tu propio navegador y se envían a OpenAI para analizar tu mirada, postura, gestos y presencia. Nosotros no guardamos esos fotogramas ni forman parte de tu historial. OpenAI puede conservarlos hasta 30 días para detectar abusos, o más si la ley le obliga, y no los usa para entrenar sus modelos.",
           "Cámara en el reto «Mírame»: se usa solo dentro de tu dispositivo para saber hacia dónde miras. La imagen se procesa en el propio móvil o navegador y nunca se graba, se sube ni se envía a nadie, tampoco a nosotros; solo se guarda el porcentaje de tiempo que has mirado al personaje, como parte del resultado del reto.",
           "Si practicas sin haber iniciado sesión, tu historial se guarda únicamente en el almacenamiento local de tu propio navegador. No llega a nuestros servidores de forma permanente.",
-          "Datos de compra (solo si contratas Eloq Premium): el plan que tienes y si la suscripción está activa. El pago se hace en las apps de iPhone y Android y lo gestionan Apple (App Store) o Google (Google Play). Nosotros nunca vemos ni almacenamos tus datos de pago (número de tarjeta, etc.).",
+          "Datos de compra (solo si contratas Eloq Premium): el plan que tienes, si la suscripción está activa, su fecha de fin y el número de la compra. Si aceptas Google Analytics, Google también recibe qué plan se compró y su precio. El pago se hace en las apps de iPhone y Android y lo gestionan Apple (App Store) o Google (Google Play). Nosotros nunca vemos ni almacenamos tus datos de pago (número de tarjeta, etc.).",
           "Datos técnicos básicos: dirección IP y registros de acceso estándar generados por nuestro proveedor de alojamiento (Vercel) al servir la web, con fines de seguridad y disponibilidad.",
+          "Avisos de error: si algo falla, recibimos qué ha fallado, en qué pantalla y el tipo de móvil o navegador. No incluyen lo que dices.",
+          "Zona aproximada: Google Analytics (solo si lo aceptas) y Vercel deducen tu zona aproximada, como el país, a partir de tu conexión. No usamos el GPS.",
           "Estadísticas de uso: usamos Vercel Web Analytics para contar de forma agregada qué pantallas se visitan. No usa cookies, no te identifica y no sigue tu actividad en otras apps o webs.",
-          "Medición con Google Analytics en las apps (solo si marcas la casilla de la primera pantalla; nunca viene marcada): contamos qué pantallas ves y cuánto tiempo, los pasos del formulario inicial, si das permiso al micrófono y a la cámara, los pasos de la pantalla de planes y de compra, el inicio de sesión, las prácticas que empiezas, terminas o dejas (tipo, duración y nota por tramos), tu nivel, tu racha, si compartes y si abres la app desde un recordatorio. También el objetivo que eliges, tu plan y si entras con Apple, Google o correo. En Android, además, desde qué enlace o campaña llegaste a Google Play.",
-          "Google recibe esos datos con un identificador aleatorio de tu navegador o de la instalación de la app y datos técnicos del dispositivo; nunca tu nombre, tu email, tu número de cuenta, tu voz ni lo que dices. En las apps no los usamos para anuncios. En la web, solo si aceptas el aviso, contamos las visitas y qué anuncios de Google traen gente, sin mostrarte anuncios personalizados. La base legal es tu consentimiento y puedes retirarlo cuando quieras en Perfil → Ajustes → «Estadísticas de uso».",
+          "Medición con Google Analytics en las apps (solo si lo aceptas cuando te lo preguntamos al abrir la app por primera vez): contamos qué pantallas ves y cuánto tiempo, los pasos del formulario inicial, si das permiso al micrófono y a la cámara, los pasos de la pantalla de planes y de compra, el inicio de sesión, las prácticas que empiezas, terminas o dejas (tipo, duración y nota por tramos), tu nivel, tu racha, si compartes y si abres la app desde un recordatorio. También el objetivo que eliges, tu plan y si entras con Apple, Google o correo. En Android, además, desde qué enlace o campaña llegaste a Google Play.",
+          "Google recibe esos datos con un identificador aleatorio de tu navegador o de la instalación de la app y datos técnicos del dispositivo; nunca tu nombre, tu email, tu número de cuenta, tu voz ni lo que dices. En las apps no los usamos para anuncios. En la web, solo si aceptas el aviso, contamos las visitas y qué anuncios de Google traen gente, sin mostrarte anuncios personalizados. La base legal es tu consentimiento y puedes retirarlo cuando quieras en Perfil → Ajustes → «Estadísticas de uso» o arriba de la página de Privacidad, en la app.",
         ],
       },
       {
@@ -44,7 +47,7 @@ export const privacyContent: LegalContent = {
       {
         heading: "4. Con quién compartimos datos",
         paragraphs: [
-          "Google Firebase (base de datos y cuentas): si tienes cuenta, almacena tu perfil, el historial de tus prácticas y el estado de tu suscripción. La base de datos está en la Unión Europea.",
+          "Google Firebase (base de datos y cuentas): si tienes cuenta, almacena tu perfil, el historial de tus prácticas y el estado de tu suscripción. La base de datos está en la Unión Europea. Los datos de acceso a tu cuenta (email, nombre y contraseña cifrada) los trata Google en Estados Unidos.",
           "Apple y Google: si contratas Eloq Premium desde la app, el pago se hace con tu cuenta de Apple o de Google Play y se rige por sus condiciones. Para saber si tu suscripción sigue activa, nuestro servidor consulta a Apple o a Google los datos de la compra (plan, fechas y estado) y los guarda en tu cuenta; no recibe tus datos de pago.",
           "OpenAI: para transcribir y analizar tus prácticas enviamos a la API de OpenAI el audio de tu grabación, el texto de la transcripción y, solo en el modo «Voz + cámara», unos pocos fotogramas fijos. OpenAI puede conservar el texto de la transcripción y los fotogramas hasta 30 días para detectar abusos, o más si la ley le obliga. Según la política de OpenAI para su API, estos datos no se usan para entrenar sus modelos. En las apps de iPhone y Android te pedimos permiso antes de la primera grabación y puedes retirarlo desde los ajustes. Si el servicio de IA no está disponible, el análisis lo realiza un motor propio sin salir de nuestra infraestructura.",
           "Vercel: nuestro proveedor de alojamiento, que procesa las peticiones técnicas necesarias para servir la web y las estadísticas de uso agregadas.",
@@ -63,7 +66,7 @@ export const privacyContent: LegalContent = {
         heading: "6. Cuánto tiempo conservamos tus datos",
         paragraphs: [
           "Los datos de tu cuenta y tus sesiones guardadas se conservan mientras la cuenta esté activa. Puedes borrar cualquier práctica individual en cualquier momento desde el historial.",
-          "Puedes eliminar tu cuenta por completo, con todo tu historial, desde Perfil → Ajustes → «Eliminar cuenta». Si lo prefieres, escríbenos a paulmunozdaudin@gmail.com y lo hacemos por ti.",
+          "Puedes eliminar tu cuenta por completo, con todo tu historial, desde Perfil → Ajustes → «Eliminar cuenta» o arriba de la página de Privacidad, en la app. Si lo prefieres, escríbenos a paulmunozdaudin@gmail.com y lo hacemos por ti. Eliminar la cuenta no cancela la suscripción: cancélala también en la App Store o en Google Play.",
         ],
       },
       {
@@ -101,7 +104,7 @@ export const privacyContent: LegalContent = {
   },
   fr: {
     title: "Politique de Confidentialité",
-    updated: "Dernière mise à jour : 22 décembre 2026",
+    updated: "Dernière mise à jour : 23 décembre 2026",
     intro:
       "Cette politique explique quelles données Eloq AI collecte, à quoi elles servent, avec qui elles sont partagées et quels droits tu as sur elles. Nous avons essayé de décrire exactement comment le produit fonctionne aujourd'hui, sans fioritures juridiques inutiles.",
     sections: [
@@ -116,15 +119,18 @@ export const privacyContent: LegalContent = {
         heading: "2. Quelles données nous collectons",
         paragraphs: [
           "Données de compte (seulement si tu t'inscris) : nom, email et mot de passe. Nous ne voyons jamais ton mot de passe en clair — il est géré de façon chiffrée par Firebase Authentication (Google), notre fournisseur de comptes.",
+          "Réponses au questionnaire de départ : pourquoi tu veux utiliser Eloq, comment tu te sens quand tu parles et ce que tu veux améliorer. Elles sont conservées sur ton appareil et, si tu crées un compte, aussi dans ton profil. Nous les utilisons pour te recommander des entraînements.",
           "Contenu de tes entraînements : le titre et le sujet que tu saisis, le mode choisi, la durée, la transcription textuelle de ce que tu dis, et le rapport généré par l'IA (notes, résumé, recommandations). Nous ne stockons pas l'audio de ta voix — il est converti en texte puis supprimé.",
           "Caméra (seulement si tu choisis le mode « Voix + caméra ») : elle n'est jamais activée par défaut et la vidéo n'est jamais envoyée ni conservée. Quelques images fixes sont extraites directement dans ton navigateur et envoyées à OpenAI pour analyser ton regard, ta posture, tes gestes et ta présence. Nous ne conservons pas ces images et elles ne font pas partie de ton historique. OpenAI peut les conserver jusqu'à 30 jours pour détecter les abus, ou plus longtemps si la loi l'y oblige, et ne les utilise pas pour entraîner ses modèles.",
           "Caméra dans le défi « Regarde-moi » : elle sert uniquement, sur ton appareil, à savoir où tu regardes. L'image est traitée sur le téléphone ou dans le navigateur et n'est jamais enregistrée, envoyée ni transmise à qui que ce soit, y compris à nous ; seul le pourcentage de temps passé à regarder le personnage est conservé, dans le résultat du défi.",
           "Si tu t'entraînes sans être connecté, ton historique est stocké uniquement dans le stockage local de ton propre navigateur. Il n'atteint jamais nos serveurs de façon permanente.",
-          "Données d'achat (seulement si tu souscris à Eloq Premium) : ton offre et le statut de ton abonnement. Le paiement se fait dans les applications iPhone et Android et il est géré par Apple (App Store) ou Google (Google Play). Nous ne voyons ni ne stockons jamais tes données de paiement (numéro de carte, etc.).",
+          "Données d'achat (seulement si tu souscris à Eloq Premium) : ton offre, si ton abonnement est actif, sa date de fin et le numéro de l'achat. Si tu acceptes Google Analytics, Google reçoit aussi l'offre achetée et son prix. Le paiement se fait dans les applications iPhone et Android et il est géré par Apple (App Store) ou Google (Google Play). Nous ne voyons ni ne stockons jamais tes données de paiement (numéro de carte, etc.).",
           "Données techniques de base : adresse IP et journaux d'accès standard générés par notre hébergeur (Vercel) lors de la mise à disposition du site, à des fins de sécurité et de disponibilité.",
+          "Rapports d'erreur : si quelque chose échoue, nous recevons ce qui a échoué, sur quel écran et le type de téléphone ou de navigateur. Ils ne contiennent pas ce que tu dis.",
+          "Zone approximative : Google Analytics (seulement si tu l'acceptes) et Vercel déduisent ta zone approximative, comme le pays, à partir de ta connexion. Nous n'utilisons pas le GPS.",
           "Statistiques d'utilisation : nous utilisons Vercel Web Analytics pour compter, de façon agrégée, les écrans visités. Il n'utilise pas de cookies, ne t'identifie pas et ne suit pas ton activité dans d'autres applications ou sites.",
-          "Mesure avec Google Analytics dans les apps (seulement si tu coches la case du premier écran ; elle n'est jamais cochée d'avance) : nous comptons les écrans que tu vois et combien de temps, les étapes du questionnaire de départ, si tu autorises le micro et la caméra, les étapes de l'écran des offres et de l'achat, la connexion, les entraînements que tu commences, termines ou abandonnes (type, durée et note par tranches), ton niveau, ta série, si tu partages et si tu ouvres l'app depuis un rappel. Également l'objectif que tu choisis, ton offre et si tu te connectes avec Apple, Google ou ton e-mail. Sur Android, aussi le lien ou la campagne qui t'a amené sur Google Play.",
-          "Google reçoit ces données avec un identifiant aléatoire de ton navigateur ou de l'installation de l'app et des données techniques de l'appareil ; jamais ton nom, ton e-mail, ton numéro de compte, ta voix ni ce que tu dis. Dans les apps, nous ne les utilisons pas pour la publicité. Sur le site web, seulement si tu acceptes l'avis, nous comptons les visites et quelles publicités Google amènent des personnes, sans te montrer de publicités personnalisées. La base légale est ton consentement, que tu peux retirer quand tu veux dans Profil → Réglages → « Statistiques d'utilisation ».",
+          "Mesure avec Google Analytics dans les apps (seulement si tu l'acceptes quand nous te le demandons à la première ouverture de l'app) : nous comptons les écrans que tu vois et combien de temps, les étapes du questionnaire de départ, si tu autorises le micro et la caméra, les étapes de l'écran des offres et de l'achat, la connexion, les entraînements que tu commences, termines ou abandonnes (type, durée et note par tranches), ton niveau, ta série, si tu partages et si tu ouvres l'app depuis un rappel. Également l'objectif que tu choisis, ton offre et si tu te connectes avec Apple, Google ou ton e-mail. Sur Android, aussi le lien ou la campagne qui t'a amené sur Google Play.",
+          "Google reçoit ces données avec un identifiant aléatoire de ton navigateur ou de l'installation de l'app et des données techniques de l'appareil ; jamais ton nom, ton e-mail, ton numéro de compte, ta voix ni ce que tu dis. Dans les apps, nous ne les utilisons pas pour la publicité. Sur le site web, seulement si tu acceptes l'avis, nous comptons les visites et quelles publicités Google amènent des personnes, sans te montrer de publicités personnalisées. La base légale est ton consentement, que tu peux retirer quand tu veux dans Profil → Réglages → « Statistiques d'utilisation » ou en haut de la page Confidentialité, dans l'app.",
         ],
       },
       {
@@ -137,7 +143,7 @@ export const privacyContent: LegalContent = {
       {
         heading: "4. Avec qui nous partageons des données",
         paragraphs: [
-          "Google Firebase (base de données et comptes) : si tu as un compte, il stocke ton profil, l'historique de tes entraînements et l'état de ton abonnement. La base de données se trouve dans l'Union européenne.",
+          "Google Firebase (base de données et comptes) : si tu as un compte, il stocke ton profil, l'historique de tes entraînements et l'état de ton abonnement. La base de données se trouve dans l'Union européenne. Les données d'accès à ton compte (e-mail, nom et mot de passe chiffré) sont traitées par Google aux États-Unis.",
           "Apple et Google : si tu souscris à Eloq Premium depuis l'application, le paiement se fait avec ton compte Apple ou Google Play et suit leurs conditions. Pour savoir si ton abonnement est actif, notre serveur demande à Apple ou à Google les données de l'achat (offre, dates et statut) et les enregistre dans ton compte ; il ne reçoit pas tes données de paiement.",
           "OpenAI : pour transcrire et analyser tes entraînements, nous envoyons à l'API d'OpenAI l'audio de ton enregistrement, le texte de la transcription et, uniquement en mode « Voix + caméra », quelques images fixes. OpenAI peut conserver le texte de la transcription et les images jusqu'à 30 jours pour détecter les abus, ou plus longtemps si la loi l'y oblige. Selon la politique d'OpenAI pour son API, ces données ne sont pas utilisées pour entraîner ses modèles. Dans les applications iPhone et Android, nous te demandons ton accord avant le premier enregistrement et tu peux le retirer dans les réglages. Si le service d'IA est indisponible, l'analyse est réalisée par un moteur propre, sans quitter notre infrastructure.",
           "Vercel : notre hébergeur, qui traite les requêtes techniques nécessaires pour servir le site et les statistiques d'utilisation agrégées.",
@@ -156,7 +162,7 @@ export const privacyContent: LegalContent = {
         heading: "6. Combien de temps nous conservons tes données",
         paragraphs: [
           "Les données de ton compte et tes sessions enregistrées sont conservées tant que ton compte est actif. Tu peux supprimer n'importe quel entraînement individuel à tout moment depuis ton historique.",
-          "Tu peux supprimer ton compte entièrement, avec tout ton historique, depuis Profil → Réglages → « Supprimer le compte ». Si tu préfères, écris-nous à paulmunozdaudin@gmail.com et nous le ferons pour toi.",
+          "Tu peux supprimer ton compte entièrement, avec tout ton historique, depuis Profil → Réglages → « Supprimer le compte » ou en haut de la page Confidentialité, dans l'app. Si tu préfères, écris-nous à paulmunozdaudin@gmail.com et nous le ferons pour toi. Supprimer ton compte n'annule pas ton abonnement : annule-le aussi dans l'App Store ou sur Google Play.",
         ],
       },
       {
@@ -194,7 +200,7 @@ export const privacyContent: LegalContent = {
   },
   en: {
     title: "Privacy Policy",
-    updated: "Last updated: December 22, 2026",
+    updated: "Last updated: December 23, 2026",
     intro:
       "This policy explains what data Eloq AI collects, what we use it for, who we share it with, and what rights you have over it. We've tried to describe exactly how the product works today, without unnecessary legal padding.",
     sections: [
@@ -209,15 +215,18 @@ export const privacyContent: LegalContent = {
         heading: "2. What data we collect",
         paragraphs: [
           "Account data (only if you sign up): name, email and password. We never see your password in plain text — it's handled encrypted by Firebase Authentication (Google), our account provider.",
+          "Your answers to the first questions: what you want Eloq for, how you feel when you speak and what you want to improve. They are kept on your device and, if you create an account, also in your profile. We use them to recommend practices to you.",
           "Practice content: the title and topic you enter, the mode you choose, duration, the text transcript of what you said, and the AI-generated report (scores, summary, recommendations). We do not store your voice audio — it's processed into text and discarded.",
           "Camera (only if you choose \"Voice + camera\"): it's never turned on by default, and the video itself is never uploaded or kept. A handful of still frames are extracted right in your browser and sent to OpenAI to analyze your eye contact, posture, gestures and presence. We don't keep those frames and they're never part of your history. OpenAI may keep them for up to 30 days to detect abuse, or longer if the law requires it, and doesn't use them to train its models.",
           "Camera in the \"Look at me\" challenge: it is used only on your device, to tell where you are looking. The image is processed on the phone or in the browser and is never recorded, uploaded or sent to anyone, us included; only the share of time you looked at the character is kept, as part of the challenge result.",
           "If you practice without logging in, your history is stored only in your own browser's local storage. It never reaches our servers permanently.",
-          "Purchase data (only if you subscribe to Eloq Premium): your plan and whether the subscription is active. Payment is made in the iPhone and Android apps and handled by Apple (App Store) or Google (Google Play). We never see or store your payment details (card number, etc.).",
+          "Purchase data (only if you subscribe to Eloq Premium): your plan, whether the subscription is active, its end date and the purchase number. If you accept Google Analytics, Google also receives which plan was bought and its price. Payment is made in the iPhone and Android apps and handled by Apple (App Store) or Google (Google Play). We never see or store your payment details (card number, etc.).",
           "Basic technical data: IP address and standard access logs generated by our hosting provider (Vercel) while serving the site, for security and availability purposes.",
+          "Error reports: if something fails, we receive what failed, on which screen and the type of phone or browser. They don't include what you say.",
+          "Approximate area: Google Analytics (only if you accept it) and Vercel work out your approximate area, such as the country, from your connection. We don't use GPS.",
           "Usage statistics: we use Vercel Web Analytics to count, in aggregate, which screens are visited. It uses no cookies, does not identify you and does not track your activity in other apps or websites.",
-          "Measurement with Google Analytics in the apps (only if you tick the box on the first screen; it is never ticked beforehand): we count which screens you see and for how long, the steps of the first questions, whether you allow the microphone and the camera, the steps of the plans and purchase screen, signing in, the practices you start, finish or leave (type, and length and score in ranges), your level, your streak, whether you share and whether you open the app from a reminder. Also the goal you choose, your plan and whether you sign in with Apple, Google or e-mail. On Android, also which link or campaign brought you to Google Play.",
-          "Google receives this with a random identifier of your browser or app install and technical device data; never your name, your email, your account number, your voice or what you say. In the apps we don't use it for ads. On the website, only if you accept the notice, we count visits and which Google ads bring people, without showing you personalized ads. The legal basis is your consent, which you can withdraw at any time in Profile → Settings → \"Usage statistics\".",
+          "Measurement with Google Analytics in the apps (only if you accept when we ask you the first time you open the app): we count which screens you see and for how long, the steps of the first questions, whether you allow the microphone and the camera, the steps of the plans and purchase screen, signing in, the practices you start, finish or leave (type, and length and score in ranges), your level, your streak, whether you share and whether you open the app from a reminder. Also the goal you choose, your plan and whether you sign in with Apple, Google or e-mail. On Android, also which link or campaign brought you to Google Play.",
+          "Google receives this with a random identifier of your browser or app install and technical device data; never your name, your email, your account number, your voice or what you say. In the apps we don't use it for ads. On the website, only if you accept the notice, we count visits and which Google ads bring people, without showing you personalized ads. The legal basis is your consent, which you can withdraw at any time in Profile → Settings → \"Usage statistics\" or at the top of the Privacy page, in the app.",
         ],
       },
       {
@@ -230,7 +239,7 @@ export const privacyContent: LegalContent = {
       {
         heading: "4. Who we share data with",
         paragraphs: [
-          "Google Firebase (database and accounts): if you have an account, it stores your profile, your practice history and the state of your subscription. The database is in the European Union.",
+          "Google Firebase (database and accounts): if you have an account, it stores your profile, your practice history and the state of your subscription. The database is in the European Union. Your sign-in details (email, name and encrypted password) are processed by Google in the United States.",
           "Apple and Google: if you subscribe to Eloq Premium in the app, you pay with your Apple or Google Play account under their terms. To know whether your subscription is active, our server asks Apple or Google for the purchase details (plan, dates and status) and saves them in your account; it does not receive your payment details.",
           "OpenAI: to transcribe and analyze your practice sessions we send the OpenAI API the audio of your recording, the transcript text and, only in \"Voice + camera\" mode, a few still frames. OpenAI may keep the transcript text and the frames for up to 30 days to detect abuse, or longer if the law requires it. Under OpenAI's API data policy, this data is not used to train their models. In the iPhone and Android apps we ask for your permission before the first recording and you can withdraw it in Settings. If the AI service is unavailable, analysis runs on our own engine without leaving our infrastructure.",
           "Vercel: our hosting provider, which processes the technical requests needed to serve the site and the aggregate usage statistics.",
@@ -249,7 +258,7 @@ export const privacyContent: LegalContent = {
         heading: "6. How long we keep your data",
         paragraphs: [
           "Your account data and saved sessions are kept while your account is active. You can delete any individual practice at any time from your history.",
-          "You can delete your account entirely, with all your history, from Profile → Settings → \"Delete account\". If you prefer, email us at paulmunozdaudin@gmail.com and we'll do it for you.",
+          "You can delete your account entirely, with all your history, from Profile → Settings → \"Delete account\" or at the top of the Privacy page, in the app. If you prefer, email us at paulmunozdaudin@gmail.com and we'll do it for you. Deleting your account doesn't cancel the subscription: cancel it in the App Store or Google Play too.",
         ],
       },
       {

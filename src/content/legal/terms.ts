@@ -10,7 +10,7 @@ import type { LegalContent } from "./types";
 export const termsContent: LegalContent = {
   es: {
     title: "Términos de Uso",
-    updated: "Última actualización: 21 de diciembre de 2026",
+    updated: "Última actualización: 23 de diciembre de 2026",
     intro:
       "Al usar Eloq AI aceptas estos términos. Léelos con calma — hemos intentado que sean claros y reflejen lo que el producto realmente hace hoy.",
     sections: [
@@ -31,7 +31,7 @@ export const termsContent: LegalContent = {
         heading: "3. Quién puede usarlo",
         paragraphs: [
           "Debes tener al menos 16 años, o la edad mínima de consentimiento digital de tu país, para crear una cuenta. Si eres menor de esa edad, necesitas el consentimiento de tu tutor legal.",
-          "Puedes usar el modo invitado (sin cuenta) para practicar; en ese caso tu historial se guarda solo en tu propio navegador y es tu responsabilidad.",
+          "Puedes practicar sin crear una cuenta; en ese caso tu historial se guarda solo en tu propio navegador y es tu responsabilidad.",
         ],
       },
       {
@@ -51,7 +51,7 @@ export const termsContent: LegalContent = {
       {
         heading: "6. Planes y pagos",
         paragraphs: [
-          `Eloq AI ofrece una práctica de prueba y un plan de pago, Eloq Premium, con tres periodos de facturación: semanal, mensual y anual. Sin suscripción puedes hacer tu primera práctica gratis y ver su nota; el análisis completo y el resto de prácticas requieren Eloq Premium, que incluye prácticas ilimitadas. El plan anual puede incluir unos días de prueba gratis: si no cancelas antes de que termine la prueba, se cobra el plan anual. El precio de cada plan se muestra en la pantalla de Eloq Premium antes de pagar, y el que se aplica es el que aparece en el momento de la contratación (en las apps, el que indica la tienda de tu país).`,
+          `Para usar la app de Eloq hace falta una suscripción, Eloq Premium, que incluye prácticas ilimitadas y se puede pagar por semana, por mes o por año. El plan anual puede incluir unos días de prueba gratis: si no cancelas antes de que termine la prueba, se cobra el plan anual. El precio de cada plan se muestra en la pantalla de Eloq Premium antes de pagar, y el que se aplica es el que aparece en el momento de la contratación (en las apps, el que indica la tienda de tu país).`,
           "La suscripción se renueva automáticamente al final de cada periodo (semana, mes o año) por el mismo importe hasta que la canceles. Si cancelas, conservas el acceso Premium hasta el final del periodo ya pagado.",
           "Eloq Premium se contrata solo desde las apps de iPhone y Android. La web eloq-oral.com es informativa: no vende suscripciones ni permite practicar.",
           "En la app de iOS, la compra se hace con tu cuenta de Apple: el cobro se carga a tu Apple ID al confirmar la compra y la suscripción se renueva salvo que la canceles al menos 24 horas antes del final del periodo. Se gestiona y se cancela desde los ajustes de tu cuenta de Apple (Ajustes → tu nombre → Suscripciones). Una suscripción comprada en la app queda asociada a tu Apple ID y se puede recuperar con «Restaurar compras».",
@@ -78,7 +78,7 @@ export const termsContent: LegalContent = {
       {
         heading: "9. Cancelación",
         paragraphs: [
-          "Puedes dejar de usar el servicio cuando quieras. Si tienes cuenta y quieres eliminarla, hazlo desde Ajustes → «Eliminar cuenta» o escríbenos a paulmunozdaudin@gmail.com. Eliminar la cuenta no cancela una suscripción hecha con Apple o Google: cancélala también desde tu tienda. Podemos suspender o cerrar cuentas que incumplan estos términos, avisando cuando sea razonablemente posible.",
+          "Puedes dejar de usar el servicio cuando quieras. Si tienes cuenta y quieres eliminarla, hazlo desde Ajustes → «Eliminar cuenta» o arriba de la página de Privacidad, en la app, o escríbenos a paulmunozdaudin@gmail.com. Eliminar la cuenta no cancela una suscripción hecha con Apple o Google: cancélala también desde tu tienda. Podemos suspender o cerrar cuentas que incumplan estos términos, avisando cuando sea razonablemente posible.",
         ],
       },
       {
@@ -109,7 +109,7 @@ export const termsContent: LegalContent = {
   },
   fr: {
     title: "Conditions d'Utilisation",
-    updated: "Dernière mise à jour : 21 décembre 2026",
+    updated: "Dernière mise à jour : 23 décembre 2026",
     intro:
       "En utilisant Eloq AI, tu acceptes ces conditions. Prends un moment pour les lire — nous avons essayé de les garder claires et fidèles à ce que le produit fait réellement aujourd'hui.",
     sections: [
@@ -130,7 +130,7 @@ export const termsContent: LegalContent = {
         heading: "3. Qui peut l'utiliser",
         paragraphs: [
           "Tu dois avoir au moins 16 ans, ou l'âge minimum de consentement numérique de ton pays, pour créer un compte. Si tu es plus jeune, tu as besoin du consentement de ton représentant légal.",
-          "Tu peux utiliser le mode invité (sans compte) pour t'entraîner ; dans ce cas, ton historique est stocké uniquement dans ton propre navigateur et reste sous ta responsabilité.",
+          "Tu peux t'entraîner sans créer de compte ; dans ce cas, ton historique est stocké uniquement dans ton propre navigateur et reste sous ta responsabilité.",
         ],
       },
       {
@@ -150,7 +150,7 @@ export const termsContent: LegalContent = {
       {
         heading: "6. Formules et paiement",
         paragraphs: [
-          `Eloq AI propose un entraînement d'essai et une formule payante, Eloq Premium, avec trois périodes de facturation : hebdomadaire, mensuelle et annuelle. Sans abonnement, tu peux faire ton premier entraînement gratuitement et voir sa note ; l'analyse complète et les entraînements suivants nécessitent Eloq Premium, qui inclut des entraînements illimités. La formule annuelle peut inclure quelques jours d'essai gratuit : si tu n'annules pas avant la fin de l'essai, la formule annuelle est facturée. Le prix de chaque formule est affiché sur l'écran Eloq Premium avant de payer, et le prix appliqué est celui affiché au moment de la souscription (dans les applications, celui indiqué par la boutique de ton pays).`,
+          `Pour utiliser l'app Eloq, il faut un abonnement, Eloq Premium, qui inclut des entraînements illimités et se paie à la semaine, au mois ou à l'année. La formule annuelle peut inclure quelques jours d'essai gratuit : si tu n'annules pas avant la fin de l'essai, la formule annuelle est facturée. Le prix de chaque formule est affiché sur l'écran Eloq Premium avant de payer, et le prix appliqué est celui affiché au moment de la souscription (dans les applications, celui indiqué par la boutique de ton pays).`,
           "L'abonnement se renouvelle automatiquement à la fin de chaque période (semaine, mois ou année) pour le même montant jusqu'à ce que tu l'annules. Si tu annules, tu conserves l'accès Premium jusqu'à la fin de la période déjà payée.",
           "Eloq Premium se souscrit uniquement depuis les applications iPhone et Android. Le site eloq-oral.com est informatif : il ne vend pas d'abonnement et ne permet pas de s'entraîner.",
           "Dans l'app iOS, l'achat se fait avec ton compte Apple : le paiement est débité de ton identifiant Apple à la confirmation de l'achat et l'abonnement se renouvelle sauf annulation au moins 24 heures avant la fin de la période. Il se gère et s'annule dans les réglages de ton compte Apple (Réglages → ton nom → Abonnements). Un abonnement acheté dans l'app est lié à ton identifiant Apple et peut être récupéré avec « Restaurer les achats ».",
@@ -177,7 +177,7 @@ export const termsContent: LegalContent = {
       {
         heading: "9. Résiliation",
         paragraphs: [
-          "Tu peux arrêter d'utiliser le service à tout moment. Si tu as un compte et souhaites le supprimer, fais-le depuis Réglages → « Supprimer le compte » ou écris-nous à paulmunozdaudin@gmail.com. Supprimer ton compte n'annule pas un abonnement souscrit via Apple ou Google : annule-le aussi depuis ta boutique. Nous pouvons suspendre ou fermer les comptes qui enfreignent ces conditions, en te prévenant lorsque cela est raisonnablement possible.",
+          "Tu peux arrêter d'utiliser le service à tout moment. Si tu as un compte et souhaites le supprimer, fais-le depuis Réglages → « Supprimer le compte » ou en haut de la page Confidentialité, dans l'app, ou écris-nous à paulmunozdaudin@gmail.com. Supprimer ton compte n'annule pas un abonnement souscrit via Apple ou Google : annule-le aussi depuis ta boutique. Nous pouvons suspendre ou fermer les comptes qui enfreignent ces conditions, en te prévenant lorsque cela est raisonnablement possible.",
         ],
       },
       {
@@ -208,7 +208,7 @@ export const termsContent: LegalContent = {
   },
   en: {
     title: "Terms of Use",
-    updated: "Last updated: December 21, 2026",
+    updated: "Last updated: December 23, 2026",
     intro:
       "By using Eloq AI you agree to these terms. Take a moment to read them — we've tried to keep them clear and accurate to what the product actually does today.",
     sections: [
@@ -229,7 +229,7 @@ export const termsContent: LegalContent = {
         heading: "3. Who can use it",
         paragraphs: [
           "You must be at least 16, or the minimum digital-consent age in your country, to create an account. If you are younger, you need your legal guardian's consent.",
-          "You can use guest mode (no account) to practice; in that case your history is stored only in your own browser and is your responsibility.",
+          "You can practice without creating an account; in that case your history is stored only in your own browser and is your responsibility.",
         ],
       },
       {
@@ -249,7 +249,7 @@ export const termsContent: LegalContent = {
       {
         heading: "6. Plans and payment",
         paragraphs: [
-          `Eloq AI offers a trial practice and a paid plan, Eloq Premium, with three billing periods: weekly, monthly and yearly. Without a subscription you can do your first practice for free and see its score; the full analysis and further practices require Eloq Premium, which includes unlimited practices. The yearly plan may include a few free trial days: if you don't cancel before the trial ends, the yearly plan is charged. Each plan's price is shown on the Eloq Premium screen before you pay, and the price that applies is the one shown when you subscribe (in the apps, the one shown by your country's store).`,
+          `You need a subscription to use the Eloq app: Eloq Premium, which includes unlimited practices and is paid weekly, monthly or yearly. The yearly plan may include a few free trial days: if you don't cancel before the trial ends, the yearly plan is charged. Each plan's price is shown on the Eloq Premium screen before you pay, and the price that applies is the one shown when you subscribe (in the apps, the one shown by your country's store).`,
           "The subscription renews automatically at the end of each period (week, month or year) for the same amount until you cancel. If you cancel, you keep Premium access until the end of the period already paid for.",
           "Eloq Premium can only be bought in the iPhone and Android apps. The eloq-oral.com website is informational: it doesn't sell subscriptions or let you practise.",
           "In the iOS app, the purchase is made with your Apple account: payment is charged to your Apple ID when you confirm the purchase, and the subscription renews unless it is cancelled at least 24 hours before the end of the period. You manage and cancel it in your Apple account settings (Settings → your name → Subscriptions). A subscription bought in the app is tied to your Apple ID and can be recovered with “Restore purchases”.",
@@ -276,7 +276,7 @@ export const termsContent: LegalContent = {
       {
         heading: "9. Cancellation",
         paragraphs: [
-          "You can stop using the service at any time. If you have an account and want it deleted, do it from Settings → “Delete account” or email us at paulmunozdaudin@gmail.com. Deleting your account does not cancel a subscription made through Apple or Google: cancel it in your store too. We may suspend or close accounts that violate these terms, notifying you when reasonably possible.",
+          "You can stop using the service at any time. If you have an account and want it deleted, do it from Settings → “Delete account” or at the top of the Privacy page, in the app, or email us at paulmunozdaudin@gmail.com. Deleting your account does not cancel a subscription made through Apple or Google: cancel it in your store too. We may suspend or close accounts that violate these terms, notifying you when reasonably possible.",
         ],
       },
       {
