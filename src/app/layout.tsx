@@ -5,6 +5,7 @@ import { ThemeProvider, themeInitScript } from "@/components/theme/theme-provide
 import { LocaleHtmlLang } from "@/components/theme/locale-html-lang";
 import { RegisterServiceWorker } from "@/components/pwa/register-service-worker";
 import { AppTracker } from "@/components/analytics/app-tracker";
+import { AskToMeasure } from "@/components/analytics/measure-sheet";
 import { AnalyticsConsent } from "@/components/legal/analytics-consent";
 import { ErrorReporter } from "@/components/monitoring/error-reporter";
 import { AppIntro } from "@/components/native/app-intro";
@@ -90,6 +91,7 @@ export default function RootLayout({
         <Analytics />
         <RegisterServiceWorker />
         <AnalyticsConsent />
+        <AskToMeasure />
         <AppTracker />
         <ErrorReporter />
         <NativeBridge />

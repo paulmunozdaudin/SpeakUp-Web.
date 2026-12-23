@@ -13,9 +13,9 @@
  * tells Apple that it does not track.
  *
  * Nothing is loaded, stored or sent until the person says yes (EU rules):
- * in the apps, two equal buttons over the first screen (app/welcome); on
- * the website, a note (components/legal/analytics-consent). Events never carry the name, the
- * e-mail, the account id or anything the person says or writes: only the
+ * in the apps, two equal buttons over the first screen they open
+ * (components/analytics/measure-sheet); on the website, a note
+ * (components/legal/analytics-consent). Events never carry the name, the e-mail, the account id or anything the person says or writes: only the
  * fixed values below.
  *
  * Measuring never gets in the way: every call returns at once, the work
