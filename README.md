@@ -12,7 +12,7 @@ to ask. Track your improvement over time.
 
 - [Next.js 16](https://nextjs.org) (App Router) + React 19 + TypeScript
 - [Tailwind CSS 4](https://tailwindcss.com) — design tokens, dark mode
-- [Supabase](https://supabase.com) — auth (via `@supabase/ssr`) + Postgres with RLS
+- [Firebase](https://firebase.google.com) — Authentication, Firestore (closed by `firestore.rules`) and Google Analytics
 - [Framer Motion](https://www.framer.com/motion/) — animations
 - Web Speech API — live, automatic speech-to-text (no audio upload, no typing)
 - OpenAI (`gpt-4o-mini`) coach with a fully-functional heuristic fallback
@@ -39,20 +39,37 @@ what you actually said. No API keys required.
 Speech-to-text needs a Chromium-based browser (Chrome, Edge) on desktop or
 Android — that's where the Web Speech API is available today.
 
-### Full setup (Supabase)
+### Full setup (Firebase)
 
-1. Create a project at [supabase.com](https://supabase.com).
-2. Run `supabase/migrations/00001_initial_schema.sql` in the SQL editor
-   (creates `profiles` + `practice_sessions` with RLS and a signup trigger).
-3. Copy `.env.example` to `.env.local` and fill in:
+1. Copy `.env.example` to `.env.local` and fill in the `FIREBASE` variables
+   (the project is `eloq-oral`).
+2. Publish the database rules and indexes, signed in with the project's
+   Google account:
 
 ```
-NEXT_PUBLIC_SUPABASE_URL=...
-NEXT_PUBLIC_SUPABASE_ANON_KEY=...
+npx firebase-tools login
+npx firebase-tools deploy --only firestore
 ```
 
 Restart the dev server — signup, login, password reset and per-user session
 storage are now live.
+
+To work without touching the real project, start the emulators
+(`npx firebase-tools emulators:start --project demo-eloq`, needs Java 25) and
+uncomment the emulator lines of `.env.example`, with any API key and app id
+and `demo-eloq` as the project id.
+
+### Data in Firestore
+
+| Path | What | Who can reach it |
+| --- | --- | --- |
+| `profiles/{user}` | name, first-run answers, referral code | its owner (the code, only the server) |
+| `profiles/{user}/practices/{id}` | saved practices | its owner |
+| `subscriptions/{user}` | pro, until when, store, plan, purchase number; Premium given by hand | its owner reads; only the server writes |
+| `purchases/{hash}` | which account a store purchase belongs to | only the server |
+| `waitlist/{hash}` | e-mails of the Pro waitlist | only the server |
+| `deletedAccounts/{user}` | account deleted, for a day, so an open phone can't write it back | only the server |
+| `rateLimits/{hash}` | calls to the open routes per connection | only the server |
 
 ## Project structure
 
@@ -62,18 +79,17 @@ src/
 │   ├── (auth)/          # login, signup, forgot/reset password
 │   ├── (app)/           # protected: dashboard, practice, results, history, profile
 │   ├── api/analyze/     # server-side AI analysis endpoint
-│   ├── auth/callback/   # Supabase code exchange
+│   ├── auth/            # end of Apple sign-in on Android, e-mail links
 │   └── page.tsx         # landing page
 ├── components/          # ui kit + feature components (landing, dashboard, …)
 ├── hooks/               # useSpeechRecorder, useSessions, useUser
 ├── services/
 │   ├── analysis/engine.ts  # transcript statistics: wpm, fillers, structure…
 │   └── ai/                 # provider architecture, see below
-├── lib/supabase/        # browser/server clients, env config
+├── lib/firebase/        # browser and admin clients, session check, env config
 ├── types/               # domain types (AnalysisResult, PracticeSession, …)
-├── utils/               # cn, formatters, score helpers
-└── proxy.ts             # session refresh + protected routes
-supabase/migrations/     # SQL schema
+└── utils/               # cn, formatters, score helpers
+firestore.rules          # who can read and write what
 ```
 
 ## How analysis works

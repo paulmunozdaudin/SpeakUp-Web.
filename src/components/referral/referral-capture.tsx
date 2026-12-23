@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useUser } from "@/hooks/use-user";
+import { authHeaders } from "@/lib/firebase/client";
 import {
   captureReferralCode,
   clearStoredReferralCode,
@@ -12,8 +13,8 @@ import {
  * Mounted once in the root layout. Does two things:
  * 1. Reads `?ref=<code>` on first load and remembers it for signup.
  * 2. Once a session exists (any sign-in method), self-reports that stored
- *    code to /api/referral/attach — covers Google sign-ins, which never go
- *    through signUp()'s options.data the way email/password does.
+ *    code to /api/referral/attach — covers Google and Apple sign-ins, which
+ *    never go through signUp().
  */
 export function ReferralCapture() {
   const { user } = useUser();
@@ -27,11 +28,14 @@ export function ReferralCapture() {
     const code = getStoredReferralCode();
     if (!code) return;
 
-    fetch("/api/referral/attach", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code }),
-    })
+    authHeaders()
+      .then((session) =>
+        fetch("/api/referral/attach", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...session },
+          body: JSON.stringify({ code }),
+        }),
+      )
       .then((res) => {
         if (res.ok) clearStoredReferralCode();
       })

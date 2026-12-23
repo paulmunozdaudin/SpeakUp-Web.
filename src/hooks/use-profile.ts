@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { accountIsPro } from "@/services/sessions.service";
 import { useUser } from "./use-user";
 
 export type SubscriptionStatus = "free" | "pro";
@@ -15,7 +15,7 @@ interface UseProfileResult {
 // so screens don't flicker between "free" and "premium" on every visit.
 const knownStatus = new Map<string, SubscriptionStatus>();
 
-/** Reads the signed-in user's real subscription plan from Supabase. */
+/** Reads the signed-in user's real subscription plan from their account. */
 export function useProfile(): UseProfileResult {
   const { user, loading: userLoading } = useUser();
   const remembered = user ? knownStatus.get(user.id) : undefined;
@@ -26,17 +26,16 @@ export function useProfile(): UseProfileResult {
   useEffect(() => {
     if (userLoading || !user) return;
 
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) return;
-
     let cancelled = false;
-    supabase
-      .from("profiles")
-      .select("subscription_status")
-      .eq("id", user.id)
-      .maybeSingle()
-      .then(({ data }) => {
-        const status: SubscriptionStatus = data?.subscription_status === "pro" ? "pro" : "free";
+    accountIsPro(user.id)
+      // Unreachable: shown as free for now, asked again on the next screen.
+      .catch(() => null)
+      .then((pro) => {
+        if (pro === null) {
+          if (!cancelled) setFetched(true);
+          return;
+        }
+        const status: SubscriptionStatus = pro ? "pro" : "free";
         knownStatus.set(user.id, status);
         if (cancelled) return;
         setSubscriptionStatus(status);

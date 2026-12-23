@@ -1,5 +1,6 @@
 "use client";
 
+import { aiHeaders } from "@/lib/ai-access";
 import type { SpeechLanguage } from "@/types";
 import type { AudioSegment } from "@/lib/pcm-capture";
 import { reportClientError } from "@/utils/report-error";
@@ -24,6 +25,7 @@ async function transcribeOne(segment: AudioSegment, language: SpeechLanguage): P
         headers: {
           "Content-Type": blob.type || "audio/webm",
           "x-speech-seconds": String(speechSeconds),
+          ...(await aiHeaders()),
         },
         body: blob,
       });

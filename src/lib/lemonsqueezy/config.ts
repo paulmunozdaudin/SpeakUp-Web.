@@ -2,7 +2,7 @@
  * Lemon Squeezy environment configuration.
  * Billing degrades gracefully when Lemon Squeezy isn't configured: upgrade
  * buttons are hidden/disabled instead of the app crashing, mirroring how
- * Supabase and OpenAI are handled elsewhere.
+ * Firebase and OpenAI are handled elsewhere.
  */
 
 import type { PlanId } from "@/lib/plans";

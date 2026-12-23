@@ -8,16 +8,12 @@
 
 import { Capacitor } from "@capacitor/core";
 
-/** Custom URL scheme registered in ios/App/App/Info.plist — OAuth
- *  redirects back into the app through it. */
-export const APP_URL_SCHEME = "com.eloqoral.app";
-export const NATIVE_AUTH_CALLBACK = `${APP_URL_SCHEME}://auth/callback`;
+export { APP_URL_SCHEME, NATIVE_AUTH_CALLBACK } from "@/lib/native-callback";
 
 /** Inline <head> script: runs before first paint, so the app never
  *  flashes web-only UI. Capacitor injects window.Capacitor at document
  *  start. In the app, the marketing landing is skipped entirely (the app
- *  opens on its own home screen), the theme is dark until the user picks
- *  another in Settings, and the loading screen (AppIntro) shows on the
+ *  opens on its own home screen), and the loading screen (AppIntro) shows on the
  *  first load of each launch. */
 export const nativeInitScript = `
 (function () {
@@ -26,9 +22,6 @@ export const nativeInitScript = `
     if (c && c.isNativePlatform && c.isNativePlatform()) {
       var root = document.documentElement;
       root.classList.add("native-app");
-      // Dark unless the user chose otherwise (themeInitScript, which runs
-      // first, has already applied a stored choice).
-      try { if (!localStorage.getItem("eloq-theme")) root.classList.add("dark"); } catch (e) { root.classList.add("dark"); }
       // React owns <html>'s class attribute: if it ever has to render the
       // document again on the client (a hydration error does that), it
       // writes its own value back and these classes are gone — the app
@@ -127,6 +120,10 @@ export function isNativeApp(): boolean {
 /** The Android app (Google Play), as opposed to the iOS one or the web. */
 export function isAndroidApp(): boolean {
   return isNativeApp() && Capacitor.getPlatform() === "android";
+}
+
+export function isIosApp(): boolean {
+  return isNativeApp() && Capacitor.getPlatform() === "ios";
 }
 
 /** Vibration can be turned off in the app's settings (on by default). */

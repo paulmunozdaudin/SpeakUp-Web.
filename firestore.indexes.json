@@ -1,0 +1,11 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "practices",
+      "fieldPath": "analysis",
+      "ttl": false,
+      "indexes": []
+    }
+  ]
+}

@@ -9,7 +9,7 @@
  */
 
 import type { PracticeSession } from "@/types";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { onUser } from "@/lib/firebase/client";
 
 let cached: PracticeSession[] | null = null;
 
@@ -19,8 +19,8 @@ let watching = false;
 function watchAuth() {
   if (watching || typeof window === "undefined") return;
   watching = true;
-  getSupabaseBrowserClient()?.auth.onAuthStateChange((_event, session) => {
-    const id = session?.user?.id ?? null;
+  onUser((user) => {
+    const id = user?.id ?? null;
     if (knownUserId !== undefined && knownUserId !== id) cached = null;
     knownUserId = id;
   });

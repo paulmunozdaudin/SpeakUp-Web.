@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { checkAiAccess } from "@/services/billing/entitlement";
 
 export const runtime = "nodejs";
 export const maxDuration = 20;
@@ -30,6 +31,9 @@ const REACTIONS = {
  * by design — the take's real score comes from the full analysis.
  */
 export async function POST(request: Request) {
+  // In the apps, the voice analysis is for Premium only (the website is left as it is).
+  const denied = await checkAiAccess(request);
+  if (denied) return denied;
   const body = (await request.json().catch(() => null)) as
     | { language?: string; topic?: string; transcript?: string; seconds?: number; character?: string }
     | null;

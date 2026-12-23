@@ -6,6 +6,7 @@ import {
   computeStats,
   deleteSession,
   listSessions,
+  SESSIONS_CHANGED_EVENT,
 } from "@/services/sessions.service";
 import { sessionsCache } from "@/lib/sessions-cache";
 
@@ -41,6 +42,9 @@ export function useSessions(): UseSessionsResult {
 
   useEffect(() => {
     refresh();
+    // Guest practices just moved into the account (AccountSync).
+    window.addEventListener(SESSIONS_CHANGED_EVENT, refresh);
+    return () => window.removeEventListener(SESSIONS_CHANGED_EVENT, refresh);
   }, [refresh]);
 
   const remove = useCallback(

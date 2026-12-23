@@ -117,3 +117,16 @@ export function savingVsWeekly(price: number, plan: PlanId, weeklyPrice: number)
   if (plan === "weekly" || weeklyPrice <= 0) return 0;
   return Math.max(0, Math.round((1 - pricePerWeek(price, plan) / weeklyPrice) * 100));
 }
+
+/** Below this, a saving is not worth pointing out. */
+const MIN_SAVING = 0.1;
+
+/** How much cheaper a plan is per week than the dearest of the plans on
+ *  offer, as a whole percent. 0 when there is nothing worth showing. */
+export function planSaving(plan: PlanId, prices: Partial<Record<PlanId, { price: number }>>): number {
+  const own = prices[plan];
+  if (!own) return 0;
+  const dearest = Math.max(...PLAN_IDS.flatMap((id) => (prices[id] ? [pricePerWeek(prices[id].price, id)] : [])));
+  const saving = dearest > 0 ? 1 - pricePerWeek(own.price, plan) / dearest : 0;
+  return saving < MIN_SAVING ? 0 : Math.round(saving * 100);
+}

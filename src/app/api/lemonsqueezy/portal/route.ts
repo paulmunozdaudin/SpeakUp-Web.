@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import { getSubscription } from "@lemonsqueezy/lemonsqueezy.js";
-import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { getSubscription as getLemonSqueezySubscription } from "@lemonsqueezy/lemonsqueezy.js";
+import { getSessionUser } from "@/lib/firebase/session";
 import { ensureLemonSqueezyConfigured } from "@/lib/lemonsqueezy/client";
+import { getSubscription } from "@/services/billing/subscriptions";
 
 export const runtime = "nodejs";
 
@@ -13,7 +14,7 @@ export const runtime = "nodejs";
  * portal "session" — the pre-signed URL just lives on the subscription
  * itself, so we fetch it fresh each time (it expires after 24h).
  */
-export async function POST() {
+export async function POST(request: Request) {
   if (!ensureLemonSqueezyConfigured()) {
     return NextResponse.json(
       { error: "Billing is not configured yet." },
@@ -21,33 +22,21 @@ export async function POST() {
     );
   }
 
-  const supabase = await getSupabaseServerClient();
-  const {
-    data: { user },
-  } = (await supabase?.auth.getUser()) ?? { data: { user: null } };
-
-  if (!supabase || !user) {
+  const user = await getSessionUser(request);
+  if (!user) {
     return NextResponse.json({ error: "Not signed in." }, { status: 401 });
   }
 
   try {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("lemonsqueezy_subscription_id")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    const subscriptionId = profile?.lemonsqueezy_subscription_id as
-      | string
-      | undefined;
-    if (!subscriptionId) {
+    const subscription = await getSubscription(user.id);
+    if (subscription.store !== "web" || !subscription.purchaseId) {
       return NextResponse.json(
         { error: "No active subscription found." },
         { status: 404 },
       );
     }
 
-    const { data, error } = await getSubscription(subscriptionId);
+    const { data, error } = await getLemonSqueezySubscription(subscription.purchaseId);
     const url = data?.data.attributes.urls.customer_portal;
 
     if (error || !url) {

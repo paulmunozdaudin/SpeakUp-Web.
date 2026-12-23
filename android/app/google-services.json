@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "396871097300",
+    "project_id": "eloq-oral",
+    "storage_bucket": "eloq-oral.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:396871097300:android:8ea72da9b29d57bf785441",
+        "android_client_info": { "package_name": "com.eloqoral.app" }
+      },
+      "oauth_client": [
+        { "client_id": "396871097300-0isgc37p08h3i6qnj2q4vd0lql2jpl9f.apps.googleusercontent.com", "client_type": 1, "android_info": { "package_name": "com.eloqoral.app", "certificate_hash": "68a0a9962127da49dc74d6a1f8907b5e39d6f7d1" } },
+        { "client_id": "396871097300-oinim8msoskb093gkka2j1ro8lmmtedv.apps.googleusercontent.com", "client_type": 1, "android_info": { "package_name": "com.eloqoral.app", "certificate_hash": "9b817cf01584027962fbd661109ae8dff604ab61" } },
+        { "client_id": "396871097300-ri22vnccreb2lenakijeu84oolm0duma.apps.googleusercontent.com", "client_type": 3 }
+      ],
+      "api_key": [ { "current_key": "AIzaSyDrWe2fLxsMKlQsGZA5WlDC2311joO7N8s" } ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            { "client_id": "396871097300-ri22vnccreb2lenakijeu84oolm0duma.apps.googleusercontent.com", "client_type": 3 },
+            { "client_id": "396871097300-pdfdhptkqqnqie8s1ff9k2o6ii7n52mf.apps.googleusercontent.com", "client_type": 2, "ios_info": { "bundle_id": "com.eloqoral.app" } }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

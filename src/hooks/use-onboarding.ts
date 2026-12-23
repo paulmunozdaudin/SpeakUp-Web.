@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getOnboarding, ONBOARDING_CHANGE_EVENT, saveOnboarding, type OnboardingAnswers } from "@/lib/onboarding";
+import { loadAccountOnboarding } from "@/services/profile.service";
 import { useUser } from "./use-user";
 
 /** The first-run answers: from this device, or restored from the account
@@ -18,8 +19,14 @@ export function useOnboarding(): OnboardingAnswers | null {
   }, []);
 
   useEffect(() => {
-    const remote = user?.user_metadata?.onboarding as OnboardingAnswers | undefined;
-    if (remote && !getOnboarding()) saveOnboarding(remote);
+    if (!user || getOnboarding()) return;
+    loadAccountOnboarding(user.id)
+      .then((remote) => {
+        if (remote && !getOnboarding()) saveOnboarding(remote);
+      })
+      .catch(() => {
+        // Not reachable now: asked again next time.
+      });
   }, [user]);
 
   return answers;

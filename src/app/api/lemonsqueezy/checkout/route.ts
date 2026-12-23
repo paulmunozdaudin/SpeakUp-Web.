@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createCheckout } from "@lemonsqueezy/lemonsqueezy.js";
-import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/firebase/session";
 import { ensureLemonSqueezyConfigured } from "@/lib/lemonsqueezy/client";
 import {
   isLemonSqueezyConfigured,
@@ -56,12 +56,8 @@ export async function POST(request: Request) {
     );
   }
 
-  const supabase = await getSupabaseServerClient();
-  const {
-    data: { user },
-  } = (await supabase?.auth.getUser()) ?? { data: { user: null } };
-
-  if (!supabase || !user) {
+  const user = await getSessionUser(request);
+  if (!user) {
     return NextResponse.json(
       { error: "You need an account to upgrade to Premium." },
       { status: 401 },
@@ -78,9 +74,9 @@ export async function POST(request: Request) {
         checkoutData: {
           email: user.email ?? undefined,
           // Read back in the webhook to tie the resulting subscription to
-          // this Supabase user — the Lemon Squeezy equivalent of Stripe's
+          // this account — the Lemon Squeezy equivalent of Stripe's
           // client_reference_id.
-          custom: { supabase_user_id: user.id },
+          custom: { user_id: user.id, plan },
         },
         productOptions: {
           redirectUrl: `${origin}/profile?checkout=success`,

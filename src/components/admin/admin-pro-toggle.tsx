@@ -5,6 +5,7 @@ import { Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { authHeaders } from "@/lib/firebase/client";
 
 type Result = { ok: true; message: string } | { ok: false; message: string };
 
@@ -12,7 +13,7 @@ async function setPro(email: string, pro: boolean): Promise<Result> {
   try {
     const res = await fetch("/api/admin/set-pro", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(await authHeaders()) },
       body: JSON.stringify({ email, pro }),
     });
     const data = await res.json();
@@ -49,7 +50,7 @@ export function AdminProToggle() {
         <CardTitle>Mark a user Pro manually</CardTitle>
         <p className="mt-0.5 text-sm text-muted">
           For payments collected by hand (Bizum, PayPal, etc.) outside Lemon
-          Squeezy. Flips their subscription_status directly.
+          Squeezy. Saved on their account directly.
         </p>
       </div>
       <Input

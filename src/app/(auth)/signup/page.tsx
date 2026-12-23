@@ -1,23 +1,32 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MailCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GoogleButton } from "@/components/auth/google-button";
+import { SocialButtons } from "@/components/auth/social-buttons";
 import { signUp } from "@/services/auth.service";
 import { useDict } from "@/lib/i18n";
 import { checkForm } from "@/lib/form-check";
+import { safeNext } from "@/lib/social-auth";
 
 export default function SignupPage() {
   const d = useDict();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [confirmationSent, setConfirmationSent] = useState(false);
+  const [confirmation, setConfirmation] = useState<"sent" | "failed" | null>(null);
   const [agreed, setAgreed] = useState(false);
+  // Where Apple/Google sign-in in the apps returns to. Read after mount:
+  // the address only exists in the browser.
+  const [next, setNext] = useState<string | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setNext(safeNext(new URLSearchParams(window.location.search).get("next")));
+  }, []);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,23 +53,22 @@ export default function SignupPage() {
       return;
     }
     if (result.needsEmailConfirmation) {
-      setConfirmationSent(true);
+      setConfirmation(result.confirmationFailed ? "failed" : "sent");
       setLoading(false);
       return;
     }
     router.push("/dashboard");
-    router.refresh();
   }
 
-  if (confirmationSent) {
+  if (confirmation) {
     return (
       <div className="flex flex-col items-center py-6 text-center">
         <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent">
           <MailCheck className="h-6 w-6" />
         </div>
-        <h1 className="text-xl font-semibold">{d.auth.checkInbox}</h1>
+        <h1 className="text-xl font-semibold">{confirmation === "sent" ? d.auth.checkInbox : d.auth.confirmationFailedTitle}</h1>
         <p className="mt-2 max-w-xs text-sm text-muted">
-          {d.auth.confirmationSent}
+          {confirmation === "sent" ? d.auth.confirmationSent : d.auth.confirmationFailed}
         </p>
         <Link href="/login" className="mt-6">
           <Button variant="secondary">{d.auth.backToLogin}</Button>
@@ -79,7 +87,7 @@ export default function SignupPage() {
       <div className="web-only mt-8">
         <GoogleButton />
       </div>
-      <p className="mt-2.5 text-center text-xs leading-relaxed text-muted">
+      <p className="web-only mt-2.5 text-center text-xs leading-relaxed text-muted">
         {d.auth.agreeToTermsPrefix}{" "}
         <Link href="/terms" className="font-medium text-accent hover:underline">
           {d.auth.agreeToTermsLinkTerms}
@@ -95,6 +103,26 @@ export default function SignupPage() {
         {d.auth.orDivider}
         <span className="h-px flex-1 bg-border" />
       </div>
+      {/* In the iPhone and Android apps: Apple / Google with the phone's own
+          sheets. Renders nothing on the website, which keeps the button above. */}
+      <SocialButtons
+        next={next}
+        divider
+        className="mb-6 mt-8"
+        note={
+          <p className="mt-2.5 text-center text-xs leading-relaxed text-muted">
+            {d.auth.agreeToTermsPrefix}{" "}
+            <Link href="/terms" className="font-medium text-accent hover:underline">
+              {d.auth.agreeToTermsLinkTerms}
+            </Link>{" "}
+            {d.auth.agreeToTermsMiddle}{" "}
+            <Link href="/privacy" className="font-medium text-accent hover:underline">
+              {d.auth.agreeToTermsLinkPrivacy}
+            </Link>
+            .
+          </p>
+        }
+      />
 
       <form noValidate onSubmit={handleSubmit} className="space-y-4">
         <Input

@@ -5,6 +5,7 @@ import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { authHeaders } from "@/lib/firebase/client";
 
 interface Referral {
   email: string;
@@ -27,6 +28,7 @@ export function ReferralsLookup() {
     try {
       const res = await fetch(
         `/api/admin/referrals?code=${encodeURIComponent(trimmed)}`,
+        { headers: await authHeaders() },
       );
       const data = await res.json();
       if (!res.ok) {

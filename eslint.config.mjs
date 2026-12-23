@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Separate Remotion project with its own toolchain.
     "video/**",
+    // Third-party files, as they come.
+    "public/mediapipe/**",
   ]),
 ]);
 

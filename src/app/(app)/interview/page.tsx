@@ -1,5 +1,6 @@
 "use client";
 
+import { aiHeaders } from "@/lib/ai-access";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -18,6 +19,9 @@ import { AUDIENCE_QUESTIONS } from "@/services/ai/question-bank";
 import { QuotaExceededNotice } from "@/components/billing/quota-exceeded-notice";
 import { reportClientError } from "@/utils/report-error";
 import { isNativeApp } from "@/lib/native";
+import { usePracticeTracker } from "@/hooks/use-practice-tracker";
+import { useScreen } from "@/hooks/use-screen";
+import { practiceKind } from "@/lib/practice-tracking";
 
 /** How many questions make up one mock interview. */
 const TOTAL_QUESTIONS = 5;
@@ -66,6 +70,8 @@ export default function InterviewModePage() {
   const [analyzing, setAnalyzing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [quotaExceeded, setQuotaExceeded] = useState(false);
+  const tracker = usePracticeTracker();
+  useScreen(analyzing ? "analyzing" : step === "setup" ? "interview_setup" : "interview_record");
 
   async function handleStart() {
     if (!role.trim()) {
@@ -102,7 +108,7 @@ export default function InterviewModePage() {
     try {
       const response = await fetch("/api/interview/next-question", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await aiHeaders()) },
         body: JSON.stringify({
           language,
           role: role.trim(),
@@ -122,6 +128,7 @@ export default function InterviewModePage() {
 
   async function finishInterview(finalTurns: Turn[]) {
     setAnalyzing(true);
+    tracker.stage("analysis");
     const transcript = finalTurns
       .map((t) => `${d.interviewMode.interviewerAsks} ${t.question}\n${t.answer}`)
       .join("\n\n");
@@ -143,8 +150,10 @@ export default function InterviewModePage() {
         // removed from the main UI) never offers the voice/video picker.
         analysisMode: "voice",
       });
+      tracker.complete(session);
       router.push(`/results/${session.id}`);
     } catch (e) {
+      tracker.stage("error");
       setAnalyzing(false);
       reportClientError("analysis", e instanceof Error ? e.message : String(e));
       setError(e instanceof Error ? e.message : d.auth.genericError);
@@ -260,7 +269,10 @@ export default function InterviewModePage() {
             <div className="flex items-center justify-between">
               <button
                 type="button"
-                onClick={() => setStep("setup")}
+                onClick={() => {
+                  tracker.leave();
+                  setStep("setup");
+                }}
                 disabled={analyzing || loadingNextQuestion}
                 className="inline-flex cursor-pointer items-center gap-1.5 text-sm text-muted transition-colors hover:text-foreground disabled:opacity-50"
               >
@@ -297,6 +309,9 @@ export default function InterviewModePage() {
                 language={language}
                 targetDurationMinutes={PER_TURN_TARGET_MINUTES}
                 onFinish={handleTurnFinish}
+                onRecordingChange={(recording) => {
+                  if (recording) tracker.begin(practiceKind("interview"));
+                }}
                 disabled={analyzing}
               />
             )}

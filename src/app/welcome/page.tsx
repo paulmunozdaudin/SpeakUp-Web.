@@ -1,19 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AppOnly } from "@/components/web/app-only";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
-  ArrowRight,
   Briefcase,
   Check,
   Frown,
   GraduationCap,
   Laugh,
-  MailCheck,
   Meh,
   Presentation,
   Rocket,
@@ -21,11 +19,18 @@ import {
   Sparkles,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { useTheme } from "@/components/theme/theme-provider";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { signUp } from "@/services/auth.service";
-import { useDict } from "@/lib/i18n";
-import { fill } from "@/lib/challenges";
+import { usePremium } from "@/hooks/use-premium";
+import { useScreen } from "@/hooks/use-screen";
+import {
+  analyticsAvailable,
+  getAnalyticsConsent,
+  logEvent,
+  setAnalyticsConsent,
+  setUserProperty,
+} from "@/lib/analytics";
+import { useDict, useLocale } from "@/lib/i18n";
 import { hapticSuccess, hapticTap } from "@/lib/native";
 import {
   FEELINGS,
@@ -33,18 +38,20 @@ import {
   getOnboarding,
   GOALS,
   onboardingGoals,
+  rememberFromQuestions,
   saveOnboarding,
   type Feeling,
   type FocusArea,
   type Goal,
 } from "@/lib/onboarding";
 import { cn } from "@/utils/cn";
-import { checkForm } from "@/lib/form-check";
 
 /**
- * First-run flow of the app: a welcome, three quick questions, account
- * creation (optional — the app works without one) and a summary of the
- * plan. With ?edit=1 it is just the questions, opened from the profile.
+ * First-run flow of the app: a welcome, over which the app asks whether it
+ * may measure, and three quick questions, then the Premium screen and, once
+ * paid, the account (/account). Nothing here uses the microphone: it is asked for in
+ * the first practice. With ?edit=1 it is just the questions, opened from
+ * the profile; with ?back=1, the last one, coming back from the Premium screen.
  */
 
 const GOAL_STYLE: Record<Goal, { icon: LucideIcon; color: string }> = {
@@ -62,7 +69,7 @@ const FEELING_STYLE: Record<Feeling, { icon: LucideIcon; color: string }> = {
   good: { icon: Laugh, color: "#34d399" },
 };
 
-type Step = "hello" | "goal" | "feeling" | "focus" | "account" | "done";
+type Step = "hello" | "goal" | "feeling" | "focus";
 const QUESTIONS: Step[] = ["goal", "feeling", "focus"];
 
 function EloqMark({ size }: { size: number }) {
@@ -133,16 +140,20 @@ function WelcomeFlow() {
   const o = d.onboarding;
   const router = useRouter();
   const [editing, setEditing] = useState(false);
-  const [step, setStep] = useState<Step>("hello");
-  const [goals, setGoals] = useState<Goal[]>([]);
+  // Coming back from the Premium screen: the last question, as it was left.
+  // Read while rendering: this flow only exists in the browser (AppOnly).
+  const [returning] = useState(() => (new URLSearchParams(window.location.search).get("back") === "1" ? getOnboarding() : null));
+  const [step, setStep] = useState<Step>(returning ? "focus" : "hello");
+  const [goals, setGoals] = useState<Goal[]>(() => onboardingGoals(returning));
   const goal = goals[0];
-  const [feeling, setFeeling] = useState<Feeling | undefined>();
-  const [focus, setFocus] = useState<FocusArea[]>([]);
+  const [feeling, setFeeling] = useState<Feeling | undefined>(returning?.feeling);
+  const [focus, setFocus] = useState<FocusArea[]>(returning?.focus ?? []);
   const [name, setName] = useState("");
-  const [agreed, setAgreed] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [confirmEmail, setConfirmEmail] = useState(false);
+  const premium = usePremium();
+  // The question about measuring, over the first screen, until it is
+  // answered: closing the app leaves it for the next time. Only where there
+  // is something to measure with (not in the 1.0 apps).
+  const [asking, setAsking] = useState(() => analyticsAvailable() && getAnalyticsConsent() === null);
 
   // Opened from the profile to change the answers: start on the questions
   // with what was chosen before. Read after mount — the URL and the stored
@@ -160,23 +171,48 @@ function WelcomeFlow() {
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
+  // The picture of the Premium screen, ready by the time they get there.
+  const { locale } = useLocale();
+  const { resolvedTheme } = useTheme();
+  useEffect(() => {
+    if (step === "focus" && !editing) new Image().src = `/paywall/challenge-${locale}-${resolvedTheme}.webp`;
+  }, [step, editing, locale, resolvedTheme]);
+
+  useScreen(editing ? "edit_answers" : `welcome_${step}`);
+  useEffect(() => {
+    const index = QUESTIONS.indexOf(step);
+    if (editing || index < 0) return;
+    logEvent("onboarding_step", { step_number: index + 1, step_name: step });
+  }, [step, editing]);
+
   const questionIndex = QUESTIONS.indexOf(step);
-  const totalSteps = editing ? QUESTIONS.length : QUESTIONS.length + 1;
-  const progressIndex = step === "account" ? QUESTIONS.length : questionIndex;
 
   const answers = () => ({ name: name.trim() || undefined, goal, goals, feeling, focus });
 
+  /** Nothing is measured until this is a yes. */
+  function answerMeasuring(granted: boolean) {
+    void hapticTap();
+    setAnalyticsConsent(granted);
+    setAsking(false);
+  }
+
   function next() {
     void hapticTap();
-    if (step === "hello") return setStep("goal");
-    if (step === "goal") return setStep("feeling");
+    if (step === "hello") {
+      logEvent("onboarding_start");
+      return setStep("goal");
+    }
+    if (step === "goal") {
+      if (goal) setUserProperty("goal", goal);
+      return setStep("feeling");
+    }
     if (step === "feeling") return setStep("focus");
     if (step === "focus") {
       if (editing) {
         saveOnboarding(answers());
         return router.push("/profile");
       }
-      return setStep("account");
+      return finish();
     }
   }
 
@@ -184,41 +220,36 @@ function WelcomeFlow() {
     if (step === "goal") return editing ? router.push("/profile") : setStep("hello");
     if (step === "feeling") return setStep("goal");
     if (step === "focus") return setStep("feeling");
-    if (step === "account") return setStep("focus");
   }
 
   function skipQuestions() {
     if (editing) return router.push("/profile");
-    setStep("account");
+    finish();
   }
 
+  // The answers are kept on the device and travel with the account once
+  // it is created (signUp, or AccountSync for Apple / Google). Then the
+  // Premium screen, whose yearly plan has the store's free trial: there is
+  // no free practice before paying. The account comes after paying.
   function finish() {
     saveOnboarding({ ...answers(), skipped: !goal && !feeling && focus.length === 0 });
+    // Counted once, not again after coming back to change an answer.
+    if (!returning) {
+      logEvent("onboarding_complete", {
+        questions: !goal && !feeling && focus.length === 0 ? "skipped" : "answered",
+      });
+    }
     void hapticSuccess();
-    setStep("done");
-  }
-
-  async function handleCreateAccount(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError(null);
-    const invalid = checkForm(event.currentTarget, d);
-    if (invalid) return setError(invalid);
-    if (!agreed) return setError(d.auth.mustAgreeToTerms);
-    setLoading(true);
-    // Stored first, so the answers travel with the sign-up.
-    saveOnboarding({ ...answers(), skipped: !goal && !feeling && focus.length === 0 });
-    const form = new FormData(event.currentTarget);
-    const result = await signUp(name.trim(), form.get("email") as string, form.get("password") as string);
-    setLoading(false);
-    if (!result.ok) return setError(result.error ?? d.auth.genericError);
-    setConfirmEmail(Boolean(result.needsEmailConfirmation));
-    void hapticSuccess();
-    setStep("done");
+    if (premium.isPremium) return router.push("/home?tutorial=1");
+    rememberFromQuestions();
+    // The phone's own "back" also lands on the last question.
+    window.history.replaceState(null, "", "/welcome?back=1");
+    router.push("/premium?from=onboarding");
   }
 
   const canContinue =
     step === "goal" ? Boolean(goal) : step === "feeling" ? Boolean(feeling) : step === "focus" ? focus.length > 0 : true;
-  const showHeader = step !== "hello" && step !== "done";
+  const showHeader = step !== "hello";
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-[calc(env(safe-area-inset-top)+0.75rem)]">
@@ -233,28 +264,26 @@ function WelcomeFlow() {
             <ArrowLeft className="h-5.5 w-5.5" />
           </button>
           <div className="flex flex-1 gap-1.5">
-            {Array.from({ length: totalSteps }).map((_, i) => (
+            {Array.from({ length: QUESTIONS.length }).map((_, i) => (
               <span key={i} className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-muted">
                 <span
                   className="block h-full rounded-full bg-accent transition-[width] duration-300"
-                  style={{ width: i <= progressIndex ? "100%" : "0%" }}
+                  style={{ width: i <= questionIndex ? "100%" : "0%" }}
                 />
               </span>
             ))}
           </div>
-          {questionIndex >= 0 ? (
-            <button type="button" onClick={skipQuestions} className="shrink-0 cursor-pointer text-sm font-medium text-muted">
-              {o.skip}
-            </button>
-          ) : (
-            <span className="w-10" />
-          )}
+          <button type="button" onClick={skipQuestions} className="shrink-0 cursor-pointer text-sm font-medium text-muted">
+            {o.skip}
+          </button>
         </header>
       )}
 
       <AnimatePresence mode="wait">
         <motion.div
           key={step}
+          // Nothing behind the question answers until it is.
+          inert={asking && step === "hello"}
           initial={{ opacity: 0, x: 24 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -24 }}
@@ -272,11 +301,13 @@ function WelcomeFlow() {
                 <h1 className="mt-9 text-[40px] font-bold leading-[1.05] tracking-tight">{o.tagline}</h1>
                 <p className="mt-4 max-w-xs text-[17px] leading-snug text-muted">{o.welcomeSubtitle}</p>
               </div>
-              <Button size="lg" className="h-14 w-full rounded-2xl text-base" onClick={next}>
+              <button type="button" onClick={next} className={cn(BIG_BUTTON, "w-full")}>
                 {o.start}
-                <ArrowRight className="h-4.5 w-4.5" />
-              </Button>
-              <Link href="/login" className="mt-4 block text-center text-[15px] font-medium text-muted">
+              </button>
+              <Link
+                href={`/login?next=${encodeURIComponent("/premium?restore=1")}`}
+                className="mt-4 block text-center text-[15px] font-medium text-muted"
+              >
                 {o.haveAccount}
               </Link>
             </div>
@@ -348,121 +379,10 @@ function WelcomeFlow() {
               </div>
             </Question>
           )}
-
-          {step === "account" && (
-            <form noValidate onSubmit={handleCreateAccount} className="flex flex-1 flex-col">
-              <div className="flex-1">
-                <h1 className="mt-6 text-[30px] font-bold leading-tight tracking-tight">{o.accountTitle}</h1>
-                <p className="mt-2 text-[16px] leading-snug text-muted">{o.accountSubtitle}</p>
-                <div className="mt-7 space-y-3.5">
-                  <Input
-                    name="fullName"
-                    type="text"
-                    placeholder={o.name}
-                    autoComplete="given-name"
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                    required
-                  />
-                  <Input name="email" type="email" placeholder={d.auth.email} autoComplete="email" required />
-                  <Input
-                    name="password"
-                    type="password"
-                    placeholder={d.auth.passwordPlaceholder}
-                    autoComplete="new-password"
-                    minLength={8}
-                    required
-                  />
-                  <label className="flex items-start gap-2.5 pt-1 text-sm text-muted">
-                    <input
-                      type="checkbox"
-                      checked={agreed}
-                      onChange={(event) => setAgreed(event.target.checked)}
-                      className="mt-0.5 h-4.5 w-4.5 shrink-0 cursor-pointer rounded border-border accent-accent"
-                    />
-                    <span>
-                      {d.auth.agreeToTermsPrefix}{" "}
-                      <Link href="/terms" className="font-medium text-accent">
-                        {d.auth.agreeToTermsLinkTerms}
-                      </Link>{" "}
-                      {d.auth.agreeToTermsMiddle}{" "}
-                      <Link href="/privacy" className="font-medium text-accent">
-                        {d.auth.agreeToTermsLinkPrivacy}
-                      </Link>
-                    </span>
-                  </label>
-                  {error && <p className="rounded-xl bg-danger/10 px-3.5 py-2.5 text-sm text-danger">{error}</p>}
-                </div>
-              </div>
-              <Button type="submit" size="lg" loading={loading} className="mt-6 h-14 w-full rounded-2xl text-base">
-                {d.auth.createAccount}
-              </Button>
-              <button type="button" onClick={finish} className="mt-4 cursor-pointer text-center text-[15px] font-medium text-muted">
-                {o.notNow}
-              </button>
-            </form>
-          )}
-
-          {step === "done" && (
-            <div className="flex flex-1 flex-col">
-              <div className="flex flex-1 flex-col justify-center">
-                <motion.span
-                  initial={{ scale: 0.4, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  transition={{ type: "spring", stiffness: 260, damping: 16, delay: 0.1 }}
-                  className="flex h-20 w-20 items-center justify-center rounded-full bg-[linear-gradient(140deg,#8b7cf8,#4f46e5)] text-white shadow-[0_18px_44px_-14px_#4f46e5]"
-                >
-                  <Check className="h-10 w-10" strokeWidth={2.6} />
-                </motion.span>
-                <h1 className="mt-7 text-[34px] font-bold leading-tight tracking-tight">
-                  {name.trim() ? fill(o.doneTitleName, { name: name.trim().split(" ")[0] }) : o.doneTitle}
-                </h1>
-                <p className="mt-1.5 text-[17px] text-muted">{o.doneSubtitle}</p>
-
-                {(goals.length > 0 || focus.length > 0) && (
-                  <div className="mt-7 space-y-4 rounded-3xl bg-surface p-5">
-                    {goal && (
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-wide text-muted">{o.planGoal}</p>
-                        <p className="mt-1 text-[16px] font-semibold">{goals.map((g) => o.goals[g]).join(" · ")}</p>
-                      </div>
-                    )}
-                    {focus.length > 0 && (
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-wide text-muted">{o.planFocus}</p>
-                        <div className="mt-2 flex flex-wrap gap-2">
-                          {focus.map((value) => (
-                            <span key={value} className="rounded-full bg-accent-soft px-3 py-1.5 text-sm font-medium text-accent">
-                              {o.focus[value]}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-                {confirmEmail && (
-                  <p className="mt-5 flex items-start gap-2.5 text-sm leading-snug text-muted">
-                    <MailCheck className="mt-0.5 h-4.5 w-4.5 shrink-0 text-accent" />
-                    {o.confirmEmail}
-                  </p>
-                )}
-              </div>
-              {/* Home opens with the short tutorial, which ends on the first
-                  challenge. */}
-              <Link href="/home?tutorial=1" className="block">
-                <Button size="lg" className="h-14 w-full rounded-2xl text-base">
-                  {o.firstChallenge}
-                  <ArrowRight className="h-4.5 w-4.5" />
-                </Button>
-              </Link>
-              <Link href="/home" className="mt-4 block text-center text-[15px] font-medium text-muted">
-                {o.goHome}
-              </Link>
-            </div>
-          )}
         </motion.div>
       </AnimatePresence>
+
+      {asking && step === "hello" && <MeasureSheet onAnswer={answerMeasuring} />}
 
       {questionIndex >= 0 && (
         <Button size="lg" disabled={!canContinue} onClick={next} className="mt-5 h-14 w-full shrink-0 rounded-2xl text-base">
@@ -470,6 +390,66 @@ function WelcomeFlow() {
         </Button>
       )}
     </main>
+  );
+}
+
+const BIG_BUTTON =
+  "flex h-14 cursor-pointer items-center justify-center rounded-2xl bg-accent px-3 text-[16px] font-semibold text-white active:opacity-80";
+
+/** Whether the app's loading screen (components/native/app-intro) is out of
+ *  the way, or on its way out. Always, where there is none. */
+function subscribeToIntro(onChange: () => void): () => void {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributeFilter: ["class"] });
+  return () => observer.disconnect();
+}
+
+function introGone(): boolean {
+  const { classList } = document.documentElement;
+  return !classList.contains("native-app") || classList.contains("intro-leaving") || classList.contains("intro-done");
+}
+
+/** May Eloq measure how the app is used? It comes up by itself as soon as
+ *  the loading screen leaves. Yes and no look exactly the same, and only
+ *  they close it. */
+function MeasureSheet({ onAnswer }: { onAnswer: (granted: boolean) => void }) {
+  const d = useDict();
+  const c = d.analyticsConsent;
+  const ready = useSyncExternalStore(subscribeToIntro, introGone, () => false);
+  if (!ready) return null;
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.25 }}
+      className="fixed inset-0 z-50 flex touch-none items-end bg-black/50"
+    >
+      <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-label={c.askTitle}
+        initial={{ y: "100%" }}
+        animate={{ y: 0 }}
+        transition={{ duration: 0.35, ease: "easeOut" }}
+        className="mx-auto w-full max-w-md rounded-t-[28px] bg-surface px-5 pb-[calc(env(safe-area-inset-bottom)+20px)] pt-6"
+      >
+        <h2 className="text-[21px] font-bold leading-tight tracking-tight">{c.askTitle}</h2>
+        <p className="mt-2 text-[14px] leading-snug text-muted">
+          {c.ask}{" "}
+          <Link href="/privacy" className="font-medium text-accent underline underline-offset-4">
+            {d.appLegal.privacy}
+          </Link>
+        </p>
+        <div className="mt-5 grid grid-cols-2 gap-2.5">
+          <button type="button" onClick={() => onAnswer(true)} className={BIG_BUTTON}>
+            {c.accept}
+          </button>
+          <button type="button" onClick={() => onAnswer(false)} className={BIG_BUTTON}>
+            {c.reject}
+          </button>
+        </div>
+      </motion.div>
+    </motion.div>
   );
 }
 

@@ -4,7 +4,7 @@ import type { LegalContent } from "./types";
 export const supportContent: LegalContent = {
   es: {
     title: "Ayuda y soporte",
-    updated: "Última actualización: 21 de diciembre de 2026",
+    updated: "Última actualización: 23 de diciembre de 2026",
     intro:
       "¿Algo no funciona o tienes una duda? Escríbenos y te respondemos personalmente, normalmente en menos de 48 horas.",
     sections: [
@@ -31,7 +31,7 @@ export const supportContent: LegalContent = {
       {
         heading: "Eliminar tu cuenta",
         paragraphs: [
-          "En la app, con tu sesión iniciada, ve a Perfil → Ajustes → «Eliminar cuenta». Se borran para siempre tu cuenta, tu historial y tu progreso. Si no puedes acceder, escríbenos desde el email de tu cuenta y la eliminamos nosotros.",
+          "En la app, con tu sesión iniciada, ve a Perfil → Ajustes → «Eliminar cuenta» o arriba de la página de Privacidad, en la app. Se borran para siempre tu cuenta, tu historial y tu progreso. Si no puedes acceder, escríbenos desde el email de tu cuenta y la eliminamos nosotros.",
         ],
       },
       {
@@ -44,7 +44,7 @@ export const supportContent: LegalContent = {
   },
   fr: {
     title: "Aide et support",
-    updated: "Dernière mise à jour : 21 décembre 2026",
+    updated: "Dernière mise à jour : 23 décembre 2026",
     intro:
       "Quelque chose ne fonctionne pas ou tu as une question ? Écris-nous : nous te répondons personnellement, en général en moins de 48 heures.",
     sections: [
@@ -71,7 +71,7 @@ export const supportContent: LegalContent = {
       {
         heading: "Supprimer ton compte",
         paragraphs: [
-          "Dans l'application, connecté à ton compte, va dans Profil → Réglages → « Supprimer le compte ». Ton compte, ton historique et ta progression sont supprimés définitivement. Si tu n'arrives pas à te connecter, écris-nous depuis l'e-mail de ton compte et nous le supprimerons.",
+          "Dans l'application, connecté à ton compte, va dans Profil → Réglages → « Supprimer le compte » ou en haut de la page Confidentialité, dans l'app. Ton compte, ton historique et ta progression sont supprimés définitivement. Si tu n'arrives pas à te connecter, écris-nous depuis l'e-mail de ton compte et nous le supprimerons.",
         ],
       },
       {
@@ -84,7 +84,7 @@ export const supportContent: LegalContent = {
   },
   en: {
     title: "Help and support",
-    updated: "Last updated: December 21, 2026",
+    updated: "Last updated: December 23, 2026",
     intro:
       "Something not working, or have a question? Write to us and we'll reply personally, usually within 48 hours.",
     sections: [
@@ -111,7 +111,7 @@ export const supportContent: LegalContent = {
       {
         heading: "Delete your account",
         paragraphs: [
-          "In the app, signed in, go to Profile → Settings → \"Delete account\". Your account, history and progress are deleted for good. If you can't sign in, write to us from your account's email address and we'll delete it for you.",
+          "In the app, signed in, go to Profile → Settings → \"Delete account\" or to the top of the Privacy page, in the app. Your account, history and progress are deleted for good. If you can't sign in, write to us from your account's email address and we'll delete it for you.",
         ],
       },
       {

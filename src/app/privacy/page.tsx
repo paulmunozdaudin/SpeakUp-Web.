@@ -1,4 +1,5 @@
 import { LegalPage } from "@/components/legal/legal-page";
+import { PrivacyChoices } from "@/components/legal/privacy-choices";
 import { privacyContent } from "@/content/legal/privacy";
 
 export const metadata = {
@@ -6,5 +7,5 @@ export const metadata = {
 };
 
 export default function PrivacyPolicyPage() {
-  return <LegalPage content={privacyContent} />;
+  return <LegalPage content={privacyContent} top={<PrivacyChoices />} />;
 }

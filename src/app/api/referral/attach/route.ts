@@ -1,65 +1,32 @@
 import { NextResponse } from "next/server";
-import { getSupabaseServerClient } from "@/lib/supabase/server";
-import { getSupabaseAdminClient } from "@/lib/supabase/admin";
+import { getAdminDb } from "@/lib/firebase/admin";
+import { getSessionUser } from "@/lib/firebase/session";
 
 export const runtime = "nodejs";
 
 /**
- * POST /api/referral/attach
- * Called once by the signed-in user themselves, right after login, to
- * attach whatever referral code is sitting in their browser's localStorage
- * (see src/lib/referral.ts) to their own profile. This is the one
- * mechanism that works the same for email/password and Google (or any
- * future OAuth provider) sign-ins, instead of threading the code through
- * each provider's own redirect flow. Only ever writes the caller's own
- * row, and only when referred_by is still empty — protect_billing_columns
- * (migration 00006) would silently revert anything else anyway.
+ * POST /api/referral/attach  { code }
+ * Called by the signed-in person's own browser, at sign-up and right after
+ * login, to attach whatever referral code it remembers (src/lib/referral.ts)
+ * to their own profile. The same for every way of signing in. Only written
+ * when the profile has none yet; firestore.rules keep people from writing
+ * it themselves.
  */
 export async function POST(request: Request) {
-  const serverClient = await getSupabaseServerClient();
-  if (!serverClient) {
-    return NextResponse.json({ error: "Not configured" }, { status: 503 });
-  }
+  const db = getAdminDb();
+  if (!db) return NextResponse.json({ error: "Not configured" }, { status: 503 });
+  // At sign-up the e-mail isn't confirmed yet.
+  const user = await getSessionUser(request, { allowUnconfirmed: true, checkRevoked: true });
+  if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 
-  const {
-    data: { user },
-  } = await serverClient.auth.getUser();
-  if (!user) {
-    return NextResponse.json({ error: "Not signed in" }, { status: 401 });
-  }
+  const body = (await request.json().catch(() => null)) as { code?: unknown } | null;
+  const code = typeof body?.code === "string" ? body.code.trim().slice(0, 100) : "";
+  if (!code) return NextResponse.json({ error: "Missing code" }, { status: 400 });
 
-  let body: { code?: string };
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
-  }
-
-  const code = body.code?.trim();
-  if (!code) {
-    return NextResponse.json({ error: "Missing code" }, { status: 400 });
-  }
-
-  const admin = getSupabaseAdminClient();
-  if (!admin) {
-    return NextResponse.json(
-      { error: "SUPABASE_SERVICE_ROLE_KEY is not configured" },
-      { status: 503 },
-    );
-  }
-
-  const { data: profile } = await admin
-    .from("profiles")
-    .select("referred_by")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  if (profile && !profile.referred_by) {
-    await admin
-      .from("profiles")
-      .update({ referred_by: code })
-      .eq("id", user.id);
-  }
-
+  const profile = db.collection("profiles").doc(user.id);
+  await db.runTransaction(async (tx) => {
+    if ((await tx.get(profile)).data()?.referredBy) return;
+    tx.set(profile, { referredBy: code }, { merge: true });
+  });
   return NextResponse.json({ ok: true });
 }

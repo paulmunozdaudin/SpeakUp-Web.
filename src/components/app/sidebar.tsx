@@ -46,7 +46,6 @@ export function Sidebar() {
   async function handleLogout() {
     await signOut();
     router.push("/");
-    router.refresh();
   }
 
   const items = navItems.map((item) => {

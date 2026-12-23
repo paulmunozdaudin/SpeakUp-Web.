@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Mic, Briefcase, GraduationCap, Presentation } from "lucide-react";
 import { useDict, useLocale } from "@/lib/i18n";
 import { PAYWALL_COPY, storeCopy } from "@/lib/paywall-copy";
+import { useNativeApp } from "@/hooks/use-native-app";
 import { cn } from "@/utils/cn";
 
 const CHALLENGE_TYPES = ["improvise", "reading", "explain", "noFillers", "story"] as const;
@@ -11,7 +12,7 @@ const CHALLENGE_TYPES = ["improvise", "reading", "explain", "noFillers", "story"
 const CURVE = [44, 49, 47, 55, 58, 63, 61, 69, 72];
 
 /**
- * "Here's what you get": four cards that slide by themselves (and can be
+ * "Here's what you get": a few cards that slide by themselves (and can be
  * swiped), each showing a thing Premium gives — drawn like the app shows
  * it, so it reads at a glance.
  */
@@ -23,7 +24,10 @@ export function PremiumCarousel({ className, active = false }: { className?: str
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const touched = useRef(false);
-  const COUNT = 4;
+  // The first card is an example of a result. The apps never show one: a
+  // result there is always the person's own. (The website keeps it.)
+  const native = useNativeApp();
+  const COUNT = native ? 3 : 4;
 
   // Advance every few seconds until the person swipes it themselves.
   useEffect(() => {
@@ -33,7 +37,7 @@ export function PremiumCarousel({ className, active = false }: { className?: str
       track.current.scrollTo({ left: next * track.current.clientWidth, behavior: "smooth" });
     }, 3500);
     return () => window.clearInterval(timer);
-  }, [index]);
+  }, [index, COUNT]);
 
   // Title on top, the picture of it below: every card the same height.
   const card = "flex h-[188px] w-full shrink-0 snap-center flex-col gap-3 rounded-3xl bg-surface p-5";
@@ -52,22 +56,24 @@ export function PremiumCarousel({ className, active = false }: { className?: str
         className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto"
         style={{ scrollbarWidth: "none" }}
       >
-        <div className={card}>
-          <p className={title}>{s.analysis.title}</p>
-          <div className="w-full space-y-1.5 text-[13px]">
-            <div className="flex items-center gap-2 rounded-xl bg-background/60 px-2.5 py-1.5">
-              <span className="h-2 w-2 shrink-0 rounded-full bg-success" />
-              <span className="flex-1 truncate text-muted">{s.analysis.strongest}</span>
-              <span className="font-semibold">{s.analysis.strongestValue}</span>
+        {!native && (
+          <div className={card}>
+            <p className={title}>{s.analysis.title}</p>
+            <div className="w-full space-y-1.5 text-[13px]">
+              <div className="flex items-center gap-2 rounded-xl bg-background/60 px-2.5 py-1.5">
+                <span className="h-2 w-2 shrink-0 rounded-full bg-success" />
+                <span className="flex-1 truncate text-muted">{s.analysis.strongest}</span>
+                <span className="font-semibold">{s.analysis.strongestValue}</span>
+              </div>
+              <div className="flex items-center gap-2 rounded-xl bg-background/60 px-2.5 py-1.5">
+                <span className="h-2 w-2 shrink-0 rounded-full bg-warning" />
+                <span className="flex-1 truncate text-muted">{s.analysis.improve}</span>
+                <span className="font-semibold">{s.analysis.improveValue}</span>
+              </div>
+              <p className="border-l-2 border-accent pl-2 text-[12.5px] leading-snug">{s.analysis.tip}</p>
             </div>
-            <div className="flex items-center gap-2 rounded-xl bg-background/60 px-2.5 py-1.5">
-              <span className="h-2 w-2 shrink-0 rounded-full bg-warning" />
-              <span className="flex-1 truncate text-muted">{s.analysis.improve}</span>
-              <span className="font-semibold">{s.analysis.improveValue}</span>
-            </div>
-            <p className="border-l-2 border-accent pl-2 text-[12.5px] leading-snug">{s.analysis.tip}</p>
           </div>
-        </div>
+        )}
 
         <div className={card}>
           <p className={title}>{s.challenges.title}</p>

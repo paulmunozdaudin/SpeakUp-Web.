@@ -6,7 +6,8 @@ import { AppOnly } from "@/components/web/app-only";
 /**
  * Shared shell for all authenticated pages. Only inside the apps: on the
  * public website (eloq-oral.com) these pages send visitors home (AppOnly).
- * Route protection happens in src/proxy.ts; this layout is pure chrome.
+ * This layout is pure chrome: each user's data is closed by
+ * firestore.rules, and the server checks who asks.
  */
 export default function AppLayout({
   children,

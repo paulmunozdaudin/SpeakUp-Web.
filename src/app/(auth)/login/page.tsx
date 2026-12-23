@@ -6,9 +6,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GoogleButton } from "@/components/auth/google-button";
+import { SocialButtons } from "@/components/auth/social-buttons";
 import { signIn } from "@/services/auth.service";
 import { useDict } from "@/lib/i18n";
 import { checkForm } from "@/lib/form-check";
+import { safeNext } from "@/lib/social-auth";
 
 function LoginForm() {
   const d = useDict();
@@ -16,6 +18,9 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Back from the link in an e-mail (/auth/action, /reset-password).
+  const done = searchParams.get("done");
+  const notice = done === "email" ? d.auth.emailConfirmed : done === "password" ? d.auth.passwordChanged : null;
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -35,8 +40,7 @@ function LoginForm() {
       setLoading(false);
       return;
     }
-    router.push(searchParams.get("next") ?? "/home");
-    router.refresh();
+    router.push(safeNext(searchParams.get("next")) ?? "/home");
   }
 
   return (
@@ -45,6 +49,11 @@ function LoginForm() {
         {d.auth.loginTitle}
       </h1>
       <p className="mt-1.5 text-sm text-muted">{d.auth.loginSubtitle}</p>
+      {notice && (
+        <p className="mt-4 rounded-xl bg-accent-soft px-3.5 py-2.5 text-sm" role="status">
+          {notice}
+        </p>
+      )}
 
       <div className="web-only mt-8">
         <GoogleButton />
@@ -54,6 +63,9 @@ function LoginForm() {
         {d.auth.orDivider}
         <span className="h-px flex-1 bg-border" />
       </div>
+      {/* In the iPhone and Android apps: Apple / Google with the phone's own
+          sheets. Renders nothing on the website, which keeps the button above. */}
+      <SocialButtons next={safeNext(searchParams.get("next"))} divider className="mb-6 mt-8" />
 
       <form noValidate onSubmit={handleSubmit} className="space-y-4">
         <Input

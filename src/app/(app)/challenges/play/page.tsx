@@ -41,6 +41,9 @@ import type { PauseEvent } from "@/hooks/use-speech-recorder";
 import type { AudioSegment } from "@/lib/pcm-capture";
 import { reportClientError } from "@/utils/report-error";
 import { useNativeApp } from "@/hooks/use-native-app";
+import { usePracticeTracker } from "@/hooks/use-practice-tracker";
+import { useScreen } from "@/hooks/use-screen";
+import { practiceKind } from "@/lib/practice-tracking";
 import { useImmersive } from "@/hooks/use-immersive";
 import { primeAudio } from "@/hooks/use-speech-recorder";
 
@@ -70,6 +73,8 @@ export default function ChallengePlayPage() {
   const [error, setError] = useState<string | null>(null);
   const [recorderKey, setRecorderKey] = useState(0);
   const [starting, setStarting] = useState(false);
+  const tracker = usePracticeTracker();
+  useScreen(analyzing ? "analyzing" : `challenge_${step}`);
 
   // The challenge comes from the URL (?type=…&daily=1) and the topic is
   // drawn at random — both only knowable in the browser, so resolved after
@@ -116,6 +121,10 @@ export default function ChallengePlayPage() {
   // "Look at me": eye contact counted while the take is being recorded.
   const eyeStatsRef = useRef<EyeContactStats>({ ...EMPTY_EYE_STATS });
   const [recordingNow, setRecordingNow] = useState(false);
+  function handleRecording(recording: boolean) {
+    setRecordingNow(recording);
+    if (recording) tracker.begin(practiceKind("challenge", type));
+  }
   const micLevelRef = useRef(0);
   const liveChunkRef = useRef<(() => AudioSegment | null) | null>(null);
   const isEyeContact = type === "eyeContact";
@@ -176,6 +185,7 @@ export default function ChallengePlayPage() {
     setError(null);
     setTake({ transcript, durationSeconds, language: language });
     setAnalyzing(true);
+    tracker.stage("analysis");
     try {
       let { title, topic } = challengeRequest(pick, language);
       if (isEyeContact) {
@@ -212,8 +222,10 @@ export default function ChallengePlayPage() {
           daily,
         },
       });
+      tracker.complete(session);
       router.push(`/results/${session.id}`);
     } catch (e) {
+      tracker.stage("error");
       setAnalyzing(false);
       if (e instanceof QuotaExceededError) {
         router.push(paywallHref("challenge", type));
@@ -437,7 +449,7 @@ export default function ChallengePlayPage() {
               stages={stages}
               stageHints={d.appUi.stageHints[type]}
               compact={!!text || isEyeContact}
-              onRecordingChange={setRecordingNow}
+              onRecordingChange={handleRecording}
               levelRef={micLevelRef}
               liveChunkRef={liveChunkRef}
               autoStart={autoStartKey === recorderKey}
@@ -506,7 +518,7 @@ export default function ChallengePlayPage() {
               analysisMode="voice"
               onFinish={handleFinish}
               disabled={analyzing}
-              onRecordingChange={setRecordingNow}
+              onRecordingChange={handleRecording}
               levelRef={micLevelRef}
               liveChunkRef={liveChunkRef}
               autoStart={autoStartKey === recorderKey}

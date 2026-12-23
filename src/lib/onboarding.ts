@@ -3,7 +3,7 @@
 /**
  * Answers from the app's first-run questions (/welcome). They live on the
  * device, so guests keep them too; when an account is created they are also
- * sent as sign-up metadata, and a signed-in user without local answers gets
+ * saved on its profile (services/profile.service), and a signed-in user without local answers gets
  * them back from there.
  */
 
@@ -67,3 +67,25 @@ export const GOAL_PRACTICE: Record<Goal, "presentation" | "interview" | "challen
   interview: "interview",
   confidence: "challenges",
 };
+
+/** Set while the person is on their way from the questions to the Premium
+ *  screen (until the app is closed): only they can go back to them. */
+const FROM_QUESTIONS_KEY = "eloq-from-questions";
+
+export function rememberFromQuestions(): void {
+  try {
+    window.sessionStorage.setItem(FROM_QUESTIONS_KEY, "1");
+  } catch {
+    // Storage unavailable: the address says it too (?from=onboarding).
+  }
+}
+
+export function cameFromQuestions(): boolean {
+  if (typeof window === "undefined") return false;
+  if (new URLSearchParams(window.location.search).get("from") === "onboarding") return true;
+  try {
+    return window.sessionStorage.getItem(FROM_QUESTIONS_KEY) === "1";
+  } catch {
+    return false;
+  }
+}

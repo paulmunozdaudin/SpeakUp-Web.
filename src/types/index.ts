@@ -337,7 +337,7 @@ export type PracticeSessionSummary = Pick<
   "id" | "topic" | "mode" | "durationSeconds" | "createdAt"
 > & { overallScore: number };
 
-/** User profile stored in the `profiles` table. */
+/** User profile : name in Firestore's `profiles`, Premium in `subscriptions`. */
 export interface UserProfile {
   id: string;
   fullName: string;

@@ -2,16 +2,17 @@
 
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { keepReminderOpen, logEvent } from "@/lib/analytics";
 import { getOnboarding } from "@/lib/onboarding";
 import { isNativeApp, NATIVE_AUTH_CALLBACK } from "@/lib/native";
+import { reminderType } from "@/lib/reminders";
 import { useUser } from "@/hooks/use-user";
 
 /**
  * Native-app glue, mounted once in the root layout (renders nothing):
- * when Google sign-in finishes in the system browser it redirects to
- * com.eloqoral.app://auth/callback?code=… — this catches that, closes the
- * browser sheet and finishes the login through the normal /auth/callback
- * route inside the app's web view (which holds the PKCE verifier cookie).
+ * when Apple sign-in finishes in the browser sheet (Android) it comes back
+ * to com.eloqoral.app://auth/callback?id_token=… — this catches that,
+ * closes the sheet and finishes on the /auth/callback page inside the app.
  * It also routes taps on the daily-reminder notification, and keeps the
  * marketing landing out of the app: any in-app navigation to "/" (sign
  * out, a "home" link) lands on the app's home screen instead.
@@ -72,14 +73,18 @@ export function NativeBridge() {
       const handle = await App.addListener("appUrlOpen", ({ url }) => {
         if (!url.startsWith(NATIVE_AUTH_CALLBACK)) return;
         Browser.close().catch(() => {});
-        const query = url.slice(NATIVE_AUTH_CALLBACK.length);
-        window.location.href = `/auth/callback${query}`;
+        // After "#", so the token never travels to a server.
+        const answer = url.slice(NATIVE_AUTH_CALLBACK.length).replace(/^\?/, "");
+        window.location.href = `/auth/callback#${answer}`;
       });
       // Tapping the daily reminder opens the challenges page.
       const tap = await LocalNotifications.addListener(
         "localNotificationActionPerformed",
         ({ notification }) => {
           const path = (notification.extra as { path?: string } | undefined)?.path;
+          const type = reminderType(notification.id);
+          if (type && path) keepReminderOpen(type);
+          else if (type) logEvent("reminder_open", { reminder_type: type });
           if (path) window.location.href = path;
         },
       );
@@ -91,25 +96,22 @@ export function NativeBridge() {
     return () => remove?.();
   }, []);
 
-  // Ask the App Store whether a Premium subscription is active (renewed,
-  // expired or bought on another device since the last launch).
+  // Keeps the prices shown around the app equal to the store's.
   useEffect(() => {
     if (!isNativeApp()) return;
-    void import("@/lib/purchases").then(({ syncDevicePremium, loadStoreProducts }) => {
-      void syncDevicePremium();
-      // Keeps the prices shown around the app equal to the store's.
-      void loadStoreProducts();
-    });
+    void import("@/lib/purchases").then(({ loadStoreProducts }) => void loadStoreProducts());
   }, []);
 
-  // Purchases belong to the signed-in account (with RevenueCat), so Premium
-  // follows the person to other devices and to the website. Told again on
-  // every sign-in and sign-out.
+  // Each time the app opens, and on every sign-in and sign-out: the
+  // purchases on this phone go to our server, which checks them with the
+  // store and saves them on the signed-in account (and checks the
+  // account's own purchase again: renewed, cancelled, or bought on another
+  // phone). Premium then follows the person to any phone.
   const { user, loading: userLoading } = useUser();
   const userId = user?.id ?? null;
   useEffect(() => {
     if (!isNativeApp() || userLoading) return;
-    void import("@/lib/purchases").then(({ identifyPurchaser }) => identifyPurchaser(userId));
+    void import("@/lib/purchases").then(({ syncDevicePremium }) => void syncDevicePremium());
   }, [userId, userLoading]);
 
   return null;

@@ -2,7 +2,6 @@
 
 import { Check } from "lucide-react";
 import { useDict, useLocale } from "@/lib/i18n";
-import { PAYWALL_COPY, storeCopy } from "@/lib/paywall-copy";
 import { fill } from "@/lib/challenges";
 import { formatPrice, PLAN_IDS, pricePerWeek, savingVsWeekly, type PlanId } from "@/lib/plans";
 import { cn } from "@/utils/cn";
@@ -13,13 +12,13 @@ export interface PlanPrice {
   priceString: string;
   /** The store's currency (ISO code); euros when absent (the website). */
   currency?: string;
-  /** Free-trial days this person can still get on the plan. */
-  trialDays?: number;
 }
 
 /**
  * The three Premium plans as a single choice: price per period, what it
- * comes to per week and how much it saves against paying weekly.
+ * comes to per week and how much it saves against paying
+ * weekly. What will be charged (the full price of the period) is always the
+ * most prominent of them: App Store rule 3.1.2.
  */
 export function PlanPicker({
   prices,
@@ -36,7 +35,6 @@ export function PlanPicker({
   const d = useDict();
   const m = d.premium;
   const { locale } = useLocale();
-  const p = storeCopy(PAYWALL_COPY[locale]);
   const weekly = prices.weekly?.price ?? 0;
   const offered = PLAN_IDS.filter((plan) => prices[plan]);
   const best = offered.reduce<PlanId | null>(
@@ -78,7 +76,7 @@ export function PlanPicker({
               {active && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-2">
+              <span className="flex flex-wrap items-center gap-x-2">
                 <span className="text-[15.5px] font-bold">{m.plans[plan]}</span>
                 {saving > 0 && (
                   <span className="whitespace-nowrap rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-bold text-success">
@@ -86,20 +84,14 @@ export function PlanPicker({
                   </span>
                 )}
               </span>
-              {price.trialDays ? (
-                <span className="mt-0.5 block text-[12.5px] font-semibold text-accent">
-                  {fill(p.trialPlanHint, { n: price.trialDays })}
+              {plan !== "weekly" && (
+                <span className="mt-0.5 block text-[12.5px] leading-snug text-muted">
+                  {fill(m.perWeek, { price: formatPrice(pricePerWeek(price.price, plan), locale, price.currency) })}
                 </span>
-              ) : (
-                plan !== "weekly" && (
-                  <span className="mt-0.5 block text-[12.5px] text-muted">
-                    {fill(m.perWeek, { price: formatPrice(pricePerWeek(price.price, plan), locale, price.currency) })}
-                  </span>
-                )
               )}
             </span>
             <span className="shrink-0 text-right">
-              <span className="block text-[17px] font-bold tabular-nums">{price.priceString}</span>
+              <span className="block text-[22px] font-extrabold leading-tight tracking-tight tabular-nums">{price.priceString}</span>
               <span className="block text-[11.5px] text-muted">{m.per[plan]}</span>
             </span>
           </button>
