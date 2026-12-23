@@ -1,16 +1,12 @@
 /**
  * Short share links (eloq-oral.com/app, eloq-oral.com/ig) that send each
- * visitor to the right store. Android → Google Play, tagged with where the
- * click came from (shows up in Play Console → Acquisition). Everyone goes to
- * Google Play; once APP_STORE_URL is filled in, iPhones go to the App Store.
+ * visitor to the right store: iPhone/iPad → App Store, Android → Google Play
+ * (tagged with where the click came from, shown in Play Console →
+ * Acquisition). A computer gets the home page, which has both buttons.
  */
 import { NextResponse, type NextRequest } from "next/server";
 
-export const PLAY_STORE_URL =
-  "https://play.google.com/store/apps/details?id=com.eloqoral.app";
-
-/** Paste the App Store link here once the iPhone app is live. */
-export const APP_STORE_URL = "";
+import { APP_STORE_URL, playStoreUrl } from "./store-links-public";
 
 export function storeRedirect(request: NextRequest, defaultSource: string) {
   const ua = request.headers.get("user-agent") ?? "";
@@ -19,12 +15,11 @@ export function storeRedirect(request: NextRequest, defaultSource: string) {
       .replace(/[^a-z0-9_-]/gi, "")
       .slice(0, 40) || defaultSource;
 
-  const isIos = /iPhone|iPad|iPod/i.test(ua);
-  const referrer = `utm_source=${source}&utm_medium=social&utm_campaign=enlace_corto`;
-  const target =
-    isIos && APP_STORE_URL
-      ? APP_STORE_URL
-      : `${PLAY_STORE_URL}&referrer=${encodeURIComponent(referrer)}`;
+  const target = /iPhone|iPad|iPod/i.test(ua)
+    ? APP_STORE_URL
+    : /Android/i.test(ua)
+      ? playStoreUrl(source)
+      : new URL("/", request.url).toString();
 
   const response = NextResponse.redirect(target, 302);
   response.headers.set("Cache-Control", "no-store");
