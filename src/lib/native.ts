@@ -10,6 +10,23 @@ import { Capacitor } from "@capacitor/core";
 
 export { APP_URL_SCHEME, NATIVE_AUTH_CALLBACK } from "@/lib/native-callback";
 
+/** Inline <head> script, right before nativeInitScript. Android only connects
+ *  the page with the app on the exact address the app opens (server.url in
+ *  capacitor.config.ts), and the domain sends that one to www — there the app
+ *  looked like the website, without prices. The channel to the app is open on
+ *  www too, so the page brings the missing half: public/android-bridge.js.
+ *  document.write keeps the order: the next script waits for it. Does nothing
+ *  in the iPhone app, on the web, or once Android has connected the page. */
+export const androidConnectScript = `
+(function () {
+  try {
+    if (window.androidBridge && !window.Capacitor) {
+      document.write('<script src="/android-bridge.js"><\\/script>');
+    }
+  } catch (e) {}
+})();
+`;
+
 /** Inline <head> script: runs before first paint, so the app never
  *  flashes web-only UI. Capacitor injects window.Capacitor at document
  *  start. In the app, the marketing landing is skipped entirely (the app
