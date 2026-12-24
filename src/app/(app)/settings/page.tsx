@@ -68,7 +68,7 @@ const THEMES: { value: Theme; label: "themeLight" | "themeDark" | "themeSystem";
 
 /**
  * Everything you can change, in one place: account, appearance (light,
- * dark or the device's), language, the daily
+ * dark or the device's), language, the practice
  * reminder, vibration, the permission to analyse with AI, legal and help.
  * Reached from the gear on the profile.
  */
@@ -123,9 +123,12 @@ export default function SettingsPage() {
 
   async function turnReminderOn(hour: number, minute: number) {
     setBusy(true);
-    const ok = await enableReminder(hour, minute, { title: r.notificationTitle, body: r.notificationBody });
+    const ok = await enableReminder({ hour, minute, days: reminder.days }, premium.isPremium, {
+      title: r.notificationTitle,
+      body: r.notificationBody,
+    });
     setReminderDenied(!ok);
-    if (ok) setReminder({ enabled: true, hour, minute });
+    if (ok) setReminder(readReminder());
     setBusy(false);
   }
 
@@ -255,7 +258,7 @@ export default function SettingsPage() {
             <span className="min-w-0 flex-1">
               <span className="block">{a.reminder}</span>
               <span className="block text-[12.5px] leading-snug text-muted">
-                {reminder.enabled ? fill(r.on, { time }) : a.reminderHint}
+                {reminder.enabled ? fill(r.on[reminder.days], { time }) : a.reminderHint}
               </span>
             </span>
             <Toggle

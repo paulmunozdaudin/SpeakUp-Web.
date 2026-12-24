@@ -27,7 +27,7 @@ import type { Analytics } from "firebase/analytics";
 import { getFirebaseApp } from "@/lib/firebase/client";
 import { firebaseConfig } from "@/lib/firebase/config";
 import { isNativeApp } from "@/lib/native";
-import type { Goal } from "@/lib/onboarding";
+import type { Age, Gender, Goal, HeardFrom } from "@/lib/onboarding";
 import type { PlanId } from "@/lib/plans";
 import { isInformativeWeb } from "@/lib/web-mode";
 import type { ChallengeType } from "@/types";
@@ -47,12 +47,14 @@ export interface PracticeKind {
 export interface AnalyticsEvents {
   /** Starts the first questions (apps). */
   onboarding_start: None;
-  /** Sees a step of the first questions. */
+  /** Sees a screen of the first questions (components/onboarding/steps): once
+   *  each, however many times they go back or reopen the app. */
   onboarding_step: { step_number: number; step_name: string };
   /** Reached the end of the first questions. */
-  onboarding_complete: { questions: "answered" | "skipped" };
-  /** Answered the phone's question about the microphone or the camera. */
-  permission_result: { permission: "microphone" | "camera"; result: "granted" | "denied" };
+  onboarding_complete: { questions: "answered" };
+  /** Answered the phone's question about the microphone, the camera or the
+   *  notifications. */
+  permission_result: { permission: Permission; result: "granted" | "denied" };
   /** Sees the Premium screen without having Premium. */
   paywall_view: { from: string };
   /** Taps a plan in the list. */
@@ -80,16 +82,22 @@ export interface AnalyticsEvents {
   /** A practice that made the streak longer (from 2 days on). */
   streak_extend: { streak_days: number };
   share: { method: "system"; content_type: "result" | "app" };
-  /** Opened the app from one of its reminders. */
+  /** Opened the app from one of its reminders. "daily": the one to practise,
+   *  also when it only comes on some days of the week. */
   reminder_open: { reminder_type: "daily" | "trial_ending" };
 }
 
+export type Permission = "microphone" | "camera" | "notifications";
 export type PracticeStage = "recording" | "analysis" | "error" | "interrupted";
 export type AnalyticsEvent = keyof AnalyticsEvents;
 
 interface UserProperties {
   /** The main goal chosen in the first questions. */
   goal: Goal;
+  heard_from: HeardFrom;
+  /** Never sent for under-18s or for who prefers not to say. */
+  age_range: Exclude<Age, "under_18" | "prefer_not">;
+  gender: Exclude<Gender, "prefer_not">;
   /** "other": Premium that was not bought in a store. */
   plan: "free" | "trial" | PlanId | "other";
   sign_in_method: SignInMethod;
@@ -249,7 +257,7 @@ export function setUserProperty<K extends keyof UserProperties>(key: K, value: U
 
 /** The answer to the phone's permission question. Asked for on every
  *  recording, so only the first answer and any change count. */
-export function logPermission(permission: "microphone" | "camera", granted: boolean): void {
+export function logPermission(permission: Permission, granted: boolean): void {
   if (!isMeasuring()) return;
   const result = granted ? "granted" : "denied";
   try {
