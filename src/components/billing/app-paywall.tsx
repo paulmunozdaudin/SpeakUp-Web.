@@ -167,7 +167,7 @@ export function AppPaywall() {
     setMessage(null);
     setBusy(true);
     logEvent("begin_checkout", { plan });
-    const outcome = await purchasePlan(plan, trial);
+    const { outcome, reason } = await purchasePlan(plan, trial);
     if (outcome === "purchased") {
       void hapticSuccess();
       logEvent(trial ? "trial_start" : "subscription_start", { plan });
@@ -184,7 +184,7 @@ export function AppPaywall() {
     // Closed without buying: everything stays as it was.
     if (outcome === "cancelled") logEvent("purchase_cancel", { plan });
     if (outcome === "failed") {
-      logEvent("purchase_fail", { plan });
+      logEvent("purchase_fail", { plan, reason: reason ?? "unknown" });
       setMessage({ text: m.purchaseFailed });
     }
     setBusy(false);

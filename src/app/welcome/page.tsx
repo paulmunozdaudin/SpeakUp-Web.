@@ -21,6 +21,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { useTheme } from "@/components/theme/theme-provider";
 import { Button } from "@/components/ui/button";
+import { EloqMark } from "@/components/ui/eloq-mark";
 import { usePremium } from "@/hooks/use-premium";
 import { useScreen } from "@/hooks/use-screen";
 import {
@@ -71,18 +72,6 @@ const FEELING_STYLE: Record<Feeling, { icon: LucideIcon; color: string }> = {
 
 type Step = "hello" | "goal" | "feeling" | "focus";
 const QUESTIONS: Step[] = ["goal", "feeling", "focus"];
-
-function EloqMark({ size }: { size: number }) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden>
-      {[10.5, 8, 5.3].map((r) => (
-        <circle key={r} cx="12" cy="12" r={r} fill="none" stroke="currentColor" strokeOpacity="0.85" strokeWidth="1.1" />
-      ))}
-      <circle cx="12" cy="12" r="2.6" fill="none" stroke="#a996fb" strokeWidth="1.3" />
-      <circle cx="12" cy="12" r="1" fill="#a996fb" />
-    </svg>
-  );
-}
 
 /** A big tappable answer row. */
 function Option({
@@ -297,7 +286,7 @@ function WelcomeFlow() {
                   aria-hidden
                   className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[70vh] bg-[radial-gradient(ellipse_at_50%_35%,color-mix(in_srgb,var(--accent)_32%,transparent),transparent_65%)]"
                 />
-                <EloqMark size={112} />
+                <EloqMark size={150} />
                 <h1 className="mt-9 text-[40px] font-bold leading-[1.05] tracking-tight">{o.tagline}</h1>
                 <p className="mt-4 max-w-xs text-[17px] leading-snug text-muted">{o.welcomeSubtitle}</p>
               </div>

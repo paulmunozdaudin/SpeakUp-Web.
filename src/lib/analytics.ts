@@ -60,7 +60,7 @@ export interface AnalyticsEvents {
   /** Taps the button to pay (or to start the free trial). */
   begin_checkout: { plan: PlanId };
   purchase_cancel: { plan: PlanId };
-  purchase_fail: { plan: PlanId };
+  purchase_fail: { plan: PlanId; reason: string };
   /** Starts the free trial of a plan. */
   trial_start: { plan: string };
   /** Buys a plan without a free trial. */

@@ -48,6 +48,7 @@ export const metadata: Metadata = {
   },
   // manifest.webmanifest is auto-linked by Next.js from src/app/manifest.ts.
   icons: {
+    icon: "/icons/icon-192.png",
     apple: "/icons/apple-touch-icon.png",
   },
   appleWebApp: {

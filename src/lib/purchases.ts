@@ -325,7 +325,15 @@ export type PurchaseOutcome = "purchased" | "cancelled" | "failed";
 
 function cancelled(error: unknown): boolean {
   const e = error as { userCancelled?: boolean | null; code?: string; message?: string } | null;
-  return Boolean(e?.userCancelled) || e?.code === "1" || /cancel/i.test(e?.message ?? String(error));
+  // Google Play says it in the code ("USER_CANCELED"), not in the message.
+  return Boolean(e?.userCancelled) || e?.code === "1" || e?.code === "USER_CANCELED" || /cancel/i.test(e?.message ?? String(error));
+}
+
+/** Why a purchase failed, short enough for Analytics: the store's code, or
+ *  its message when it gives none (the App Store). */
+function failureReason(error: unknown): string {
+  const e = error as { code?: string; message?: string } | null;
+  return (e?.code || e?.message || String(error)).slice(0, 100);
 }
 
 /** Google Play: which offer of a plan to buy. Play lists the base plan and
@@ -360,8 +368,8 @@ async function androidOfferToken(plan: PlanId): Promise<string | null> {
 
 /** Opens the store's purchase sheet for a plan. `trialDays`: the free trial
  *  it starts with, if any. */
-export async function purchasePlan(plan: PlanId, trialDays?: number): Promise<PurchaseOutcome> {
-  if (!isNativeApp()) return "failed";
+export async function purchasePlan(plan: PlanId, trialDays?: number): Promise<{ outcome: PurchaseOutcome; reason?: string }> {
+  if (!isNativeApp()) return { outcome: "failed", reason: "not in the app" };
   try {
     const { NativePurchases, PURCHASE_TYPE } = await storeKit();
     const android = Capacitor.getPlatform() === "android";
@@ -380,9 +388,13 @@ export async function purchasePlan(plan: PlanId, trialDays?: number): Promise<Pu
     if (trialDays) rememberTrial(plan, trialDays);
     write(checked === undefined || checked === null ? { plan, expiresAt: transaction.expirationDate ?? null } : checked);
     void syncDevicePremium();
-    return "purchased";
+    return { outcome: "purchased" };
   } catch (error) {
-    return cancelled(error) ? "cancelled" : "failed";
+    if (cancelled(error)) return { outcome: "cancelled" };
+    const reason = failureReason(error);
+    console.error("[purchases] purchase failed:", error);
+    reportClientError("purchase", `${Capacitor.getPlatform()}: ${plan}: ${reason}`);
+    return { outcome: "failed", reason };
   }
 }
 

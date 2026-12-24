@@ -23,21 +23,7 @@
     padding: 24px;
     text-align: center;
   }
-  .badge {
-    width: 64px; height: 64px;
-    border-radius: 16px;
-    background: #161042;
-    display: flex; align-items: center; justify-content: center;
-  }
-  .badge span {
-    font-family: Georgia, serif;
-    font-weight: 800;
-    font-size: 30px;
-    background: linear-gradient(135deg, #8b7cf6 0%, #4f46e5 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
+  .badge { width: 72px; height: 72px; border-radius: 17px; }
   h1 { font-size: 20px; font-weight: 600; }
   p { color: #a1a1aa; font-size: 14px; max-width: 320px; line-height: 1.5; }
   button {
@@ -56,7 +42,7 @@
 </head>
 <body>
   <div class="wrap">
-    <div class="badge"><span>e.</span></div>
+    <img class="badge" src="/icons/icon-192.png" alt="">
     <h1 id="title">You're offline</h1>
     <p id="body">Check your connection and try again — Eloq needs internet to analyze your practice.</p>
     <button onclick="location.reload()" id="retry">Retry</button>

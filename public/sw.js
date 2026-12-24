@@ -6,7 +6,7 @@
  * worse bug than "no offline support". Bump CACHE_NAME to force old
  * caches to be cleared on the next activate.
  */
-const CACHE_NAME = "eloq-shell-v1";
+const CACHE_NAME = "eloq-shell-v2";
 const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {
