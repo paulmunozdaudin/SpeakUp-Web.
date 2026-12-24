@@ -241,7 +241,7 @@ export function WelcomeFlow() {
         className={cn(
           "mx-auto flex w-full max-w-md flex-col px-5 pt-[calc(env(safe-area-inset-top)+0.75rem)]",
           current ? "h-dvh" : "min-h-dvh",
-          dark && "dark text-foreground",
+          dark && "dark text-foreground [--background:#0b0a14]!",
           frame ? "fixed inset-x-0 pb-3" : "pb-[calc(env(safe-area-inset-bottom)+1.25rem)]",
         )}
         style={frame ?? undefined}
