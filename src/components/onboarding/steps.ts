@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import type { FormAnswers } from "@/lib/onboarding";
+import { CurveScreen, LetterScreen, PactDoneScreen, PactScreen, RadarScreen } from "./closing-screens";
 import { HourScreen } from "./hour-screen";
 import { NameScreen } from "./name-screen";
 import {
@@ -92,11 +93,11 @@ const ALL_STEPS: Step[] = [
   { number: 20, name: "age", screen: AgeScreen },
   { number: 21, name: "gender", screen: GenderScreen },
   { number: 22, name: "method", screen: MethodScreen },
-  { number: 23, name: "radar", screen: null },
-  { number: 24, name: "curve", screen: null },
-  { number: 25, name: "letter", screen: null },
-  { number: 26, name: "pact", screen: null },
-  { number: 27, name: "pact_done", screen: null },
+  { number: 23, name: "radar", screen: RadarScreen },
+  { number: 24, name: "curve", screen: CurveScreen },
+  { number: 25, name: "letter", screen: LetterScreen },
+  { number: 26, name: "pact", screen: PactScreen, stage: true },
+  { number: 27, name: "pact_done", screen: PactDoneScreen, stage: true },
   { number: 28, name: "rhythm", screen: RhythmScreen },
   { number: 29, name: "hour", screen: HourScreen },
 ];

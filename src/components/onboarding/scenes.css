@@ -72,6 +72,24 @@
   30%, 60% { opacity: 0.7; }
   100% { opacity: 0; transform: translateY(-46px); }
 }
+
+/* The light that fills the screen, and what floats in it. */
+.scene-flood {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 46%, transparent), color-mix(in srgb, var(--accent) 20%, transparent) 45%, transparent);
+}
+.dark .scene-flood {
+  background: radial-gradient(closest-side, rgb(165 180 252 / 0.5), rgb(99 102 241 / 0.28) 45%, transparent);
+}
+.scene-spark {
+  opacity: 0;
+  animation: scene-spark var(--time) linear var(--at) infinite;
+}
+@keyframes scene-spark {
+  0% { opacity: 0; transform: translateY(0) scale(0.6); }
+  20% { opacity: 0.75; }
+  70% { opacity: 0.5; }
+  100% { opacity: 0; transform: translateY(-40dvh) scale(1); }
+}
 @media (prefers-reduced-motion: reduce) {
   .scene-dust {
     display: none;

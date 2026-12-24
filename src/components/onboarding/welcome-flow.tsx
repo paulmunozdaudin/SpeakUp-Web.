@@ -26,6 +26,7 @@ import {
   type FormAnswers,
   type OnboardingAnswers,
 } from "@/lib/onboarding";
+import { estimateRadar } from "@/lib/radar";
 import { cn } from "@/utils/cn";
 import { Hello } from "./hello";
 import { EDIT_STEPS, HABIT_STEPS, resumeAt, STEPS, type ScreenProps } from "./steps";
@@ -77,7 +78,8 @@ function readStart(): Start {
   return { mode: "new", step: HELLO, seen: [], answers: {} };
 }
 
-/** What is kept: everything but the age and the gender. */
+/** What is kept: everything but the age and the gender. The estimated radar
+ *  stays as they saw it (finish), even if they change an answer later. */
 function toSave(answers: FormAnswers) {
   const { age: _age, gender: _gender, ...kept } = answers;
   return {
@@ -224,7 +226,7 @@ export function WelcomeFlow() {
     if (start.mode === "new" && !finished.current) logEvent("onboarding_complete", { questions: "answered" });
     finished.current = true;
     finishedAnswers = all;
-    saveOnboarding(toSave(all));
+    saveOnboarding({ ...toSave(all), radar: estimateRadar(all) });
     void hapticSuccess();
     if (premium.isPremium) return router.push("/home?tutorial=1");
     rememberFromQuestions();
@@ -254,7 +256,7 @@ export function WelcomeFlow() {
         />
         {current && (
           <motion.header
-            className="flex h-11 shrink-0 items-center gap-3"
+            className="relative z-10 flex h-11 shrink-0 items-center gap-3"
             initial={false}
             animate={{ opacity: light === "flicker" ? 0.35 : dawn ? [0.2, 1] : 1 }}
             transition={{ duration: dawn ? 1.5 : 0.3 }}

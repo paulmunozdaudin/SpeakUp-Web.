@@ -1,17 +1,18 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { motion, type TargetAndTransition } from "framer-motion";
+import { motion, useTransform, type MotionValue, type TargetAndTransition } from "framer-motion";
 import { EloqMark } from "@/components/ui/eloq-mark";
 import type { Beats } from "@/hooks/use-beats";
 import { cn } from "@/utils/cn";
 import { MainButton } from "./ui";
 import "./scenes.css";
 
-/** "{name}, we heard you." or, without a name, "We heard you." */
+/** "{name}, we heard you." or, without a name, "We heard you."; and "Hi,
+ *  {name}:" or "Hi:". */
 export function withName(text: string, name: string | undefined): string {
   if (name) return text.replace("{name}", name);
-  const rest = text.replace("{name}, ", "");
+  const rest = text.replace("{name}, ", "").replace(/,? \{name\}/, "");
   return rest.charAt(0).toUpperCase() + rest.slice(1);
 }
 
@@ -147,13 +148,13 @@ const LECTERN: Record<Light, TargetAndTransition> = {
 
 /** The light alone, from the top of the screen down to the bottom of the
  *  box it is in. */
-export function Beam({ light, slow, sweep, className }: { light: Light; slow?: boolean; sweep?: boolean; className?: string }) {
+export function Beam({ light, slow, sweep, already, className }: { light: Light; slow?: boolean; sweep?: boolean; already?: boolean; className?: string }) {
   const { transition, ...target } = BEAM[light];
   return (
     <motion.div
       aria-hidden
       className={cn("pointer-events-none absolute inset-x-[-30%] bottom-0 -z-10 h-[calc(100%+env(safe-area-inset-top)+4rem)] origin-top", className)}
-      initial={{ opacity: 0 }}
+      initial={already ? false : { opacity: 0 }}
       animate={{ ...target, rotate: sweep ? [0, 11, -9, 0] : 0 }}
       transition={{ ...transition, ...(slow && { duration: 1.7 }), rotate: { duration: 1.5, ease: "easeInOut" } }}
     >
@@ -170,6 +171,8 @@ export function Lectern({
   sweep,
   micRed = false,
   listening = false,
+  already = false,
+  level,
   className,
 }: {
   light: Light;
@@ -180,13 +183,17 @@ export function Lectern({
   micRed?: boolean;
   /** What was said reaches the microphone. */
   listening?: boolean;
+  /** It was lit on the screen before: it doesn't come on again. */
+  already?: boolean;
+  /** Half light at 0 and all of it at 1, on top of `light`. */
+  level?: MotionValue<number>;
   className?: string;
 }) {
   const { transition, ...target } = LECTERN[light];
   const lit = light === "on";
   return (
-    <div aria-hidden className={cn("pointer-events-none relative flex h-[clamp(7rem,42dvh-8.3rem,15rem)] shrink-0 justify-center", className)}>
-      <Beam light={light} slow={slow} sweep={sweep} />
+    <Dimmed level={level} from={0.4} className={cn("pointer-events-none relative flex h-[clamp(7rem,42dvh-8.3rem,15rem)] shrink-0 justify-center", className)}>
+      <Beam light={light} slow={slow} sweep={sweep} already={already} />
       <motion.div
         className="scene-pool absolute inset-x-[4%] bottom-[-9%] -z-10 h-[30%]"
         initial={false}
@@ -205,7 +212,7 @@ export function Lectern({
       <div className="relative aspect-square h-full">
         <motion.div
           className="h-full w-full"
-          initial={{ opacity: 0.22 }}
+          initial={already ? false : { opacity: 0.22 }}
           animate={target}
           transition={{ ...transition, ...(slow && { duration: 1.7 }) }}
         >
@@ -240,8 +247,24 @@ export function Lectern({
             />
           ))}
       </div>
-    </div>
+    </Dimmed>
   );
+}
+
+function Dimmed({ level, from, className, children }: { level?: MotionValue<number>; from: number; className: string; children: ReactNode }) {
+  const opacity = useTransform(() => (level ? from + (1 - from) * level.get() : 1));
+  return (
+    <motion.div aria-hidden className={className} style={level && { opacity }}>
+      {level && <Glow level={level} />}
+      {children}
+    </motion.div>
+  );
+}
+
+/** What spills around the lectern as the light grows. */
+function Glow({ level }: { level: MotionValue<number> }) {
+  const scale = useTransform(level, [0, 1], [0.5, 1.5]);
+  return <motion.div className="scene-halo absolute inset-x-0 -inset-y-[20%] -z-10" style={{ opacity: level, scale }} />;
 }
 
 /* ── The screen ──────────────────────────────────────────────────────── */
@@ -253,6 +276,8 @@ export function Scene({
   ready,
   button,
   onNext,
+  note,
+  fade = "from-background",
   picture,
   children,
 }: {
@@ -260,6 +285,10 @@ export function Scene({
   ready: boolean;
   button: string;
   onNext: () => void;
+  /** Always in sight, over the button. */
+  note?: string;
+  /** The colour the texts fade into, when it isn't the page's. */
+  fade?: string;
   /** Over the texts, and never scrolls. */
   picture?: ReactNode;
   children: ReactNode;
@@ -271,14 +300,15 @@ export function Scene({
       <div className="-mx-5 min-h-0 flex-1 overflow-y-auto px-5 pb-4 pt-4">
         <div className="flex min-h-full flex-col">{children}</div>
       </div>
+      {/* Texts that don't fit fade out: there is more below. */}
+      <div aria-hidden className={cn("pointer-events-none relative -mt-6 h-6 shrink-0 bg-linear-to-t to-transparent", fade)} />
+      {note && <p className="relative shrink-0 pt-2 text-balance text-center text-[13px] leading-snug text-muted">{note}</p>}
       <motion.div
         className={cn("relative shrink-0 pt-2", !ready && "pointer-events-none")}
         initial={false}
         animate={ready ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
         transition={{ duration: ready ? 0.3 : 0 }}
       >
-        {/* Texts that don't fit fade out: there is more below. */}
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-full h-6 bg-linear-to-t from-background to-transparent" />
         <MainButton onClick={onNext}>{button}</MainButton>
       </motion.div>
     </div>

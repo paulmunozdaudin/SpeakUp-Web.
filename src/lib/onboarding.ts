@@ -1,5 +1,7 @@
 "use client";
 
+import type { Radar } from "@/lib/radar";
+
 /**
  * Answers from the app's first-run questions (/welcome). They live on the
  * device, so guests keep them too; when an account is created they are also
@@ -72,6 +74,8 @@ export interface OnboardingAnswers {
   fillerWords?: HowOften;
   /** Worked out from those six (diagnose). */
   profile?: Profile;
+  /** Their starting point, estimated from the answers (lib/radar). */
+  radar?: Radar;
   rhythm?: Rhythm;
   /** When they want to be reminded, "HH:MM". */
   hour?: string;
