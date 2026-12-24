@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AppOnly } from "@/components/web/app-only";
@@ -19,6 +19,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { MeasureSheet } from "@/components/analytics/measure-sheet";
 import { useTheme } from "@/components/theme/theme-provider";
 import { Button } from "@/components/ui/button";
 import { EloqMark } from "@/components/ui/eloq-mark";
@@ -28,7 +29,6 @@ import {
   analyticsAvailable,
   getAnalyticsConsent,
   logEvent,
-  setAnalyticsConsent,
   setUserProperty,
 } from "@/lib/analytics";
 import { useDict, useLocale } from "@/lib/i18n";
@@ -177,13 +177,6 @@ function WelcomeFlow() {
   const questionIndex = QUESTIONS.indexOf(step);
 
   const answers = () => ({ name: name.trim() || undefined, goal, goals, feeling, focus });
-
-  /** Nothing is measured until this is a yes. */
-  function answerMeasuring(granted: boolean) {
-    void hapticTap();
-    setAnalyticsConsent(granted);
-    setAsking(false);
-  }
 
   function next() {
     void hapticTap();
@@ -371,7 +364,7 @@ function WelcomeFlow() {
         </motion.div>
       </AnimatePresence>
 
-      {asking && step === "hello" && <MeasureSheet onAnswer={answerMeasuring} />}
+      {asking && step === "hello" && <MeasureSheet onAnswered={() => setAsking(false)} />}
 
       {questionIndex >= 0 && (
         <Button size="lg" disabled={!canContinue} onClick={next} className="mt-5 h-14 w-full shrink-0 rounded-2xl text-base">
@@ -384,63 +377,6 @@ function WelcomeFlow() {
 
 const BIG_BUTTON =
   "flex h-14 cursor-pointer items-center justify-center rounded-2xl bg-accent px-3 text-[16px] font-semibold text-white active:opacity-80";
-
-/** Whether the app's loading screen (components/native/app-intro) is out of
- *  the way, or on its way out. Always, where there is none. */
-function subscribeToIntro(onChange: () => void): () => void {
-  const observer = new MutationObserver(onChange);
-  observer.observe(document.documentElement, { attributeFilter: ["class"] });
-  return () => observer.disconnect();
-}
-
-function introGone(): boolean {
-  const { classList } = document.documentElement;
-  return !classList.contains("native-app") || classList.contains("intro-leaving") || classList.contains("intro-done");
-}
-
-/** May Eloq measure how the app is used? It comes up by itself as soon as
- *  the loading screen leaves. Yes and no look exactly the same, and only
- *  they close it. */
-function MeasureSheet({ onAnswer }: { onAnswer: (granted: boolean) => void }) {
-  const d = useDict();
-  const c = d.analyticsConsent;
-  const ready = useSyncExternalStore(subscribeToIntro, introGone, () => false);
-  if (!ready) return null;
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.25 }}
-      className="fixed inset-0 z-50 flex touch-none items-end bg-black/50"
-    >
-      <motion.div
-        role="dialog"
-        aria-modal="true"
-        aria-label={c.askTitle}
-        initial={{ y: "100%" }}
-        animate={{ y: 0 }}
-        transition={{ duration: 0.35, ease: "easeOut" }}
-        className="mx-auto w-full max-w-md rounded-t-[28px] bg-surface px-5 pb-[calc(env(safe-area-inset-bottom)+20px)] pt-6"
-      >
-        <h2 className="text-[21px] font-bold leading-tight tracking-tight">{c.askTitle}</h2>
-        <p className="mt-2 text-[14px] leading-snug text-muted">
-          {c.ask}{" "}
-          <Link href="/privacy" className="font-medium text-accent underline underline-offset-4">
-            {d.appLegal.privacy}
-          </Link>
-        </p>
-        <div className="mt-5 grid grid-cols-2 gap-2.5">
-          <button type="button" onClick={() => onAnswer(true)} className={BIG_BUTTON}>
-            {c.accept}
-          </button>
-          <button type="button" onClick={() => onAnswer(false)} className={BIG_BUTTON}>
-            {c.reject}
-          </button>
-        </div>
-      </motion.div>
-    </motion.div>
-  );
-}
 
 function Question({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
   return (

@@ -21,7 +21,7 @@ import { CookieNotice } from "./cookie-notice";
  * Asks once, on the website, whether Eloq may measure its use with Google
  * Analytics (EU rules: before anything is stored or sent). Yes and no weigh
  * the same, and the answer can be changed in Settings. The apps ask
- * over their first screen instead (app/welcome). Where there
+ * with a window instead (components/analytics/measure-sheet). Where there
  * is no Analytics, the website keeps its informative cookie notice.
  */
 export function AnalyticsConsent() {

@@ -13,9 +13,9 @@
  * tells Apple that it does not track.
  *
  * Nothing is loaded, stored or sent until the person says yes (EU rules):
- * in the apps, two equal buttons over the first screen (app/welcome); on
- * the website, a note (components/legal/analytics-consent). Events never carry the name, the
- * e-mail, the account id or anything the person says or writes: only the
+ * in the apps, two equal buttons over the first screen they open
+ * (components/analytics/measure-sheet); on the website, a note
+ * (components/legal/analytics-consent). Events never carry the name, the e-mail, the account id or anything the person says or writes: only the
  * fixed values below.
  *
  * Measuring never gets in the way: every call returns at once, the work
@@ -107,6 +107,8 @@ const WEBSITE_EVENTS: AnalyticsEvent[] = [
 ];
 
 const STORAGE_KEY = "eloq-analytics-consent";
+/** When they said yes (ms): what was bought before is never counted. */
+const SINCE_KEY = "eloq-analytics-since";
 export const ANALYTICS_CONSENT_EVENT = "eloq-analytics-consent-change";
 
 export type AnalyticsConsent = "granted" | "denied" | null;
@@ -135,6 +137,8 @@ export function isMeasuring(): boolean {
 
 export function setAnalyticsConsent(granted: boolean): void {
   try {
+    if (!granted) window.localStorage.removeItem(SINCE_KEY);
+    else if (getAnalyticsConsent() !== "granted") window.localStorage.setItem(SINCE_KEY, String(Date.now()));
     window.localStorage.setItem(STORAGE_KEY, granted ? "granted" : "denied");
   } catch {
     // Storage unavailable: asked again next time.
@@ -151,11 +155,28 @@ export function setAnalyticsConsent(granted: boolean): void {
   if (current) whenAllowed(() => sendScreen(current));
 }
 
+/** Since when purchases may be counted; null when they may not. Whoever said
+ *  yes before this was kept starts from now. */
+export function measuringSince(): number | null {
+  if (!isMeasuring()) return null;
+  try {
+    const kept = Number(window.localStorage.getItem(SINCE_KEY));
+    if (kept > 0) return kept;
+    const now = Date.now();
+    window.localStorage.setItem(SINCE_KEY, String(now));
+    return now;
+  } catch {
+    return null;
+  }
+}
+
 /** Called once per page load: switches measuring on for someone who
  *  already said yes. */
 export function startAnalytics(): void {
   if (started || !isMeasuring()) return;
   started = true;
+  // For who said yes before the date was kept: from now on.
+  measuringSince();
   enqueue(() => apply(true));
 }
 
@@ -196,6 +217,15 @@ export function logEvent<K extends AnalyticsEvent>(
   } catch {
     // Not counted.
   }
+}
+
+/** iPhone only: Firebase reads this App Store transaction itself and sends
+ *  it with its amount (in_app_purchase). */
+export function logAppleTransaction(transactionId: string): void {
+  whenAllowed(async () => {
+    const { FirebaseAnalytics } = await import("@capacitor-firebase/analytics");
+    await FirebaseAnalytics.logTransaction({ transactionId });
+  });
 }
 
 let screen: string | null = null;
