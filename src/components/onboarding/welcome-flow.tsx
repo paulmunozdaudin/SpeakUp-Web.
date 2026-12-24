@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, MotionConfig, type TargetAndTransition } from "framer-motion";
 import { ArrowLeft, X } from "lucide-react";
 import { MeasureSheet } from "@/components/analytics/measure-sheet";
-import { useTheme } from "@/components/theme/theme-provider";
+import { useDarkScreen, useTheme } from "@/components/theme/theme-provider";
 import { useKeyboardFrame } from "@/hooks/use-keyboard-frame";
 import { usePremium } from "@/hooks/use-premium";
 import { useScreen } from "@/hooks/use-screen";
@@ -14,6 +14,7 @@ import { useDict, useLocale } from "@/lib/i18n";
 import { hapticSuccess, hapticTap } from "@/lib/native";
 import {
   cleanName,
+  diagnose,
   focusFromBrakes,
   getOnboarding,
   onboardingBrakes,
@@ -27,7 +28,7 @@ import {
 } from "@/lib/onboarding";
 import { cn } from "@/utils/cn";
 import { Hello } from "./hello";
-import { EDIT_STEPS, HABIT_STEPS, resumeAt, STEPS } from "./steps";
+import { EDIT_STEPS, HABIT_STEPS, resumeAt, STEPS, type ScreenProps } from "./steps";
 
 const HELLO = "hello";
 
@@ -35,6 +36,15 @@ const HELLO = "hello";
 const SEE_ANSWER_MS = 300;
 /** The change of screen: taps meanwhile are the end of a double tap. */
 const CHANGE_MS = 500;
+
+/** The black over the whole screen when the lights go out (welcome-flow
+ *  draws it because it goes behind the arrow and the bar too). */
+const BLACK: Record<Parameters<ScreenProps["setLight"]>[0], TargetAndTransition> = {
+  on: { opacity: 0, transition: { duration: 0.35 } },
+  flicker: { opacity: [0, 0.6, 0.08, 0.7, 0.25, 1], transition: { duration: 0.7, times: [0, 0.14, 0.38, 0.55, 0.8, 1] } },
+  out: { opacity: 1, transition: { duration: 0.1 } },
+};
+const DAWN: TargetAndTransition = { opacity: 0, transition: { duration: 1.5, ease: "easeInOut" } };
 
 /** The answers just finished, age and gender included, for whoever comes
  *  back from the Premium screen without closing the app. */
@@ -75,6 +85,8 @@ function toSave(answers: FormAnswers) {
     name: cleanName(answers.name ?? "") || undefined,
     goal: answers.goals?.[0],
     focus: focusFromBrakes(answers.brakes ?? []),
+    // Those from before it was asked have nothing to work it out from.
+    profile: answers.fear && diagnose(answers),
   };
 }
 
@@ -135,6 +147,12 @@ export function WelcomeFlow() {
 
   const frame = useKeyboardFrame();
 
+  const [light, setLight] = useState<Parameters<ScreenProps["setLight"]>[0]>("on");
+  const dark = light === "out";
+  /** The light is coming back little by little. */
+  const dawn = light === "on" && step === "good_news";
+  useDarkScreen(dark);
+
   /** An answer was just marked, or the screen is changing. */
   const busy = () => goingOn.current !== undefined || Date.now() - movedAt.current < CHANGE_MS;
 
@@ -147,6 +165,13 @@ export function WelcomeFlow() {
     setStep(name);
   }
 
+  /** The next screen, or the one before, for these answers. */
+  function beside(way: 1 | -1, all: FormAnswers) {
+    let i = index + way;
+    while (steps[i]?.when?.(all) === false) i += way;
+    return steps[i]?.name;
+  }
+
   function update(patch: Partial<FormAnswers>) {
     if (busy()) return;
     setAnswers((before) => ({ ...before, ...patch }));
@@ -154,7 +179,8 @@ export function WelcomeFlow() {
 
   function goOn(all: FormAnswers) {
     setAnswers(all);
-    if (!isLast) return goTo(steps[index + 1].name);
+    const following = beside(1, all);
+    if (following) return goTo(following);
     moved();
     if (!editing) return finish(all);
     // Over what was saved, so nothing else is lost.
@@ -183,7 +209,8 @@ export function WelcomeFlow() {
     if (Date.now() - movedAt.current < CHANGE_MS) return;
     window.clearTimeout(goingOn.current);
     goingOn.current = undefined;
-    if (index > 0) return goTo(steps[index - 1].name);
+    const previous = beside(-1, answers);
+    if (previous) return goTo(previous);
     if (editing) return router.push("/profile");
     goTo(HELLO);
   }
@@ -209,80 +236,96 @@ export function WelcomeFlow() {
   const Screen = current?.screen;
 
   return (
-    <main
-      className={cn(
-        "mx-auto flex w-full max-w-md flex-col px-5 pt-[calc(env(safe-area-inset-top)+0.75rem)]",
-        current ? "h-dvh" : "min-h-dvh",
-        frame ? "fixed inset-x-0 pb-3" : "pb-[calc(env(safe-area-inset-bottom)+1.25rem)]",
-      )}
-      style={frame ?? undefined}
-    >
-      {current && (
-        <header className="flex h-11 shrink-0 items-center gap-3">
-          <button
-            type="button"
-            onClick={back}
-            aria-label={d.appLegal.back}
-            className="-ml-2.5 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted"
+    <MotionConfig reducedMotion="user">
+      <main
+        className={cn(
+          "mx-auto flex w-full max-w-md flex-col px-5 pt-[calc(env(safe-area-inset-top)+0.75rem)]",
+          current ? "h-dvh" : "min-h-dvh",
+          dark && "dark text-foreground",
+          frame ? "fixed inset-x-0 pb-3" : "pb-[calc(env(safe-area-inset-bottom)+1.25rem)]",
+        )}
+        style={frame ?? undefined}
+      >
+        <motion.div
+          aria-hidden
+          className="pointer-events-none fixed inset-0 -z-10 bg-[#0b0a14]"
+          initial={false}
+          animate={dawn ? DAWN : BLACK[light]}
+        />
+        {current && (
+          <motion.header
+            className="flex h-11 shrink-0 items-center gap-3"
+            initial={false}
+            animate={{ opacity: light === "flicker" ? 0.35 : dawn ? [0.2, 1] : 1 }}
+            transition={{ duration: dawn ? 1.5 : 0.3 }}
           >
-            <ArrowLeft className="h-5.5 w-5.5" />
-          </button>
-          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-border">
-            <div
-              className="h-full rounded-full bg-accent transition-[width] duration-300"
-              style={{ width: `${((index + 1) / steps.length) * 100}%` }}
-            />
-          </div>
-          {editing ? (
             <button
               type="button"
-              onClick={() => router.push("/profile")}
-              aria-label={d.premium.close}
-              className="-mr-2.5 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted"
+              onClick={back}
+              aria-label={d.appLegal.back}
+              className="-ml-2.5 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted"
             >
-              <X className="h-5.5 w-5.5" />
+              <ArrowLeft className="h-5.5 w-5.5" />
             </button>
-          ) : (
-            // As much room as the arrow takes on the other side.
-            <span className="w-5" />
-          )}
-        </header>
-      )}
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-border">
+              <div
+                className="h-full rounded-full bg-accent transition-[width] duration-300"
+                style={{ width: `${((index + 1) / steps.length) * 100}%` }}
+              />
+            </div>
+            {editing ? (
+              <button
+                type="button"
+                onClick={() => router.push("/profile")}
+                aria-label={d.premium.close}
+                className="-mr-2.5 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted"
+              >
+                <X className="h-5.5 w-5.5" />
+              </button>
+            ) : (
+              // As much room as the arrow takes on the other side.
+              <span className="w-5" />
+            )}
+          </motion.header>
+        )}
 
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={step}
-          // Nothing behind the question answers until it is.
-          inert={asking && step === HELLO}
-          initial={{ opacity: 0, x: 24 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -24 }}
-          transition={{ duration: 0.22, ease: "easeOut" }}
-          className="flex min-h-0 flex-1 flex-col"
-        >
-          {Screen ? (
-            <Screen
-              answers={answers}
-              update={update}
-              next={next}
-              choose={choose}
-              habit={{ n: HABIT_STEPS.findIndex(({ name }) => name === step) + 1, total: HABIT_STEPS.length }}
-              saves={editing && isLast}
-            />
-          ) : (
-            <Hello
-              onStart={() => {
-                if (busy()) return;
-                void hapticTap();
-                if (seen.current.size === 0) logEvent("onboarding_start");
-                goTo(steps[0].name);
-              }}
-            />
-          )}
-        </motion.div>
-      </AnimatePresence>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={current?.stage ? "stage" : step}
+            // Nothing behind the question answers until it is.
+            inert={asking && step === HELLO}
+            initial={{ opacity: 0, x: 24 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -24 }}
+            transition={{ duration: 0.22, ease: "easeOut" }}
+            className="flex min-h-0 flex-1 flex-col"
+          >
+            {Screen ? (
+              <Screen
+                step={step}
+                setLight={setLight}
+                answers={answers}
+                update={update}
+                next={next}
+                choose={choose}
+                habit={{ n: HABIT_STEPS.findIndex(({ name }) => name === step) + 1, total: HABIT_STEPS.length }}
+                saves={editing && isLast}
+              />
+            ) : (
+              <Hello
+                onStart={() => {
+                  if (busy()) return;
+                  void hapticTap();
+                  if (seen.current.size === 0) logEvent("onboarding_start");
+                  goTo(steps[0].name);
+                }}
+              />
+            )}
+          </motion.div>
+        </AnimatePresence>
 
-      {asking && step === HELLO && <MeasureSheet onAnswered={() => setAsking(false)} />}
-    </main>
+        {asking && step === HELLO && <MeasureSheet onAnswered={() => setAsking(false)} />}
+      </main>
+    </MotionConfig>
   );
 }

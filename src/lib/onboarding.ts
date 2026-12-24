@@ -37,6 +37,9 @@ export type HowOften = (typeof HOW_OFTEN)[number];
 export const GAZES = ["always", "depends", "hard"] as const;
 export type Gaze = (typeof GAZES)[number];
 
+/** What "How you speak today" comes to. */
+export type Profile = "nerves" | "head_start" | "on_and_off" | "to_gain";
+
 /** Every day, Monday to Friday, or Monday, Wednesday and Friday. */
 export const RHYTHMS = ["daily", "five", "three"] as const;
 export type Rhythm = (typeof RHYTHMS)[number];
@@ -67,6 +70,8 @@ export interface OnboardingAnswers {
   vocabulary?: HowOften;
   interrupted?: HowOften;
   fillerWords?: HowOften;
+  /** Worked out from those six (diagnose). */
+  profile?: Profile;
   rhythm?: Rhythm;
   /** When they want to be reminded, "HH:MM". */
   hour?: string;
@@ -105,6 +110,26 @@ export function onboardingBrakes(answers: OnboardingAnswers | null | undefined):
   return (answers?.focus ?? []).flatMap((area) => BRAKES.find((brake) => BRAKE_FOCUS[brake] === area) ?? []);
 }
 
+const HOW_OFTEN_POINTS: Record<HowOften, number> = { often: 3, sometimes: 2, rarely: 1, never: 0 };
+const GAZE_POINTS: Record<Gaze, number> = { hard: 3, depends: 2, always: 0 };
+
+/** The more points, the harder it is for them to speak: 18 at most. */
+export function diagnose({
+  fear,
+  gaze,
+  express,
+  vocabulary,
+  interrupted,
+  fillerWords,
+}: Pick<OnboardingAnswers, "fear" | "gaze" | "express" | "vocabulary" | "interrupted" | "fillerWords">): Profile {
+  const others =
+    [express, vocabulary, interrupted, fillerWords].reduce((sum, answer) => sum + (answer ? HOW_OFTEN_POINTS[answer] : 0), 0) +
+    (gaze ? GAZE_POINTS[gaze] : 0);
+  if (fear === "often" && others <= 6) return "nerves";
+  const points = others + (fear ? HOW_OFTEN_POINTS[fear] : 0);
+  return points <= 5 ? "head_start" : points <= 11 ? "on_and_off" : "to_gain";
+}
+
 /** A name as it is kept: no extra spaces, 20 letters at most. */
 export function cleanName(name: string): string {
   return [...name.trim().replace(/\s+/g, " ")].slice(0, NAME_MAX).join("").trim();
@@ -141,7 +166,7 @@ export function saveOnboarding(answers: Omit<OnboardingAnswers, "completedAt">):
 
 /** What the questions gather. Age and gender are never saved with the rest:
  *  they only live here, until the end. */
-export interface FormAnswers extends Omit<OnboardingAnswers, "goal" | "feeling" | "focus" | "skipped" | "completedAt"> {
+export interface FormAnswers extends Omit<OnboardingAnswers, "goal" | "feeling" | "focus" | "profile" | "skipped" | "completedAt"> {
   age?: Age;
   gender?: Gender;
 }

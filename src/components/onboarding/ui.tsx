@@ -77,7 +77,7 @@ export function Option({
   onSelect,
 }: {
   icon?: LucideIcon | ((props: { className?: string }) => ReactNode);
-  label: string;
+  label: ReactNode;
   line?: string;
   selected: boolean;
   several?: boolean;

@@ -1002,6 +1002,7 @@ export const en = {
     brakes: {
       title: "What holds you back when it's your turn to speak?",
       subtitle: "Tick everything that sounds familiar.",
+      filler: "um",
       options: {
         nerves: { title: "Nerves", line: "My heart starts racing." },
         fillers: { title: "Filler words", line: "I fill the gaps with um and like." },
@@ -1070,6 +1071,143 @@ export const en = {
       evening: "6:30 pm, in the evening",
       other: "Another time",
       enable: "Turn on reminders",
+    },
+    scenes: {
+      light: {
+        title: "{name}, some things you only get by speaking.",
+        cards: [
+          "Landing the job.",
+          "Winning people over with your idea.",
+          "Making them want to hear more.",
+        ],
+      },
+      blackout: {
+        title: "And they're lost in how you tell them.",
+        text: "Not because of what you're worth.",
+        replies: [
+          "“We'll be in touch.”",
+          "“Any questions?” And not one hand goes up.",
+          "“Right, talk soon.”",
+        ],
+        button: "Can it be fixed?",
+      },
+      goodNews: {
+        title: "Yes. You can train this.",
+        text: "At school we're taught to read and write. To speak in front of people, hardly ever. It's not that you're bad at it: it's that nobody ever taught you.",
+        button: "I want to train it",
+      },
+      learn: {
+        title: "Here's what you'll train",
+        rows: [
+          {
+            title: "Fewer “ums”, more pauses.",
+            text: "Eloq counts your filler words one by one.",
+          },
+          {
+            title: "Your ideas, in order.",
+            text: "A beginning, a middle and an end, even if you only have a minute.",
+          },
+          {
+            title: "A pace people can follow.",
+            text: "Not rushed, not sleepy: we measure your words per minute.",
+          },
+          {
+            title: "Eyes up.",
+            text: "With “Look at me”, the camera notices when you look away. The image never leaves your phone.",
+          },
+        ],
+        button: "I want to speak like that",
+      },
+      heardYou: {
+        title: "{name}, we heard you.",
+        lines: {
+          nerves: "You don't beat nerves by avoiding them. You beat them one minute at a time.",
+          fillers: "Every “um” is a pause you don't dare to take yet. Let's win it back.",
+          start: "What you're missing is the first sentence. Once you have it, the rest comes easier.",
+          thread: "Your memory is fine. What you need is a path, and that can be rehearsed.",
+          words: "You know the word. Let's get it to show up on time.",
+          ending: "The last thing you say is what they take with them. Let's get that ending ready.",
+          speech: "What you say deserves to be heard in full.",
+        },
+        more: "And we'll work on everything else you ticked, too.",
+      },
+      workOn: {
+        title: "Here's what we'll work on",
+        goals: {
+          nerves: "Speak even with your heart racing.",
+          fillers: "Swap the “ums” for silence.",
+          start: "Open with a line that hooks.",
+          thread: "Get to the end without losing your way.",
+          words: "Find the word without getting stuck.",
+          ending: "Close with an idea that stays.",
+          speech: "Be understood, every word of it.",
+        },
+      },
+      didYouKnow: {
+        title: "Did you know?",
+        facts: [
+          {
+            percent: 78,
+            text: "of employers look for strong speaking skills when they hire.",
+            source: "NACE, 2026. US employers that hire recent graduates.",
+          },
+          {
+            percent: 90,
+            text: "of adults put it among the most important things a child can learn, ahead of reading and math.",
+            source: "Pew Research Center, 2015. US.",
+          },
+          {
+            big: "More rehearsal, better grades.",
+            text: "The students who rehearsed the most got better grades on their speeches.",
+            source: "Communication Quarterly, 2006.",
+          },
+        ],
+      },
+      fearReply: {
+        title: "It's not just you.",
+        text: "Almost 3 in 10 adults are afraid of speaking in public. And nerves show less than you think.",
+        source: "Chapman University, 2026, US. Savitsky and Gilovich, 2003.",
+      },
+      diagnosis: {
+        nerves: {
+          title: "{name}, it's your nerves, not your words.",
+          text: "You know what you want to say. What lets you down is the moment. And the moment can be rehearsed too.",
+        },
+        head_start: {
+          title: "{name}, you have a head start.",
+          text: "You've got the basics. Let's make sure they're still there on the day your knees are shaking.",
+        },
+        on_and_off: {
+          title: "{name}, some days it works and some days it doesn't.",
+          text: "It's not a lack of talent: it's a lack of practice. And practice is built one minute at a time.",
+        },
+        to_gain: {
+          title: "{name}, you have a lot to gain.",
+          text: "It's hard for you, and you're here anyway. We'll start small: one thing at a time.",
+        },
+      },
+      method: {
+        title: "The Eloq method",
+        steps: [
+          {
+            title: "One minute a day.",
+            text: "A new challenge every day: improvise, tell a story, speak without filler words.",
+          },
+          {
+            title: "An honest score.",
+            text: "From 0 to 100, with what costs you the most and a tip for the next one.",
+          },
+          {
+            title: "Real rehearsals.",
+            text: "Interviews where Eloq asks the questions, class presentations and pitches.",
+          },
+          {
+            title: "Your progress, in plain sight.",
+            text: "Your streak, your level and your score, week by week.",
+          },
+        ],
+        button: "See my starting point",
+      },
     },
     accountTitle: "Save your progress",
     accountSubtitle: "Create your free account so you never lose your practice.",
@@ -2261,6 +2399,7 @@ export const es: Dictionary = {
     brakes: {
       title: "¿Qué te frena cuando te toca hablar?",
       subtitle: "Marca todo lo que te suene.",
+      filler: "eh",
       options: {
         nerves: { title: "Los nervios", line: "Se me acelera todo." },
         fillers: { title: "Las muletillas", line: "Lleno los huecos con eh y o sea." },
@@ -2329,6 +2468,143 @@ export const es: Dictionary = {
       evening: "18:30, por la tarde",
       other: "Otra hora",
       enable: "Activar avisos",
+    },
+    scenes: {
+      light: {
+        title: "{name}, hay cosas que solo se consiguen hablando.",
+        cards: [
+          "Que te den el puesto.",
+          "Que tu idea convenza.",
+          "Que quieran seguir hablando contigo.",
+        ],
+      },
+      blackout: {
+        title: "Y se pierden por cómo las cuentas.",
+        text: "No por lo que vales.",
+        replies: [
+          "«Ya te llamaremos.»",
+          "«¿Alguna pregunta?» Y nadie levanta la mano.",
+          "«Bueno, ya hablamos.»",
+        ],
+        button: "¿Tiene arreglo?",
+      },
+      goodNews: {
+        title: "Sí. Esto se entrena.",
+        text: "En clase nos enseñan a leer y a escribir. A hablar delante de gente, casi nunca. No es que se te dé mal: es que nadie te lo ha enseñado.",
+        button: "Quiero entrenarlo",
+      },
+      learn: {
+        title: "Esto es lo que vas a entrenar",
+        rows: [
+          {
+            title: "Menos «eh», más pausas.",
+            text: "Eloq te cuenta las muletillas una a una.",
+          },
+          {
+            title: "Las ideas, en orden.",
+            text: "Un principio, un desarrollo y un final, aunque solo tengas un minuto.",
+          },
+          {
+            title: "Un ritmo que se siga.",
+            text: "Ni con prisas ni para dormirse: medimos tus palabras por minuto.",
+          },
+          {
+            title: "La mirada, arriba.",
+            text: "Con «Mírame», la cámara nota si apartas los ojos. La imagen no sale de tu teléfono.",
+          },
+        ],
+        button: "Quiero hablar así",
+      },
+      heardYou: {
+        title: "{name}, te hemos escuchado.",
+        lines: {
+          nerves: "A los nervios no se les gana evitándolos. Se les gana de minuto en minuto.",
+          fillers: "Cada «eh» es una pausa que todavía no te atreves a hacer. Vamos a recuperarla.",
+          start: "Te falta la primera frase. Con esa, el resto cuesta menos.",
+          thread: "No te falta memoria. Te falta un camino, y eso se ensaya.",
+          words: "La palabra la sabes. Vamos a hacer que llegue a tiempo.",
+          ending: "Lo último que dices es lo que se llevan. Vamos a preparar ese final.",
+          speech: "Lo que dices merece oírse entero.",
+        },
+        more: "Y también vamos a trabajar lo demás que has marcado.",
+      },
+      workOn: {
+        title: "Esto es lo que vamos a trabajar",
+        goals: {
+          nerves: "Hablar aunque el corazón vaya a mil.",
+          fillers: "Cambiar los «eh» por silencios.",
+          start: "Abrir con una frase que enganche.",
+          thread: "Llegar al final sin perderte.",
+          words: "Encontrar la palabra sin quedarte buscando.",
+          ending: "Cerrar con una idea que se quede.",
+          speech: "Que se te entienda todo.",
+        },
+      },
+      didYouKnow: {
+        title: "¿Lo sabías?",
+        facts: [
+          {
+            percent: 78,
+            text: "de las empresas busca, al contratar, que sepas expresarte hablando.",
+            source: "NACE, 2026. Empresas de EE.\u00a0UU. que contratan a recién graduados.",
+          },
+          {
+            percent: 90,
+            text: "de los adultos lo pone entre lo más importante que puede aprender un niño, por delante de leer y de las matemáticas.",
+            source: "Pew Research Center, 2015. EE.\u00a0UU.",
+          },
+          {
+            big: "Más ensayo, más nota.",
+            text: "Los estudiantes que más ensayaron sacaron mejor nota en sus discursos.",
+            source: "Communication Quarterly, 2006.",
+          },
+        ],
+      },
+      fearReply: {
+        title: "No es cosa tuya.",
+        text: "A casi 3 de cada 10 adultos les da miedo hablar en público. Y los nervios se notan menos de lo que crees.",
+        source: "Universidad Chapman, 2026, EE.\u00a0UU. Savitsky y Gilovich, 2003.",
+      },
+      diagnosis: {
+        nerves: {
+          title: "{name}, lo tuyo son los nervios, no las palabras.",
+          text: "Sabes lo que quieres decir. Lo que falla es el momento. Y el momento también se ensaya.",
+        },
+        head_start: {
+          title: "{name}, empiezas con ventaja.",
+          text: "Lo básico ya te sale. Vamos a buscar que te salga también el día que te tiemblan las piernas.",
+        },
+        on_and_off: {
+          title: "{name}, unas veces te sale y otras no.",
+          text: "No es falta de talento: es falta de costumbre. Y la costumbre se hace de minuto en minuto.",
+        },
+        to_gain: {
+          title: "{name}, tienes mucho por ganar.",
+          text: "Te cuesta, y aun así estás aquí. Empezamos por lo pequeño: una cosa cada vez.",
+        },
+      },
+      method: {
+        title: "El método Eloq",
+        steps: [
+          {
+            title: "Un minuto al día.",
+            text: "Un reto nuevo cada día: improvisar, contar una historia, hablar sin muletillas.",
+          },
+          {
+            title: "Una nota sincera.",
+            text: "De 0 a 100, con lo que más te resta y un consejo para la siguiente.",
+          },
+          {
+            title: "Ensayos de verdad.",
+            text: "Entrevistas en las que Eloq te pregunta, exposiciones y pitch.",
+          },
+          {
+            title: "Tu progreso, a la vista.",
+            text: "Tu racha, tu nivel y tu nota, semana a semana.",
+          },
+        ],
+        button: "Ver mi punto de partida",
+      },
     },
     accountTitle: "Guarda tu progreso",
     accountSubtitle: "Crea tu cuenta gratis para no perder tus prácticas.",
@@ -3512,6 +3788,7 @@ export const fr: Dictionary = {
     brakes: {
       title: "Qu'est-ce qui te freine quand c'est à toi de parler ?",
       subtitle: "Coche tout ce qui te parle.",
+      filler: "euh",
       options: {
         nerves: { title: "Le trac", line: "Mon cœur s'emballe." },
         fillers: { title: "Les tics de langage", line: "Je comble les blancs avec euh et du coup." },
@@ -3580,6 +3857,143 @@ export const fr: Dictionary = {
       evening: "18 h 30, en fin de journée",
       other: "Une autre heure",
       enable: "Activer les rappels",
+    },
+    scenes: {
+      light: {
+        title: "{name}, il y a des choses qu'on n'obtient qu'en parlant.",
+        cards: [
+          "Décrocher le poste.",
+          "Convaincre avec ton idée.",
+          "Donner envie de continuer à te parler.",
+        ],
+      },
+      blackout: {
+        title: "Et on les perd à cause de la façon de les dire.",
+        text: "Pas à cause de ce que tu vaux.",
+        replies: [
+          "«\u00a0On vous rappellera.\u00a0»",
+          "«\u00a0Des questions\u00a0?\u00a0» Et pas une main levée.",
+          "«\u00a0Bon, on se tient au courant.\u00a0»",
+        ],
+        button: "Ça s'arrange\u00a0?",
+      },
+      goodNews: {
+        title: "Oui. Ça s'entraîne.",
+        text: "À l'école, on nous apprend à lire et à écrire. À parler devant des gens, presque jamais. Ce n'est pas un défaut chez toi\u00a0: c'est que personne ne te l'a appris.",
+        button: "Je veux l'entraîner",
+      },
+      learn: {
+        title: "Voici ce que tu vas entraîner",
+        rows: [
+          {
+            title: "Moins de «\u00a0euh\u00a0», plus de pauses.",
+            text: "Eloq compte tes tics de langage un par un.",
+          },
+          {
+            title: "Les idées, dans l'ordre.",
+            text: "Un début, un développement et une fin, même si tu n'as qu'une minute.",
+          },
+          {
+            title: "Un rythme qu'on peut suivre.",
+            text: "Ni trop pressé ni endormant\u00a0: on mesure tes mots par minute.",
+          },
+          {
+            title: "Le regard, bien haut.",
+            text: "Avec «\u00a0Regarde-moi\u00a0», la caméra remarque quand tu détournes les yeux. L'image ne quitte pas ton téléphone.",
+          },
+        ],
+        button: "Je veux parler comme ça",
+      },
+      heardYou: {
+        title: "{name}, on a bien compris.",
+        lines: {
+          nerves: "Le trac, on ne le bat pas en l'évitant. On le bat minute après minute.",
+          fillers: "Chaque «\u00a0euh\u00a0» est une pause que tu n'oses pas encore faire. On va la récupérer.",
+          start: "Il te manque la première phrase. Une fois qu'elle est là, le reste vient plus facilement.",
+          thread: "Ce n'est pas la mémoire qui te manque. C'est un chemin, et ça se répète.",
+          words: "Le mot, tu le connais. On va faire en sorte qu'il arrive à temps.",
+          ending: "La dernière chose que tu dis, c'est ce qu'ils emportent. On va préparer cette fin.",
+          speech: "Ce que tu dis mérite d'être entendu en entier.",
+        },
+        more: "Et on va aussi travailler tout le reste de ce que tu as coché.",
+      },
+      workOn: {
+        title: "Voici ce qu'on va travailler",
+        goals: {
+          nerves: "Parler même quand le cœur s'emballe.",
+          fillers: "Remplacer les «\u00a0euh\u00a0» par des silences.",
+          start: "Ouvrir avec une phrase qui accroche.",
+          thread: "Arriver à la fin sans te perdre.",
+          words: "Trouver le mot sans rester à le chercher.",
+          ending: "Conclure sur une idée qui reste.",
+          speech: "Qu'on comprenne tout ce que tu dis.",
+        },
+      },
+      didYouKnow: {
+        title: "Tu le savais\u00a0?",
+        facts: [
+          {
+            percent: 78,
+            text: "des entreprises cherchent, à l'embauche, quelqu'un qui sait s'exprimer à l'oral.",
+            source: "NACE, 2026. Employeurs américains de jeunes diplômés.",
+          },
+          {
+            percent: 90,
+            text: "des adultes le placent parmi les choses les plus importantes qu'un enfant puisse apprendre, devant la lecture et les maths.",
+            source: "Pew Research Center, 2015. États\u2011Unis.",
+          },
+          {
+            big: "Plus d'essais, meilleure note.",
+            text: "Les étudiants qui ont le plus répété ont eu de meilleures notes à leurs discours.",
+            source: "Communication Quarterly, 2006.",
+          },
+        ],
+      },
+      fearReply: {
+        title: "Ça n'arrive pas qu'à toi.",
+        text: "Près de 3 adultes sur 10 ont peur de parler en public. Et le trac se voit moins que tu ne le crois.",
+        source: "Université Chapman, 2026, États\u2011Unis. Savitsky et Gilovich, 2003.",
+      },
+      diagnosis: {
+        nerves: {
+          title: "{name}, ton problème, c'est le trac, pas les mots.",
+          text: "Tu sais ce que tu veux dire. Ce qui coince, c'est le moment. Et le moment aussi, ça se répète.",
+        },
+        head_start: {
+          title: "{name}, tu pars avec une longueur d'avance.",
+          text: "Les bases, tu les as. On va faire en sorte qu'elles soient là aussi le jour où tes jambes tremblent.",
+        },
+        on_and_off: {
+          title: "{name}, parfois ça marche et parfois non.",
+          text: "Ce n'est pas un manque de talent\u00a0: c'est un manque d'habitude. Et l'habitude se prend minute après minute.",
+        },
+        to_gain: {
+          title: "{name}, tu as beaucoup à gagner.",
+          text: "C'est difficile pour toi, et tu es là quand même. On commence petit\u00a0: une chose à la fois.",
+        },
+      },
+      method: {
+        title: "La méthode Eloq",
+        steps: [
+          {
+            title: "Une minute par jour.",
+            text: "Un nouveau défi chaque jour\u00a0: improviser, raconter une histoire, parler sans tics de langage.",
+          },
+          {
+            title: "Une note sincère.",
+            text: "De 0 à 100, avec ce qui te coûte le plus de points et un conseil pour la suivante.",
+          },
+          {
+            title: "De vraies répétitions.",
+            text: "Des entretiens où Eloq te pose les questions, des exposés et des pitchs.",
+          },
+          {
+            title: "Tes progrès, bien visibles.",
+            text: "Ta série, ton niveau et ta note, semaine après semaine.",
+          },
+        ],
+        button: "Voir mon point de départ",
+      },
     },
     accountTitle: "Garde ta progression",
     accountSubtitle: "Crée ton compte gratuit pour ne pas perdre tes entraînements.",

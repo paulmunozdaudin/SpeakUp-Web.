@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   Briefcase,
   Ellipsis,
@@ -25,10 +26,12 @@ import {
   HOW_OFTEN,
   RHYTHMS,
   type Age,
+  type Brake,
   type Gender,
   type Goal,
   type HeardFrom,
 } from "@/lib/onboarding";
+import { BrakeTitle } from "./brake-title";
 import { InstagramIcon, TikTokIcon, YouTubeIcon } from "./brand-icons";
 import type { ScreenProps } from "./steps";
 import { MainButton, Option, Question, Reply } from "./ui";
@@ -76,6 +79,8 @@ export function HeardFromScreen({ answers, choose }: ScreenProps) {
 export function BrakesScreen({ answers, update, next, saves }: ScreenProps) {
   const o = useDict().onboarding;
   const brakes = answers.brakes ?? [];
+  // Each title does what it says the first time it is marked.
+  const [played, setPlayed] = useState<Brake[]>([]);
   return (
     <Question
       title={o.brakes.title}
@@ -90,11 +95,12 @@ export function BrakesScreen({ answers, update, next, saves }: ScreenProps) {
         <Option
           key={value}
           several
-          label={o.brakes.options[value].title}
+          label={<BrakeTitle brake={value} text={o.brakes.options[value].title} playing={played.includes(value) && (value !== "ending" || brakes.includes(value))} />}
           line={o.brakes.options[value].line}
           selected={brakes.includes(value)}
           onSelect={() => {
             void hapticTap();
+            if (!brakes.includes(value) && !played.includes(value)) setPlayed([...played, value]);
             update({ brakes: toggle(brakes, value) });
           }}
         />

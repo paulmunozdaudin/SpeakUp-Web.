@@ -10,6 +10,7 @@ interface ThemeContextValue {
   theme: Theme;
   resolvedTheme: "light" | "dark";
   setTheme: (theme: Theme) => void;
+  setDarkScreen: (dark: boolean) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -20,6 +21,9 @@ const DARK_QUERY = "(prefers-color-scheme: dark)";
 /** What applies until the user chooses, on the website and in the apps,
  *  whatever the device is set to. */
 const DEFAULT_THEME: Theme = "light";
+
+/** The black of a screen with its lights out (useDarkScreen). */
+const DARK_SCREEN = "#0b0a14";
 
 function readStoredTheme(): Theme {
   if (typeof window === "undefined") return DEFAULT_THEME;
@@ -64,6 +68,7 @@ async function syncStatusBar(dark: boolean) {
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(readStoredTheme);
   const [deviceDark, setDeviceDark] = useState(deviceIsDark);
+  const [darkScreen, setDarkScreen] = useState(false);
 
   // "System" follows the device, also while the app is open.
   useEffect(() => {
@@ -83,11 +88,16 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     // The browser's own bars (and form controls) follow the chosen theme,
     // not only the device's.
     document.documentElement.style.colorScheme = dark ? "dark" : "light";
+  }, [resolvedTheme]);
+
+  // The phone's bar goes with what is on screen, whatever the theme.
+  useEffect(() => {
+    const dark = darkScreen || resolvedTheme === "dark";
     document
       .querySelectorAll('meta[name="theme-color"]')
-      .forEach((meta) => meta.setAttribute("content", dark ? "#09090b" : "#fafafa"));
+      .forEach((meta) => meta.setAttribute("content", darkScreen ? DARK_SCREEN : dark ? "#09090b" : "#fafafa"));
     void syncStatusBar(dark);
-  }, [resolvedTheme, deviceDark]);
+  }, [resolvedTheme, deviceDark, darkScreen]);
 
   const setTheme = useCallback((next: Theme) => {
     try {
@@ -99,7 +109,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme }}>
+    <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme, setDarkScreen }}>
       {children}
     </ThemeContext.Provider>
   );
@@ -109,6 +119,17 @@ export function useTheme(): ThemeContextValue {
   const ctx = useContext(ThemeContext);
   if (!ctx) throw new Error("useTheme must be used within ThemeProvider");
   return ctx;
+}
+
+/** While `dark`, the clock and the battery of the phone are seen over a
+ *  black screen, also in the light theme. Leaving puts them back. */
+export function useDarkScreen(dark: boolean): void {
+  const { setDarkScreen } = useTheme();
+  useEffect(() => {
+    if (!dark) return;
+    setDarkScreen(true);
+    return () => setDarkScreen(false);
+  }, [dark, setDarkScreen]);
 }
 
 /**
