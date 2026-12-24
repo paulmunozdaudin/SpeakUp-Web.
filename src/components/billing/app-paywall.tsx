@@ -1,6 +1,6 @@
 "use client";
 
-import { Children, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Children, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Check } from "lucide-react";
@@ -24,6 +24,21 @@ type Products = Partial<Record<PlanId, StoreProduct>>;
 /** The plan last marked since the app was opened: coming back from the terms
  *  or the privacy page, the screen is as it was. */
 let lastWanted: PlanId = DEFAULT_PLAN;
+
+/** How much the phone enlarges the text: Android applies its font size
+ *  setting inside the app too (1.5 is 150 %); on the iPhone it is always 1.
+ *  This screen has to fit whole, so its text cancels that (--zoom, below) and
+ *  keeps the size of the design: enlarged, the headline took three lines and
+ *  the picture disappeared. The other screens scroll and keep it. */
+function textZoom(): number {
+  const probe = document.createElement("div");
+  probe.textContent = "x";
+  probe.style.cssText = "position:absolute;visibility:hidden;font-size:100px;line-height:1";
+  document.body.appendChild(probe);
+  const zoom = probe.offsetHeight / 100;
+  probe.remove();
+  return zoom > 0 ? zoom : 1;
+}
 
 /** The picture takes the room left above the headline; with less than this
  *  (small phones) there is none. */
@@ -96,6 +111,7 @@ export function AppPaywall() {
   const [message, setMessage] = useState<{ text: string; signIn?: boolean } | null>(null);
   // Read once: this screen only exists in the browser (AppOnly).
   const [fromQuestions] = useState(cameFromQuestions);
+  const [zoom] = useState(textZoom);
 
   useScreen("paywall_plans");
 
@@ -220,7 +236,7 @@ export function AppPaywall() {
     if (!box) return;
     const measure = () => {
       for (const size of HEADLINE_SIZES) {
-        box.style.fontSize = `${size}px`;
+        box.style.fontSize = `calc(${size}px / var(--zoom))`;
         const tallest = Math.max(...[...box.children].map((line) => (line as HTMLElement).offsetHeight));
         if (tallest < size * HEADLINE_LINE * 2.5) break;
       }
@@ -236,7 +252,7 @@ export function AppPaywall() {
     const measure = () => {
       delete box.dataset.tight;
       for (const size of TITLE_SIZES) {
-        box.style.setProperty("--plan-title", `${size}px`);
+        box.style.setProperty("--plan-title", `calc(${size}px / var(--zoom))`);
         if (titles.every((title) => title.offsetHeight < 30)) return;
       }
       // Very long prices: the one per week moves down to the second line,
@@ -258,11 +274,11 @@ export function AppPaywall() {
     return () => observer.disconnect();
   }, []);
 
-  const small = "text-[12px] leading-[16px] text-muted";
+  const small = "text-[calc(12px/var(--zoom))] leading-[calc(16px/var(--zoom))] text-muted";
   const link = "cursor-pointer px-1.5 py-1";
 
   return (
-    <div className="fixed inset-0 z-40 overflow-y-auto bg-background">
+    <div className="fixed inset-0 z-40 overflow-y-auto bg-background" style={{ "--zoom": zoom } as CSSProperties}>
       <div className="mx-auto flex min-h-full w-full max-w-md flex-col px-4 pb-[calc(env(safe-area-inset-bottom)+8px)] pt-[calc(env(safe-area-inset-top)+4px)]">
         <div className="relative z-10 flex h-11 shrink-0 items-center">
           {fromQuestions && (
@@ -292,7 +308,7 @@ export function AppPaywall() {
         <div
           ref={headlineRef}
           style={{ lineHeight: HEADLINE_LINE }}
-          className={cn("-mx-2 mt-2 grid shrink-0 text-center text-[32px] font-bold tracking-[-0.03em]", !store && store !== null && "invisible")}
+          className={cn("-mx-2 mt-2 grid shrink-0 text-center text-[calc(32px/var(--zoom))] font-bold tracking-[-0.03em]", !store && store !== null && "invisible")}
         >
           {headlines.map((text) => {
             const active = text === headline(selected);
@@ -306,18 +322,18 @@ export function AppPaywall() {
 
         <div className="mt-4 shrink-0">
           {store === undefined ? (
-            <p role="status" className="flex h-[200px] items-center justify-center text-sm text-muted">
+            <p role="status" className="flex h-[200px] items-center justify-center text-[calc(14px/var(--zoom))] text-muted">
               {m.loadingStore}
             </p>
           ) : store === null ? (
             <div role="alert" className="flex h-[200px] flex-col items-center justify-center rounded-2xl border-2 border-border px-5 text-center">
-              <p className="text-[14px] leading-snug text-muted">{p.pricesFailed}</p>
-              <button type="button" onClick={retryStore} className="mt-3 h-11 cursor-pointer px-4 text-[16px] font-semibold text-accent">
+              <p className="text-[calc(14px/var(--zoom))] leading-snug text-muted">{p.pricesFailed}</p>
+              <button type="button" onClick={retryStore} className="mt-3 h-11 cursor-pointer px-4 text-[calc(16px/var(--zoom))] font-semibold text-accent">
                 {p.retry}
               </button>
             </div>
           ) : (
-            <div ref={plansRef} role="radiogroup" aria-label={m.choosePlan} className="group/plans space-y-2.5 [--plan-title:16px]">
+            <div ref={plansRef} role="radiogroup" aria-label={m.choosePlan} className="group/plans space-y-2.5 [--plan-title:calc(16px/var(--zoom))]">
               {offered.map((plan) => {
                 const price = prices[plan]!;
                 const active = plan === selected;
@@ -353,7 +369,7 @@ export function AppPaywall() {
                     {trial ? (
                       <span
                         className={cn(
-                          "block py-1 text-center text-[12px] font-bold leading-4 tracking-[0.04em] text-white",
+                          "block py-1 text-center text-[calc(12px/var(--zoom))] font-bold leading-[calc(16px/var(--zoom))] tracking-[0.04em] text-white",
                           active ? "bg-accent" : "bg-accent/50",
                         )}
                       >
@@ -371,13 +387,13 @@ export function AppPaywall() {
                         {active && <Check className="h-3 w-3" strokeWidth={3.5} />}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span data-plan-title className="block group-data-tight/plans:whitespace-nowrap text-[length:var(--plan-title)] font-semibold leading-5 tracking-[-0.01em]">{title}</span>
-                        {plan !== "weekly" && <span className="mt-0.5 block text-[14px] leading-[18px]">{charged(plan)}</span>}
+                        <span data-plan-title className="block group-data-tight/plans:whitespace-nowrap text-[length:var(--plan-title)] font-semibold leading-[calc(20px/var(--zoom))] tracking-[-0.01em]">{title}</span>
+                        {plan !== "weekly" && <span className="mt-0.5 block text-[calc(14px/var(--zoom))] leading-[calc(18px/var(--zoom))]">{charged(plan)}</span>}
                       </span>
                       {/* By the week, this is what is charged: it stands out with the plan. */}
                       <span
                         className={cn(
-                          "shrink-0 whitespace-nowrap text-right text-[12px] leading-4 tabular-nums",
+                          "shrink-0 whitespace-nowrap text-right text-[calc(12px/var(--zoom))] leading-[calc(16px/var(--zoom))] tabular-nums",
                           active && plan === "weekly" ? "text-foreground" : "text-muted",
                           plan !== "weekly" && "group-data-tight/plans:self-end",
                         )}
@@ -396,7 +412,7 @@ export function AppPaywall() {
           type="button"
           disabled={busy || !chosen}
           onClick={() => void handleContinue()}
-          className="mt-4 flex h-[54px] w-full shrink-0 cursor-pointer items-center justify-center rounded-2xl bg-accent text-[17px] font-semibold text-white disabled:opacity-50"
+          className="mt-4 flex h-[54px] w-full shrink-0 cursor-pointer items-center justify-center rounded-2xl bg-accent text-[calc(17px/var(--zoom))] font-semibold text-white disabled:opacity-50"
         >
           {m.continue}
         </button>
@@ -439,7 +455,7 @@ export function AppPaywall() {
           <button
             type="button"
             onClick={() => setMessage(null)}
-            className="block w-full cursor-pointer px-4 py-3 text-[14px] leading-snug"
+            className="block w-full cursor-pointer px-4 py-3 text-[calc(14px/var(--zoom))] leading-snug"
           >
             {message.text}
           </button>
@@ -449,7 +465,7 @@ export function AppPaywall() {
                 type="button"
                 disabled={busy}
                 onClick={() => void handleSignIn()}
-                className="h-11 w-full cursor-pointer rounded-xl bg-background text-[15px] font-semibold text-foreground disabled:opacity-60"
+                className="h-11 w-full cursor-pointer rounded-xl bg-background text-[calc(15px/var(--zoom))] font-semibold text-foreground disabled:opacity-60"
               >
                 {c.signIn}
               </button>
