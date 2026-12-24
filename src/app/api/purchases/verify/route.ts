@@ -1,8 +1,9 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { getSessionUser } from "@/lib/firebase/session";
 import { clientAddress, overLimit, tooManyRequests } from "@/services/rate-limit";
 import { signPass } from "@/services/billing/entitlement";
+import { reportPurchase } from "@/services/billing/revenuecat";
 import { getSubscription, savePurchase } from "@/services/billing/subscriptions";
 import {
   StoreNotConfigured,
@@ -85,6 +86,10 @@ export async function POST(request: Request) {
   if (savedId && !found.some((purchase) => purchase.storeId === savedId) && (savedStore === "google" || savedStore === "apple")) {
     await check(savedStore, () => verifySaved(savedStore, savedId));
   }
+
+  // RevenueCat's charts, once the phone has its answer: it can neither slow
+  // down nor break a purchase.
+  after(() => Promise.all(found.map(reportPurchase)));
 
   const best = found.reduce<VerifiedPurchase | null>(better, null);
   // Without an active purchase among the answers, one that is missing
