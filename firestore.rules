@@ -64,6 +64,7 @@ service cloud.firestore {
     }
 
     // Not opened to anyone: purchases (which account each store purchase
-    // belongs to), waitlist, deletedAccounts and rateLimits.
+    // belongs to), revenuecat (which ones RevenueCat already has), waitlist,
+    // deletedAccounts and rateLimits.
   }
 }
