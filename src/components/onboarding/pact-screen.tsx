@@ -13,7 +13,7 @@ import type { ScreenProps } from "./steps";
 import { MainButton, OneByOne, PURPLE, Screen, Title, withName } from "./ui";
 
 /** What it takes to fill the ring. */
-const HOLD_SECONDS = 1.8;
+const HOLD_SECONDS = 1.35;
 /** Signed: the circle turns purple, with its tick, before it grows. */
 const SEALED_MS = 480;
 /** What the purple takes to cover the pact. */

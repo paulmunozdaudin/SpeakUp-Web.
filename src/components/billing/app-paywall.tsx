@@ -15,6 +15,7 @@ import { cameFromQuestions } from "@/lib/onboarding";
 import { PAYWALL_COPY, storeCopy, trialText } from "@/lib/paywall-copy";
 import { DEFAULT_PLAN, formatPrice, PLAN_IDS, planSaving, pricePerWeek, type PlanId } from "@/lib/plans";
 import { lastStoreProducts, loadStoreProducts, purchasePlan, restorePurchases, type StoreProduct } from "@/lib/purchases";
+import { openCurtain } from "@/lib/purple-curtain";
 import { scheduleTrialReminder } from "@/lib/reminders";
 import { signOut } from "@/services/auth.service";
 import { cn } from "@/utils/cn";
@@ -114,6 +115,14 @@ export function AppPaywall() {
   const [zoom] = useState(textZoom);
 
   useScreen("paywall_plans");
+
+  // From the first questions it comes up from behind the purple, once the
+  // prices are there (or after a moment, if the store takes long).
+  const asking = store === undefined;
+  useEffect(() => {
+    const timer = window.setTimeout(openCurtain, asking ? 1200 : 120);
+    return () => window.clearTimeout(timer);
+  }, [asking]);
 
   // Asks the store for the plans; "Try again" asks once more. A store that
   // never answers counts as "no prices" after a while, so there is always

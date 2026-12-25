@@ -25,6 +25,7 @@ import {
   type FormAnswers,
   type OnboardingAnswers,
 } from "@/lib/onboarding";
+import { closeCurtain } from "@/lib/purple-curtain";
 import { estimateRadar } from "@/lib/radar";
 import { wakeSounds } from "@/lib/sounds";
 import { VisibleClock } from "@/lib/visible-clock";
@@ -147,8 +148,10 @@ export function WelcomeFlow() {
   const { resolvedTheme } = useTheme();
   const nearTheEnd = !editing && index >= steps.length - 2;
   useEffect(() => {
-    if (nearTheEnd) new Image().src = `/paywall/challenge-${locale}-${resolvedTheme}.webp`;
-  }, [nearTheEnd, locale, resolvedTheme]);
+    if (!nearTheEnd) return;
+    new Image().src = `/paywall/challenge-${locale}-${resolvedTheme}.webp`;
+    router.prefetch("/premium");
+  }, [nearTheEnd, locale, resolvedTheme, router]);
 
   const frame = useKeyboardFrame();
 
@@ -238,7 +241,7 @@ export function WelcomeFlow() {
     rememberFromQuestions();
     // The phone's own "back" also lands on the last question.
     window.history.replaceState(null, "", "/welcome?back=1");
-    router.push("/premium?from=onboarding");
+    void closeCurtain(PURPLE).then(() => router.push("/premium?from=onboarding"));
   }
 
   const Screen = current?.screen;
