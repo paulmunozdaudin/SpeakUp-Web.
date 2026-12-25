@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./brand.css";
 
 /* Class-based dark mode: the ThemeProvider toggles `.dark` on <html>. */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -220,9 +221,10 @@ html.native-app,
   transform: scale(1.04);
   pointer-events: none;
 }
-#app-intro svg {
+#app-intro .intro-mark {
   position: relative;
-  overflow: visible;
+  transform-origin: 50% 100%;
+  animation: intro-breathe 2.4s cubic-bezier(0.45, 0, 0.55, 1) calc(0s - var(--intro-elapsed, 0s)) infinite;
 }
 /* Everything is slow and eased: the logo is already there (it continues
    the native launch screen) and simply comes alive. */
@@ -230,28 +232,7 @@ html.native-app,
    had already been playing on the page the app launched on, before it
    moved to this one: every animation starts that far in, so the change of
    page is not seen. */
-#app-intro .intro-ring,
-#app-intro .intro-core {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-#app-intro .intro-ring {
-  animation: intro-breathe 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-}
-#app-intro .intro-ring-1 {
-  animation-delay: calc(0.1s - var(--intro-elapsed, 0s));
-}
-#app-intro .intro-ring-2 {
-  animation-delay: calc(0.26s - var(--intro-elapsed, 0s));
-}
-#app-intro .intro-ring-3 {
-  animation-delay: calc(0.42s - var(--intro-elapsed, 0s));
-}
-#app-intro .intro-core {
-  animation: intro-core 2.4s cubic-bezier(0.45, 0, 0.55, 1) calc(0s - var(--intro-elapsed, 0s)) infinite;
-}
-#app-intro .intro-glow,
-#app-intro .intro-ripple {
+#app-intro .intro-glow {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -268,17 +249,6 @@ html.native-app,
 }
 .dark #app-intro .intro-glow {
   background: radial-gradient(circle, rgba(124, 108, 249, 0.34) 0%, rgba(79, 70, 229, 0.14) 38%, rgba(79, 70, 229, 0) 68%);
-}
-#app-intro .intro-ripple {
-  width: 124px;
-  height: 124px;
-  margin: -62px 0 0 -62px;
-  border: 1px solid rgba(139, 124, 246, 0.55);
-  opacity: 0;
-  animation: intro-ripple 2.6s cubic-bezier(0.22, 1, 0.36, 1) calc(0.5s - var(--intro-elapsed, 0s)) infinite;
-}
-#app-intro .intro-ripple-2 {
-  animation-delay: calc(1.8s - var(--intro-elapsed, 0s));
 }
 #app-intro .intro-rule {
   position: absolute;
@@ -325,21 +295,12 @@ html[data-intro-lang="en"] #app-intro .intro-tagline span[lang="en"] {
   display: inline;
 }
 @keyframes intro-breathe {
-  0%, 100% { transform: scale(1); stroke-opacity: 0.8; }
-  50% { transform: scale(1.045); stroke-opacity: 1; }
-}
-@keyframes intro-core {
   0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.18); }
+  50% { transform: scale(1.03); }
 }
 @keyframes intro-glow {
   from { opacity: 0; transform: scale(0.7); }
   to { opacity: 1; transform: scale(1); }
-}
-@keyframes intro-ripple {
-  0% { transform: scale(1); opacity: 0; }
-  12% { opacity: 0.6; }
-  100% { transform: scale(3.1); opacity: 0; }
 }
 @keyframes intro-rule {
   to { transform: scaleX(1); }

@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
 export const alt = "Eloq AI — Learn to communicate for real";
@@ -10,6 +12,8 @@ export const contentType = "image/png";
  * wires the og:image meta tag automatically — no image file to upload.
  */
 export default async function Image() {
+  const file = await readFile(join(process.cwd(), "public/icons/icon-512.png"));
+  const icon = `data:image/png;base64,${file.toString("base64")}`;
   return new ImageResponse(
     (
       <div
@@ -24,86 +28,8 @@ export default async function Image() {
             "radial-gradient(circle at 30% 20%, #241d5c 0%, #161042 55%, #0c0930 100%)",
         }}
       >
-        <div
-          style={{
-            display: "flex",
-            position: "relative",
-            height: 160,
-            width: 160,
-            borderRadius: "50%",
-            backgroundColor: "#0f0a1f",
-            border: "2px solid #2a2440",
-            alignItems: "center",
-            justifyContent: "center",
-            marginBottom: 44,
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              position: "absolute",
-              top: "50%",
-              left: "50%",
-              marginTop: -70,
-              marginLeft: -70,
-              height: 140,
-              width: 140,
-              borderRadius: "50%",
-              border: "6px solid rgba(255,255,255,0.85)",
-            }}
-          />
-          <div
-            style={{
-              display: "flex",
-              position: "absolute",
-              top: "50%",
-              left: "50%",
-              marginTop: -53,
-              marginLeft: -53,
-              height: 106,
-              width: 106,
-              borderRadius: "50%",
-              border: "6px solid rgba(255,255,255,0.85)",
-            }}
-          />
-          <div
-            style={{
-              display: "flex",
-              position: "absolute",
-              top: "50%",
-              left: "50%",
-              marginTop: -35,
-              marginLeft: -35,
-              height: 70,
-              width: 70,
-              borderRadius: "50%",
-              border: "6px solid rgba(255,255,255,0.85)",
-            }}
-          />
-          <div
-            style={{
-              display: "flex",
-              position: "absolute",
-              top: "50%",
-              left: "50%",
-              marginTop: -17,
-              marginLeft: -17,
-              height: 34,
-              width: 34,
-              borderRadius: "50%",
-              border: "7px solid #a996fb",
-            }}
-          />
-          <div
-            style={{
-              display: "flex",
-              height: 13,
-              width: 13,
-              borderRadius: "50%",
-              backgroundColor: "#a996fb",
-            }}
-          />
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element -- drawn by next/og, not a page */}
+        <img src={icon} alt="" width={176} height={176} style={{ borderRadius: 40, marginBottom: 40 }} />
         <div
           style={{
             display: "flex",

@@ -13,9 +13,9 @@
  * tells Apple that it does not track.
  *
  * Nothing is loaded, stored or sent until the person says yes (EU rules):
- * in the apps, two equal buttons over the first screen (app/welcome); on
- * the website, a note (components/legal/analytics-consent). Events never carry the name, the
- * e-mail, the account id or anything the person says or writes: only the
+ * in the apps, two equal buttons over the first screen they open
+ * (components/analytics/measure-sheet); on the website, a note
+ * (components/legal/analytics-consent). Events never carry the name, the e-mail, the account id or anything the person says or writes: only the
  * fixed values below.
  *
  * Measuring never gets in the way: every call returns at once, the work
@@ -27,7 +27,7 @@ import type { Analytics } from "firebase/analytics";
 import { getFirebaseApp } from "@/lib/firebase/client";
 import { firebaseConfig } from "@/lib/firebase/config";
 import { isNativeApp } from "@/lib/native";
-import type { Goal } from "@/lib/onboarding";
+import type { Age, Brake, Gender, Goal, HeardFrom, Profile, Rhythm } from "@/lib/onboarding";
 import type { PlanId } from "@/lib/plans";
 import { isInformativeWeb } from "@/lib/web-mode";
 import type { ChallengeType } from "@/types";
@@ -47,12 +47,20 @@ export interface PracticeKind {
 export interface AnalyticsEvents {
   /** Starts the first questions (apps). */
   onboarding_start: None;
-  /** Sees a step of the first questions. */
-  onboarding_step: { step_number: number; step_name: string };
+  /** Sees a screen of the first questions (components/onboarding/steps): once
+   *  each, however many times they go back or reopen the app. */
+  onboarding_step: { step_number: number; step_name: string; form: string };
+  /** Goes on from a screen, the first time: `step` is its place and its name
+   *  ("07 brakes"), `step_seconds` the time it was in front of them. */
+  onboarding_step_done: { step: string; step_name: string; step_seconds: number; form: string };
+  /** What they answered: one for each option marked. Never the name, "under
+   *  18" or "I'd rather not say" (components/onboarding/measuring). */
+  onboarding_answer: { question: string; answer: string; form: string };
   /** Reached the end of the first questions. */
-  onboarding_complete: { questions: "answered" | "skipped" };
-  /** Answered the phone's question about the microphone or the camera. */
-  permission_result: { permission: "microphone" | "camera"; result: "granted" | "denied" };
+  onboarding_complete: { questions: "answered"; form_seconds: number; form_time: string; form: string };
+  /** Answered the phone's question about the microphone, the camera or the
+   *  notifications. */
+  permission_result: { permission: Permission; result: "granted" | "denied" };
   /** Sees the Premium screen without having Premium. */
   paywall_view: { from: string };
   /** Taps a plan in the list. */
@@ -60,7 +68,7 @@ export interface AnalyticsEvents {
   /** Taps the button to pay (or to start the free trial). */
   begin_checkout: { plan: PlanId };
   purchase_cancel: { plan: PlanId };
-  purchase_fail: { plan: PlanId };
+  purchase_fail: { plan: PlanId; reason: string };
   /** Starts the free trial of a plan. */
   trial_start: { plan: string };
   /** Buys a plan without a free trial. */
@@ -80,16 +88,27 @@ export interface AnalyticsEvents {
   /** A practice that made the streak longer (from 2 days on). */
   streak_extend: { streak_days: number };
   share: { method: "system"; content_type: "result" | "app" };
-  /** Opened the app from one of its reminders. */
+  /** Opened the app from one of its reminders. "daily": the one to practise,
+   *  also when it only comes on some days of the week. */
   reminder_open: { reminder_type: "daily" | "trial_ending" };
 }
 
+export type Permission = "microphone" | "camera" | "notifications";
 export type PracticeStage = "recording" | "analysis" | "error" | "interrupted";
 export type AnalyticsEvent = keyof AnalyticsEvents;
 
 interface UserProperties {
   /** The main goal chosen in the first questions. */
   goal: Goal;
+  heard_from: HeardFrom;
+  /** Never sent for under-18s or for who prefers not to say. */
+  age_range: Exclude<Age, "under_18" | "prefer_not">;
+  gender: Exclude<Gender, "prefer_not">;
+  /** The first thing they marked as holding them back. */
+  main_brake: Brake;
+  /** What their answers about how they speak come to. */
+  speaker_profile: Profile;
+  rhythm: Rhythm;
   /** "other": Premium that was not bought in a store. */
   plan: "free" | "trial" | PlanId | "other";
   sign_in_method: SignInMethod;
@@ -107,6 +126,8 @@ const WEBSITE_EVENTS: AnalyticsEvent[] = [
 ];
 
 const STORAGE_KEY = "eloq-analytics-consent";
+/** When they said yes (ms): what was bought before is never counted. */
+const SINCE_KEY = "eloq-analytics-since";
 export const ANALYTICS_CONSENT_EVENT = "eloq-analytics-consent-change";
 
 export type AnalyticsConsent = "granted" | "denied" | null;
@@ -135,6 +156,8 @@ export function isMeasuring(): boolean {
 
 export function setAnalyticsConsent(granted: boolean): void {
   try {
+    if (!granted) window.localStorage.removeItem(SINCE_KEY);
+    else if (getAnalyticsConsent() !== "granted") window.localStorage.setItem(SINCE_KEY, String(Date.now()));
     window.localStorage.setItem(STORAGE_KEY, granted ? "granted" : "denied");
   } catch {
     // Storage unavailable: asked again next time.
@@ -151,11 +174,28 @@ export function setAnalyticsConsent(granted: boolean): void {
   if (current) whenAllowed(() => sendScreen(current));
 }
 
+/** Since when purchases may be counted; null when they may not. Whoever said
+ *  yes before this was kept starts from now. */
+export function measuringSince(): number | null {
+  if (!isMeasuring()) return null;
+  try {
+    const kept = Number(window.localStorage.getItem(SINCE_KEY));
+    if (kept > 0) return kept;
+    const now = Date.now();
+    window.localStorage.setItem(SINCE_KEY, String(now));
+    return now;
+  } catch {
+    return null;
+  }
+}
+
 /** Called once per page load: switches measuring on for someone who
  *  already said yes. */
 export function startAnalytics(): void {
   if (started || !isMeasuring()) return;
   started = true;
+  // For who said yes before the date was kept: from now on.
+  measuringSince();
   enqueue(() => apply(true));
 }
 
@@ -198,6 +238,15 @@ export function logEvent<K extends AnalyticsEvent>(
   }
 }
 
+/** iPhone only: Firebase reads this App Store transaction itself and sends
+ *  it with its amount (in_app_purchase). */
+export function logAppleTransaction(transactionId: string): void {
+  whenAllowed(async () => {
+    const { FirebaseAnalytics } = await import("@capacitor-firebase/analytics");
+    await FirebaseAnalytics.logTransaction({ transactionId });
+  });
+}
+
 let screen: string | null = null;
 
 /** The screen being seen (a fixed name, never an address): Google works out
@@ -219,7 +268,7 @@ export function setUserProperty<K extends keyof UserProperties>(key: K, value: U
 
 /** The answer to the phone's permission question. Asked for on every
  *  recording, so only the first answer and any change count. */
-export function logPermission(permission: "microphone" | "camera", granted: boolean): void {
+export function logPermission(permission: Permission, granted: boolean): void {
   if (!isMeasuring()) return;
   const result = granted ? "granted" : "denied";
   try {

@@ -10,6 +10,7 @@ interface ThemeContextValue {
   theme: Theme;
   resolvedTheme: "light" | "dark";
   setTheme: (theme: Theme) => void;
+  setDarkScreen: (colour: string | null) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -64,6 +65,7 @@ async function syncStatusBar(dark: boolean) {
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(readStoredTheme);
   const [deviceDark, setDeviceDark] = useState(deviceIsDark);
+  const [darkScreen, setDarkScreen] = useState<string | null>(null);
 
   // "System" follows the device, also while the app is open.
   useEffect(() => {
@@ -83,11 +85,16 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     // The browser's own bars (and form controls) follow the chosen theme,
     // not only the device's.
     document.documentElement.style.colorScheme = dark ? "dark" : "light";
+  }, [resolvedTheme]);
+
+  // The phone's bar goes with what is on screen, whatever the theme.
+  useEffect(() => {
+    const dark = darkScreen !== null || resolvedTheme === "dark";
     document
       .querySelectorAll('meta[name="theme-color"]')
-      .forEach((meta) => meta.setAttribute("content", dark ? "#09090b" : "#fafafa"));
+      .forEach((meta) => meta.setAttribute("content", darkScreen ?? (dark ? "#09090b" : "#fafafa")));
     void syncStatusBar(dark);
-  }, [resolvedTheme, deviceDark]);
+  }, [resolvedTheme, deviceDark, darkScreen]);
 
   const setTheme = useCallback((next: Theme) => {
     try {
@@ -99,7 +106,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme }}>
+    <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme, setDarkScreen }}>
       {children}
     </ThemeContext.Provider>
   );
@@ -109,6 +116,18 @@ export function useTheme(): ThemeContextValue {
   const ctx = useContext(ThemeContext);
   if (!ctx) throw new Error("useTheme must be used within ThemeProvider");
   return ctx;
+}
+
+/** While there is a `colour`, a dark one all over the screen, the clock and
+ *  the battery of the phone are seen over it, also in the light theme. Leaving
+ *  puts them back. */
+export function useDarkScreen(colour: string | null): void {
+  const { setDarkScreen } = useTheme();
+  useEffect(() => {
+    if (!colour) return;
+    setDarkScreen(colour);
+    return () => setDarkScreen(null);
+  }, [colour, setDarkScreen]);
 }
 
 /**

@@ -14,6 +14,7 @@
 import { Capacitor } from "@capacitor/core";
 import { isNativeApp } from "@/lib/native";
 import { savePass } from "@/lib/ai-access";
+import { countApplePurchase } from "@/lib/apple-charges";
 import { authHeaders } from "@/lib/firebase/client";
 import { PLAN_IDS, PLANS, planForAppleProduct, STORE_PRICES_KEY, type PlanId, type StoredPrices } from "@/lib/plans";
 import { reportClientError } from "@/utils/report-error";
@@ -325,7 +326,15 @@ export type PurchaseOutcome = "purchased" | "cancelled" | "failed";
 
 function cancelled(error: unknown): boolean {
   const e = error as { userCancelled?: boolean | null; code?: string; message?: string } | null;
-  return Boolean(e?.userCancelled) || e?.code === "1" || /cancel/i.test(e?.message ?? String(error));
+  // Google Play says it in the code ("USER_CANCELED"), not in the message.
+  return Boolean(e?.userCancelled) || e?.code === "1" || e?.code === "USER_CANCELED" || /cancel/i.test(e?.message ?? String(error));
+}
+
+/** Why a purchase failed, short enough for Analytics: the store's code, or
+ *  its message when it gives none (the App Store). */
+function failureReason(error: unknown): string {
+  const e = error as { code?: string; message?: string } | null;
+  return (e?.code || e?.message || String(error)).slice(0, 100);
 }
 
 /** Google Play: which offer of a plan to buy. Play lists the base plan and
@@ -360,8 +369,8 @@ async function androidOfferToken(plan: PlanId): Promise<string | null> {
 
 /** Opens the store's purchase sheet for a plan. `trialDays`: the free trial
  *  it starts with, if any. */
-export async function purchasePlan(plan: PlanId, trialDays?: number): Promise<PurchaseOutcome> {
-  if (!isNativeApp()) return "failed";
+export async function purchasePlan(plan: PlanId, trialDays?: number): Promise<{ outcome: PurchaseOutcome; reason?: string }> {
+  if (!isNativeApp()) return { outcome: "failed", reason: "not in the app" };
   try {
     const { NativePurchases, PURCHASE_TYPE } = await storeKit();
     const android = Capacitor.getPlatform() === "android";
@@ -373,6 +382,7 @@ export async function purchasePlan(plan: PlanId, trialDays?: number): Promise<Pu
         ...(android ? { planIdentifier: ANDROID_BASE_PLANS[plan], ...(offerToken ? { offerToken } : {}) } : {}),
       }),
     );
+    countApplePurchase(transaction);
     // The server checks the purchase with the store (and saves it on the
     // account when signed in). If it can't be reached right now, the
     // store's own answer unlocks the app and the next opening retries.
@@ -380,9 +390,13 @@ export async function purchasePlan(plan: PlanId, trialDays?: number): Promise<Pu
     if (trialDays) rememberTrial(plan, trialDays);
     write(checked === undefined || checked === null ? { plan, expiresAt: transaction.expirationDate ?? null } : checked);
     void syncDevicePremium();
-    return "purchased";
+    return { outcome: "purchased" };
   } catch (error) {
-    return cancelled(error) ? "cancelled" : "failed";
+    if (cancelled(error)) return { outcome: "cancelled" };
+    const reason = failureReason(error);
+    console.error("[purchases] purchase failed:", error);
+    reportClientError("purchase", `${Capacitor.getPlatform()}: ${plan}: ${reason}`);
+    return { outcome: "failed", reason };
   }
 }
 

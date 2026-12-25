@@ -174,11 +174,12 @@ export async function hapticSuccess(): Promise<void> {
   }
 }
 
-export async function hapticTap(): Promise<void> {
+/** One knock of the phone. */
+export async function hapticTap(strength: "Light" | "Medium" | "Heavy" = "Light"): Promise<void> {
   if (!isNativeApp() || !hapticsEnabled()) return;
   try {
     const { Haptics, ImpactStyle } = await import("@capacitor/haptics");
-    await Haptics.impact({ style: ImpactStyle.Light });
+    await Haptics.impact({ style: ImpactStyle[strength] });
   } catch {
     // Haptics unavailable — never worth surfacing.
   }

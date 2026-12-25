@@ -12,9 +12,12 @@
 #   public *;
 #}
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Capacitor reads its plugin annotations while the app runs; without this rule
+# the app closes on launch. Capacitor ships it itself from 8.6.0 on.
+-keep @interface com.getcapacitor.** { *; }
+
+# Keep line numbers so that crash reports can be read.
+-keepattributes SourceFile,LineNumberTable
 
 # If you keep the line number information, uncomment this to
 # hide the original source file name.

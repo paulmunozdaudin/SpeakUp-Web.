@@ -15,6 +15,7 @@ import { cameFromQuestions } from "@/lib/onboarding";
 import { PAYWALL_COPY, storeCopy, trialText } from "@/lib/paywall-copy";
 import { DEFAULT_PLAN, formatPrice, PLAN_IDS, planSaving, pricePerWeek, type PlanId } from "@/lib/plans";
 import { lastStoreProducts, loadStoreProducts, purchasePlan, restorePurchases, type StoreProduct } from "@/lib/purchases";
+import { openCurtain } from "@/lib/purple-curtain";
 import { scheduleTrialReminder } from "@/lib/reminders";
 import { signOut } from "@/services/auth.service";
 import { cn } from "@/utils/cn";
@@ -115,6 +116,14 @@ export function AppPaywall() {
 
   useScreen("paywall_plans");
 
+  // From the first questions it comes up from behind the purple, once the
+  // prices are there (or after a moment, if the store takes long).
+  const asking = store === undefined;
+  useEffect(() => {
+    const timer = window.setTimeout(openCurtain, asking ? 1200 : 120);
+    return () => window.clearTimeout(timer);
+  }, [asking]);
+
   // Asks the store for the plans; "Try again" asks once more. A store that
   // never answers counts as "no prices" after a while, so there is always
   // a way to retry (an answer that comes later is still used).
@@ -167,7 +176,7 @@ export function AppPaywall() {
     setMessage(null);
     setBusy(true);
     logEvent("begin_checkout", { plan });
-    const outcome = await purchasePlan(plan, trial);
+    const { outcome, reason } = await purchasePlan(plan, trial);
     if (outcome === "purchased") {
       void hapticSuccess();
       logEvent(trial ? "trial_start" : "subscription_start", { plan });
@@ -184,7 +193,7 @@ export function AppPaywall() {
     // Closed without buying: everything stays as it was.
     if (outcome === "cancelled") logEvent("purchase_cancel", { plan });
     if (outcome === "failed") {
-      logEvent("purchase_fail", { plan });
+      logEvent("purchase_fail", { plan, reason: reason ?? "unknown" });
       setMessage({ text: m.purchaseFailed });
     }
     setBusy(false);

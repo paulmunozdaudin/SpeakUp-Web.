@@ -73,8 +73,8 @@ const LOOK_AWAY_MS = 700;
 
 const COPY = {
   es: {
-    loading: "Activando el holograma…",
-    denied: "Permite la cámara para que el holograma pueda verte (Ajustes › Eloq › Cámara).",
+    loading: "Activando el avatar…",
+    denied: "Permite la cámara para que el avatar pueda verte (Ajustes › Eloq › Cámara).",
     unavailable: "No se ha podido activar la cámara: el reto contará sin contacto visual.",
     looking: "Te está mirando. Mírale a los ojos",
     away: "¡Le has perdido! Vuelve a mirarle",
@@ -83,8 +83,8 @@ const COPY = {
     privacy: "La cámara solo se usa en tu móvil para saber hacia dónde miras. No se graba ni se envía.",
   },
   en: {
-    loading: "Activating the hologram…",
-    denied: "Allow the camera so the hologram can see you (Settings › Eloq › Camera).",
+    loading: "Activating the avatar…",
+    denied: "Allow the camera so the avatar can see you (Settings › Eloq › Camera).",
     unavailable: "The camera couldn't start: the challenge will count without eye contact.",
     looking: "It's watching you. Look it in the eyes",
     away: "You lost it! Look back at it",
@@ -93,8 +93,8 @@ const COPY = {
     privacy: "The camera is only used on your phone to tell where you're looking. Nothing is recorded or sent.",
   },
   fr: {
-    loading: "Activation de l'hologramme…",
-    denied: "Autorise la caméra pour que l'hologramme puisse te voir (Réglages › Eloq › Caméra).",
+    loading: "Activation de l'avatar…",
+    denied: "Autorise la caméra pour que l'avatar puisse te voir (Réglages › Eloq › Caméra).",
     unavailable: "La caméra n'a pas pu démarrer : le défi comptera sans contact visuel.",
     looking: "Il te regarde. Regarde-le dans les yeux",
     away: "Tu l'as perdu ! Regarde-le à nouveau",
