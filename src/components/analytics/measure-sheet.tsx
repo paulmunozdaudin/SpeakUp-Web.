@@ -64,11 +64,11 @@ export function MeasureSheet({ onAnswered }: { onAnswered: () => void }) {
           </Link>
         </p>
         <div className="mt-5 grid grid-cols-2 gap-2.5">
-          <button type="button" onClick={() => answer(true)} className={BUTTON}>
-            {c.accept}
-          </button>
           <button type="button" onClick={() => answer(false)} className={BUTTON}>
             {c.reject}
+          </button>
+          <button type="button" onClick={() => answer(true)} className={BUTTON}>
+            {c.accept}
           </button>
         </div>
       </motion.div>

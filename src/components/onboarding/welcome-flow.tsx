@@ -27,8 +27,10 @@ import {
 } from "@/lib/onboarding";
 import { estimateRadar } from "@/lib/radar";
 import { wakeSounds } from "@/lib/sounds";
+import { VisibleClock } from "@/lib/visible-clock";
 import { cn } from "@/utils/cn";
 import { Hello } from "./hello";
+import { FORM, logAnswers, rememberAnswers, timeRange } from "./measuring";
 import { EDIT_STEPS, resumeAt, STEPS } from "./steps";
 import { PURPLE } from "./ui";
 
@@ -54,6 +56,8 @@ interface Start {
   mode: "new" | "back" | "edit";
   step: string;
   seen: string[];
+  done?: string[];
+  time?: number;
   answers: FormAnswers;
 }
 
@@ -119,19 +123,23 @@ export function WelcomeFlow() {
 
   const seen = useRef(new Set(start.seen));
   const finished = useRef(false);
+  const done = useRef(new Set(start.done));
+  const time = useRef(start.time ?? 0);
+  const [clock] = useState(() => new VisibleClock());
+  useEffect(() => clock.start(), [clock]);
   const movedAt = useRef(0);
 
   useScreen(editing ? "edit_answers" : `welcome_${step}`);
   useEffect(() => {
     if (start.mode !== "new" || !current || seen.current.has(current.name)) return;
     seen.current.add(current.name);
-    logEvent("onboarding_step", { step_number: current.number, step_name: current.name });
+    logEvent("onboarding_step", { step_number: current.number, step_name: current.name, form: FORM });
   }, [start.mode, current]);
 
   // After the effect above, so the screen just seen is in it.
   useEffect(() => {
     if (start.mode !== "new" || finished.current || seen.current.size === 0) return;
-    saveDraft({ step, answers, seen: [...seen.current] });
+    saveDraft({ step, answers, seen: [...seen.current], done: [...done.current], time: time.current });
   }, [start.mode, step, answers]);
 
   // The picture of the Premium screen, ready by the time they get there.
@@ -154,6 +162,27 @@ export function WelcomeFlow() {
     movedAt.current = Date.now();
   }
 
+  /** The time on the screen being left; the first one doesn't count. */
+  function leave(): number {
+    const lap = clock.lap();
+    if (current) time.current += lap;
+    return lap;
+  }
+
+  /** Going on from a screen: counted once each, with its answers. */
+  function count(all: FormAnswers) {
+    const lap = leave();
+    if (start.mode !== "new" || !current || done.current.has(current.name)) return;
+    done.current.add(current.name);
+    logEvent("onboarding_step_done", {
+      step: `${String(index + 1).padStart(2, "0")} ${current.name}`,
+      step_name: current.name,
+      step_seconds: Math.round(lap / 1000),
+      form: FORM,
+    });
+    logAnswers(current.name, all);
+  }
+
   function goTo(name: string) {
     moved();
     setStep(name);
@@ -165,6 +194,7 @@ export function WelcomeFlow() {
   }
 
   function goOn(all: FormAnswers) {
+    count(all);
     setAnswers(all);
     const following = steps[index + 1]?.name;
     if (following) return goTo(following);
@@ -183,6 +213,7 @@ export function WelcomeFlow() {
 
   function back() {
     if (busy()) return;
+    leave();
     const previous = steps[index - 1]?.name;
     if (previous) return goTo(previous);
     if (editing) return router.push("/profile");
@@ -195,7 +226,11 @@ export function WelcomeFlow() {
   // no free practice before paying. The account comes after paying.
   function finish(all: FormAnswers) {
     // Counted once, not again after coming back to change an answer.
-    if (start.mode === "new" && !finished.current) logEvent("onboarding_complete", { questions: "answered" });
+    if (start.mode === "new" && !finished.current) {
+      const seconds = Math.round(time.current / 1000);
+      logEvent("onboarding_complete", { questions: "answered", form_seconds: seconds, form_time: timeRange(seconds), form: FORM });
+    }
+    rememberAnswers(all);
     finished.current = true;
     finishedAnswers = all;
     saveOnboarding({ ...toSave(all), radar: estimateRadar(all) });
@@ -282,6 +317,7 @@ export function WelcomeFlow() {
                 onStart={() => {
                   if (busy()) return;
                   wakeSounds();
+                  leave();
                   if (seen.current.size === 0) logEvent("onboarding_start");
                   goTo(steps[0].name);
                 }}

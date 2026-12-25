@@ -180,6 +180,10 @@ export interface OnboardingDraft {
   step: string;
   /** Screens already counted for Analytics. */
   seen: string[];
+  /** Screens they already went on from, counted too. */
+  done?: string[];
+  /** Milliseconds in front of the questions so far. */
+  time?: number;
   answers: FormAnswers;
 }
 

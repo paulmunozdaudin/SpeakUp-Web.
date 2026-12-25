@@ -27,7 +27,7 @@ import type { Analytics } from "firebase/analytics";
 import { getFirebaseApp } from "@/lib/firebase/client";
 import { firebaseConfig } from "@/lib/firebase/config";
 import { isNativeApp } from "@/lib/native";
-import type { Age, Gender, Goal, HeardFrom } from "@/lib/onboarding";
+import type { Age, Brake, Gender, Goal, HeardFrom, Profile, Rhythm } from "@/lib/onboarding";
 import type { PlanId } from "@/lib/plans";
 import { isInformativeWeb } from "@/lib/web-mode";
 import type { ChallengeType } from "@/types";
@@ -49,9 +49,15 @@ export interface AnalyticsEvents {
   onboarding_start: None;
   /** Sees a screen of the first questions (components/onboarding/steps): once
    *  each, however many times they go back or reopen the app. */
-  onboarding_step: { step_number: number; step_name: string };
+  onboarding_step: { step_number: number; step_name: string; form: string };
+  /** Goes on from a screen, the first time: `step` is its place and its name
+   *  ("07 brakes"), `step_seconds` the time it was in front of them. */
+  onboarding_step_done: { step: string; step_name: string; step_seconds: number; form: string };
+  /** What they answered: one for each option marked. Never the name, "under
+   *  18" or "I'd rather not say" (components/onboarding/measuring). */
+  onboarding_answer: { question: string; answer: string; form: string };
   /** Reached the end of the first questions. */
-  onboarding_complete: { questions: "answered" };
+  onboarding_complete: { questions: "answered"; form_seconds: number; form_time: string; form: string };
   /** Answered the phone's question about the microphone, the camera or the
    *  notifications. */
   permission_result: { permission: Permission; result: "granted" | "denied" };
@@ -98,6 +104,11 @@ interface UserProperties {
   /** Never sent for under-18s or for who prefers not to say. */
   age_range: Exclude<Age, "under_18" | "prefer_not">;
   gender: Exclude<Gender, "prefer_not">;
+  /** The first thing they marked as holding them back. */
+  main_brake: Brake;
+  /** What their answers about how they speak come to. */
+  speaker_profile: Profile;
+  rhythm: Rhythm;
   /** "other": Premium that was not bought in a store. */
   plan: "free" | "trial" | PlanId | "other";
   sign_in_method: SignInMethod;
