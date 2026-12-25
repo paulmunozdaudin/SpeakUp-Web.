@@ -21,15 +21,14 @@ export function NameScreen({ answers, update, next }: ScreenProps) {
       className="flex min-h-0 flex-1 flex-col"
       onSubmit={(event) => {
         event.preventDefault();
-        if (name) go(name);
+        go(name || undefined);
       }}
     >
       <Screen
+        top
         title={o.nameTitle}
         footer={
-          <MainButton type="submit" disabled={!name}>
-            {o.continue}
-          </MainButton>
+          <MainButton type="submit">{o.continue}</MainButton>
         }
       >
         <input
@@ -44,15 +43,8 @@ export function NameScreen({ answers, update, next }: ScreenProps) {
           autoCorrect="off"
           spellCheck={false}
           enterKeyHint="next"
-          className="mt-5 min-h-14 w-full rounded-2xl! border-2 border-border bg-surface px-4 text-[18px] font-semibold outline-none! placeholder:font-normal placeholder:text-muted focus:border-accent"
+          className="min-h-16 w-full rounded-2xl! border border-border bg-surface px-4 text-[19px] font-semibold outline-none! placeholder:font-normal placeholder:text-muted focus:border-accent"
         />
-        <button
-          type="button"
-          onClick={() => go(undefined)}
-          className="mt-1 flex min-h-11 cursor-pointer items-center self-start text-[15px] font-medium text-muted"
-        >
-          {o.preferNot}
-        </button>
       </Screen>
     </form>
   );

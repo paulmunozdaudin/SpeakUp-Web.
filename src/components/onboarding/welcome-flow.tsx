@@ -10,9 +10,7 @@ import { useKeyboardFrame } from "@/hooks/use-keyboard-frame";
 import { usePremium } from "@/hooks/use-premium";
 import { useScreen } from "@/hooks/use-screen";
 import { analyticsAvailable, getAnalyticsConsent, logEvent } from "@/lib/analytics";
-import type { GuidePictures } from "@/lib/guide-pictures";
 import { useDict, useLocale } from "@/lib/i18n";
-import { hapticSuccess, hapticTap } from "@/lib/native";
 import {
   cleanName,
   diagnose,
@@ -28,15 +26,23 @@ import {
   type OnboardingAnswers,
 } from "@/lib/onboarding";
 import { estimateRadar } from "@/lib/radar";
+import { wakeSounds } from "@/lib/sounds";
 import { cn } from "@/utils/cn";
-import { GuideContext } from "./guide";
 import { Hello } from "./hello";
 import { EDIT_STEPS, resumeAt, STEPS } from "./steps";
+import { PURPLE } from "./ui";
 
 const HELLO = "hello";
 
 /** The change of screen: taps meanwhile are the end of a double tap. */
 const CHANGE_MS = 500;
+
+/** What some screens have behind (./steps), and the colour of it for the
+ *  phone. */
+const GROUNDS = {
+  black: { fill: "bg-[#0b0a14]", colour: "#0b0a14" },
+  purple: { fill: PURPLE, colour: "#4f46e5" },
+};
 
 /** The answers just finished, age and gender included, for whoever comes
  *  back from the Premium screen without closing the app. */
@@ -92,7 +98,7 @@ function toSave(answers: FormAnswers) {
  * from the profile; with ?back=1, the last screen, coming back from the
  * Premium one.
  */
-export function WelcomeFlow({ pictures }: { pictures: GuidePictures }) {
+export function WelcomeFlow() {
   const d = useDict();
   const router = useRouter();
   const premium = usePremium();
@@ -138,8 +144,8 @@ export function WelcomeFlow({ pictures }: { pictures: GuidePictures }) {
 
   const frame = useKeyboardFrame();
 
-  const black = current?.black === true;
-  useDarkScreen(black);
+  const ground = current?.ground;
+  useDarkScreen(ground ? GROUNDS[ground].colour : null);
 
   /** The screen is changing. */
   const busy = () => Date.now() - movedAt.current < CHANGE_MS;
@@ -171,7 +177,7 @@ export function WelcomeFlow({ pictures }: { pictures: GuidePictures }) {
 
   function next(patch?: Partial<FormAnswers>) {
     if (busy()) return;
-    void hapticTap();
+    wakeSounds();
     goOn({ ...answers, ...patch });
   }
 
@@ -193,7 +199,6 @@ export function WelcomeFlow({ pictures }: { pictures: GuidePictures }) {
     finished.current = true;
     finishedAnswers = all;
     saveOnboarding({ ...toSave(all), radar: estimateRadar(all) });
-    void hapticSuccess();
     if (premium.isPremium) return router.push("/home?tutorial=1");
     rememberFromQuestions();
     // The phone's own "back" also lands on the last question.
@@ -204,85 +209,89 @@ export function WelcomeFlow({ pictures }: { pictures: GuidePictures }) {
   const Screen = current?.screen;
 
   return (
-    <GuideContext value={pictures}>
-      <MotionConfig reducedMotion="user">
-        <main
-          className={cn(
-            "mx-auto flex w-full max-w-md flex-col px-5 pt-[calc(env(safe-area-inset-top)+0.75rem)]",
-            current ? "h-dvh" : "min-h-dvh",
-            black && "dark text-foreground [--background:#0b0a14]!",
-            frame ? "fixed inset-x-0 pb-3" : "pb-[calc(env(safe-area-inset-bottom)+1.25rem)]",
-          )}
-          style={frame ?? undefined}
-        >
+    <MotionConfig reducedMotion="user">
+      <main
+        className={cn(
+          "mx-auto flex w-full max-w-md flex-col px-5 pt-[calc(env(safe-area-inset-top)+0.75rem)]",
+          current ? "h-dvh" : "min-h-dvh",
+          ground === "black" && "dark text-foreground [--background:#0b0a14]!",
+          frame ? "fixed inset-x-0 pb-3" : "pb-[calc(env(safe-area-inset-bottom)+1.25rem)]",
+        )}
+        style={frame ?? undefined}
+      >
+        {(["black", "purple"] as const).map((name) => (
           <motion.div
+            key={name}
             aria-hidden
-            className="pointer-events-none fixed inset-0 -z-10 bg-[#0b0a14]"
+            className={cn("pointer-events-none fixed inset-0 -z-10", GROUNDS[name].fill)}
             initial={false}
-            animate={{ opacity: black ? 1 : 0 }}
-            transition={{ duration: 0.3 }}
+            animate={{ opacity: ground === name ? 1 : 0 }}
+            transition={{ duration: name === "black" ? 0.6 : 0.3, ease: "easeInOut" }}
           />
-          {current && (
-            <header className="relative z-10 flex h-11 shrink-0 items-center gap-3">
+        ))}
+        {current && (
+          <header className="relative z-10 flex h-11 shrink-0 items-center gap-4">
+            <button
+              type="button"
+              onClick={back}
+              aria-label={d.appLegal.back}
+              className={cn(
+                "-ml-1 flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors duration-300",
+                ground === "purple" ? "bg-white/18 text-white" : "bg-surface-muted text-foreground",
+              )}
+            >
+              <ArrowLeft className="h-5.5 w-5.5" />
+            </button>
+            <div className={cn("h-1 flex-1 overflow-hidden rounded-full transition-colors duration-300", ground === "purple" ? "bg-white/25" : "bg-border")}>
+              <div
+                className={cn("h-full rounded-full transition-[width,background-color] duration-300", ground === "purple" ? "bg-white" : "bg-accent")}
+                style={{ width: `${((index + 1) / steps.length) * 100}%` }}
+              />
+            </div>
+            {editing ? (
               <button
                 type="button"
-                onClick={back}
-                aria-label={d.appLegal.back}
-                className="-ml-2.5 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted"
+                onClick={() => router.push("/profile")}
+                aria-label={d.premium.close}
+                className="-mr-2.5 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted"
               >
-                <ArrowLeft className="h-5.5 w-5.5" />
+                <X className="h-5.5 w-5.5" />
               </button>
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-border">
-                <div
-                  className="h-full rounded-full bg-accent transition-[width] duration-300"
-                  style={{ width: `${((index + 1) / steps.length) * 100}%` }}
-                />
-              </div>
-              {editing ? (
-                <button
-                  type="button"
-                  onClick={() => router.push("/profile")}
-                  aria-label={d.premium.close}
-                  className="-mr-2.5 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted"
-                >
-                  <X className="h-5.5 w-5.5" />
-                </button>
-              ) : (
-                // As much room as the arrow takes on the other side.
-                <span className="w-5" />
-              )}
-            </header>
-          )}
+            ) : (
+              // As much room as the arrow takes on the other side.
+              <span className="w-5" />
+            )}
+          </header>
+        )}
 
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={current?.scene ?? step}
-              // Nothing behind the question answers until it is.
-              inert={asking && step === HELLO}
-              initial={{ opacity: 0, x: 24 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -24 }}
-              transition={{ duration: 0.22, ease: "easeOut" }}
-              className="flex min-h-0 flex-1 flex-col"
-            >
-              {Screen ? (
-                <Screen step={step} answers={answers} update={update} next={next} saves={editing && isLast} />
-              ) : (
-                <Hello
-                  onStart={() => {
-                    if (busy()) return;
-                    void hapticTap();
-                    if (seen.current.size === 0) logEvent("onboarding_start");
-                    goTo(steps[0].name);
-                  }}
-                />
-              )}
-            </motion.div>
-          </AnimatePresence>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={current?.scene ?? step}
+            // Nothing behind the question answers until it is.
+            inert={asking && step === HELLO}
+            initial={{ opacity: 0, x: 24 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -24 }}
+            transition={{ duration: 0.22, ease: "easeOut" }}
+            className="flex min-h-0 flex-1 flex-col"
+          >
+            {Screen ? (
+              <Screen step={step} answers={answers} update={update} next={next} saves={editing && isLast} />
+            ) : (
+              <Hello
+                onStart={() => {
+                  if (busy()) return;
+                  wakeSounds();
+                  if (seen.current.size === 0) logEvent("onboarding_start");
+                  goTo(steps[0].name);
+                }}
+              />
+            )}
+          </motion.div>
+        </AnimatePresence>
 
-          {asking && step === HELLO && <MeasureSheet onAnswered={() => setAsking(false)} />}
-        </main>
-      </MotionConfig>
-    </GuideContext>
+        {asking && step === HELLO && <MeasureSheet onAnswered={() => setAsking(false)} />}
+      </main>
+    </MotionConfig>
   );
 }

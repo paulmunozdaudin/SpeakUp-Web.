@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { isMeasuring, setUserProperty } from "@/lib/analytics";
 import { useDict } from "@/lib/i18n";
-import { hapticTap, isAndroidApp } from "@/lib/native";
+import { isAndroidApp } from "@/lib/native";
 import {
   AGES,
   BRAKES,
@@ -30,20 +30,18 @@ import {
   type HeardFrom,
 } from "@/lib/onboarding";
 import { InstagramIcon, TikTokIcon, YouTubeIcon } from "./brand-icons";
-import { GuideReply } from "./guide";
+import { BRAKE_ICONS } from "./message-screens";
 import type { ScreenProps } from "./steps";
-import { MainButton, OneByOne, Option, Screen } from "./ui";
+import { LogoReply, MainButton, OneByOne, Option, Screen } from "./ui";
 
 /** In the order they were marked. */
 function toggle<T>(list: T[], value: T): T[] {
   return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
 }
 
-type Answer = { value: string; label: string; line?: string; icon?: React.ComponentProps<typeof Option>["icon"] };
-
-/** A question with one answer: it is marked, Eloq answers if it has
- *  something to say, and they go on with the button. */
-function OneAnswer({
+/** The quick questions, 12 to 18, the age, how they identify and the pace: the answers
+ *  right under the title, with no pictures, and what Eloq says just below. */
+function QuickQuestion({
   title,
   subtitle,
   options,
@@ -54,15 +52,18 @@ function OneAnswer({
 }: {
   title: string;
   subtitle?: string;
-  options: Answer[];
+  options: { value: string; label: string; line?: string }[];
   selected: string | undefined;
   reply?: string;
   onSelect: (value: string) => void;
   onNext: () => void;
 }) {
   const o = useDict().onboarding;
+  // Seven answers go lower, so they all fit with what Eloq says below.
+  const many = options.length > 5;
   return (
     <Screen
+      top
       title={title}
       subtitle={subtitle}
       footer={
@@ -71,27 +72,28 @@ function OneAnswer({
         </MainButton>
       }
     >
-      <OneByOne>
-        {options.map(({ value, ...option }) => (
+      <OneByOne className={many ? "space-y-2" : "space-y-3"}>
+        {options.map(({ value, label, line }) => (
           <Option
             key={value}
-            {...option}
+            raised={many ? "low" : "tall"}
+            label={label}
+            line={line}
             selected={selected === value}
             onSelect={() => {
-              void hapticTap();
               onSelect(value);
             }}
           />
         ))}
       </OneByOne>
-      <GuideReply>{reply}</GuideReply>
+      <LogoReply>{reply ?? ""}</LogoReply>
     </Screen>
   );
 }
 
 /* ── Where they come from ────────────────────────────────────────────── */
 
-const HEARD_FROM_ICONS: Record<HeardFrom, Answer["icon"]> = {
+const HEARD_FROM_ICONS: Record<HeardFrom, React.ComponentProps<typeof Option>["icon"]> = {
   instagram: InstagramIcon,
   tiktok: TikTokIcon,
   youtube: YouTubeIcon,
@@ -103,23 +105,38 @@ const HEARD_FROM_ICONS: Record<HeardFrom, Answer["icon"]> = {
 };
 
 export function HeardFromScreen({ answers, update, next }: ScreenProps) {
-  const t = useDict().onboarding.heardFrom;
+  const o = useDict().onboarding;
+  const t = o.heardFrom;
   const { heardFrom } = answers;
   return (
-    <OneAnswer
+    <Screen
       title={t.title}
-      options={HEARD_FROM.map((value) => ({
-        value,
-        icon: HEARD_FROM_ICONS[value],
-        label: value === "store_search" && isAndroidApp() ? t.googlePlay : t.options[value],
-      }))}
-      selected={heardFrom}
-      onSelect={(value) => update({ heardFrom: value as HeardFrom })}
-      onNext={() => {
-        if (heardFrom && isMeasuring()) setUserProperty("heard_from", heardFrom);
-        next();
-      }}
-    />
+      footer={
+        <MainButton
+          disabled={!heardFrom}
+          onClick={() => {
+            if (heardFrom && isMeasuring()) setUserProperty("heard_from", heardFrom);
+            next();
+          }}
+        >
+          {o.continue}
+        </MainButton>
+      }
+    >
+      <OneByOne>
+        {HEARD_FROM.map((value) => (
+          <Option
+            key={value}
+            icon={HEARD_FROM_ICONS[value]}
+            label={value === "store_search" && isAndroidApp() ? t.googlePlay : t.options[value]}
+            selected={heardFrom === value}
+            onSelect={() => {
+              update({ heardFrom: value });
+            }}
+          />
+        ))}
+      </OneByOne>
+    </Screen>
   );
 }
 
@@ -143,11 +160,11 @@ export function BrakesScreen({ answers, update, next, saves }: ScreenProps) {
           <Option
             key={value}
             several
+            icon={BRAKE_ICONS[value]}
             label={o.brakes.options[value].title}
             line={o.brakes.options[value].line}
             selected={brakes.includes(value)}
             onSelect={() => {
-              void hapticTap();
               update({ brakes: toggle(brakes, value) });
             }}
           />
@@ -157,7 +174,7 @@ export function BrakesScreen({ answers, update, next, saves }: ScreenProps) {
   );
 }
 
-const GOAL_ICONS: [Goal, Answer["icon"]][] = [
+const GOAL_ICONS: [Goal, React.ComponentProps<typeof Option>["icon"]][] = [
   ["interview", Briefcase],
   ["studies", GraduationCap],
   ["work", Presentation],
@@ -172,6 +189,7 @@ export function WhereScreen({ answers, update, next, saves }: ScreenProps) {
   const goals = answers.goals ?? [];
   return (
     <Screen
+      top
       title={t.title}
       subtitle={t.subtitle}
       footer={
@@ -196,29 +214,29 @@ export function WhereScreen({ answers, update, next, saves }: ScreenProps) {
             line={t.options[value].line}
             selected={goals.includes(value)}
             onSelect={() => {
-              void hapticTap();
               update({ goals: toggle(goals, value) });
             }}
           />
         ))}
       </OneByOne>
-      <GuideReply>{goals.length > 1 ? t.several : goals[0] && t.replies[goals[0]]}</GuideReply>
+      <LogoReply>{goals.length > 0 ? t.several : ""}</LogoReply>
     </Screen>
   );
 }
 
 /* ── How they speak today ────────────────────────────────────────────── */
 
+
 function habitScreen(id: "fear" | "express" | "vocabulary" | "interrupted" | "fillerWords") {
   return function HabitScreen({ answers, update, next }: ScreenProps) {
     const t = useDict().onboarding.habits;
     const answer = answers[id];
     return (
-      <OneAnswer
+      <QuickQuestion
         title={t.titles[id]}
         options={HOW_OFTEN.map((value) => ({ value, label: t.often[value] }))}
         selected={answer}
-        reply={answer && t.replies[id][answer]}
+        reply={answer ? t.replies[id][answer] : ""}
         onSelect={(value) => update({ [id]: value } as Partial<FormAnswers>)}
         onNext={() => next()}
       />
@@ -236,11 +254,11 @@ export function GazeScreen({ answers, update, next }: ScreenProps) {
   const t = useDict().onboarding.habits;
   const { gaze } = answers;
   return (
-    <OneAnswer
+    <QuickQuestion
       title={t.titles.gaze}
       options={GAZES.map((value) => ({ value, label: t.gaze[value] }))}
       selected={gaze}
-      reply={gaze && t.gazeReplies[gaze]}
+      reply={gaze ? t.gazeReplies[gaze] : ""}
       onSelect={(value) => update({ gaze: value as typeof gaze })}
       onNext={() => next()}
     />
@@ -254,7 +272,7 @@ export function AgeScreen({ answers, update, next }: ScreenProps) {
   const o = useDict().onboarding;
   const { age } = answers;
   return (
-    <OneAnswer
+    <QuickQuestion
       title={o.age.title}
       subtitle={o.age.subtitle}
       options={AGES.map((value) => ({ value, label: value === "prefer_not" ? o.preferNot : o.age.options[value] }))}
@@ -273,7 +291,7 @@ export function GenderScreen({ answers, update, next }: ScreenProps) {
   const o = useDict().onboarding;
   const { gender } = answers;
   return (
-    <OneAnswer
+    <QuickQuestion
       title={o.gender.title}
       options={GENDERS.map((value) => ({ value, label: value === "prefer_not" ? o.preferNot : o.gender.options[value] }))}
       selected={gender}
@@ -292,7 +310,7 @@ export function RhythmScreen({ answers, update, next }: ScreenProps) {
   const t = useDict().onboarding.rhythm;
   const { rhythm } = answers;
   return (
-    <OneAnswer
+    <QuickQuestion
       title={t.title}
       options={RHYTHMS.map((value) => ({ value, label: t.options[value], line: t.lines[value] }))}
       selected={rhythm}

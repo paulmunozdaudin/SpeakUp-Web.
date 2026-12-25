@@ -10,7 +10,7 @@ import { useUser } from "@/hooks/use-user";
 import { useFreeQuota } from "@/hooks/use-free-quota";
 import { paywallHref } from "@/lib/paywall-entry";
 import { premiumHint } from "@/lib/plans";
-import { GOAL_PRACTICE } from "@/lib/onboarding";
+import { GOAL_PRACTICE, onboardingGoals } from "@/lib/onboarding";
 import { useDict, useLocale } from "@/lib/i18n";
 import { computeChallengeProgress, DAILY_BONUS_XP, dailyChallenge, fill } from "@/lib/challenges";
 import { weekActivity, EMPTY_WEEK } from "@/lib/app-progress";
@@ -46,7 +46,8 @@ export default function HomePage() {
 
   const fullName = plan?.name || user?.fullName;
   const firstName = fullName?.trim().split(" ")[0];
-  const recommended = plan?.goal ? GOAL_PRACTICE[plan.goal] : null;
+  // Everything they said they want it for, not only the first thing.
+  const recommended = onboardingGoals(plan).map((goal) => GOAL_PRACTICE[goal]);
   const last = sessions[0];
   const isNew = !loading && sessions.length === 0;
 

@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { usePremium } from "@/hooks/use-premium";
 import { useDict, useLocale } from "@/lib/i18n";
-import { hapticTap } from "@/lib/native";
 import { disableReminder, enableReminder, readReminder } from "@/lib/reminders";
 import { cn } from "@/utils/cn";
 import type { ScreenProps } from "./steps";
@@ -48,11 +47,12 @@ export function HourScreen({ answers, update, next }: ScreenProps) {
   function notNow() {
     // Back from the Premium screen, after having turned them on.
     if (readReminder().enabled) void disableReminder();
-    next();
+    next({ hour: undefined });
   }
 
   return (
     <Screen
+      top
       title={o.hour.title}
       subtitle={o.hour.subtitle}
       footer={
@@ -66,20 +66,20 @@ export function HourScreen({ answers, update, next }: ScreenProps) {
         </>
       }
     >
-      <OneByOne>
+      <OneByOne className="space-y-3">
         {HOURS.map(([time, name]) => (
           <Option
             key={time}
+            raised="tall"
             label={o.hour[name]}
             selected={hour === time}
             onSelect={() => {
-              void hapticTap();
               update({ hour: time });
             }}
           />
         ))}
         {/* The phone's own time picker, opened by tapping anywhere on the row. */}
-        <label className={cn(rowClass(other), "relative cursor-pointer focus-within:border-accent")}>
+        <label className={cn(rowClass(other), "relative min-h-15 cursor-pointer px-4 shadow-[0_2px_8px_rgba(17,17,19,0.05)] focus-within:border-accent")}>
           <span className="min-w-0 flex-1 text-[17px] font-semibold leading-snug">
             {o.hour.other}
             {other && (
@@ -95,7 +95,6 @@ export function HourScreen({ answers, update, next }: ScreenProps) {
             aria-label={o.hour.other}
             value={other ? hour : ""}
             onClick={(event) => {
-              void hapticTap();
               try {
                 event.currentTarget.showPicker();
               } catch {

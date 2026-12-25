@@ -20,6 +20,7 @@ import {
   Sun,
   User as UserIcon,
   Vibrate,
+  Volume2,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { AccountActions } from "@/components/settings/account-actions";
@@ -43,6 +44,7 @@ import {
   setAiConsent,
 } from "@/lib/ai-consent";
 import { hapticTap, hapticsEnabled, isNativeApp, setHapticsEnabled, shareText } from "@/lib/native";
+import { setSoundsEnabled, soundChord, soundsEnabled, wakeSounds } from "@/lib/sounds";
 import {
   DEFAULT_REMINDER,
   disableReminder,
@@ -90,6 +92,7 @@ export default function SettingsPage() {
   const [reminderDenied, setReminderDenied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [haptics, setHaptics] = useState(true);
+  const [sounds, setSounds] = useState(true);
   const [aiGranted, setAiGranted] = useState(false);
   const [adminPremium, setAdminPremium] = useState(false);
   const [version, setVersion] = useState<string | null>(null);
@@ -101,6 +104,7 @@ export default function SettingsPage() {
     /* eslint-disable react-hooks/set-state-in-effect */
     setReminder(readReminder());
     setHaptics(hapticsEnabled());
+    setSounds(soundsEnabled());
     syncConsent();
     syncAdmin();
     /* eslint-enable react-hooks/set-state-in-effect */
@@ -297,6 +301,21 @@ export default function SettingsPage() {
               setHapticsEnabled(next);
               setHaptics(next);
               if (next) void hapticTap();
+            }}
+          />
+        </div>
+        <div className={cn(ROW, "app-only")}>
+          <RowIcon icon={Volume2} color="#0ea5e9" />
+          <span className="flex-1">{a.sounds}</span>
+          <Toggle
+            on={sounds}
+            label={a.sounds}
+            onChange={(next) => {
+              setSoundsEnabled(next);
+              setSounds(next);
+              if (!next) return;
+              wakeSounds();
+              soundChord();
             }}
           />
         </div>

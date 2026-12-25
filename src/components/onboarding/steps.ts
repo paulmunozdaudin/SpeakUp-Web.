@@ -1,9 +1,11 @@
 import type { ComponentType } from "react";
 import type { FormAnswers } from "@/lib/onboarding";
-import { CurveScreen, LetterScreen, PactDoneScreen, PactScreen, RadarScreen } from "./closing-screens";
+import { CurveScreen, RadarScreen } from "./closing-screens";
 import { GainScreen } from "./gain-screens";
 import { HourScreen } from "./hour-screen";
+import { LetterScreen } from "./letter-screen";
 import { NameScreen } from "./name-screen";
+import { PactScreen } from "./pact-screen";
 import {
   DiagnosisScreen,
   DidYouKnowScreen,
@@ -50,17 +52,18 @@ interface Step {
   /** With others of the same name, it is one screen that changes: it doesn't
    *  slide away between them. */
   scene?: "cards" | "pact";
-  /** On black, in either theme. */
-  black?: true;
+  /** On a colour of its own, the same in both themes. */
+  ground?: "black" | "purple";
 }
 
-/** The first questions of the apps, in order. To take one out, set its
+/** The first questions of the apps, in order. The pact goes last, right before
+ *  the prices, once they have chosen the days and the time it is about. To take one out, set its
  *  screen to null; to move one, move its line. */
 const ALL_STEPS: Step[] = [
   { number: 1, name: "heard_from", screen: HeardFromScreen },
   { number: 2, name: "name", screen: NameScreen },
   { number: 3, name: "light", screen: GainScreen, scene: "cards" },
-  { number: 4, name: "blackout", screen: GainScreen, scene: "cards", black: true },
+  { number: 4, name: "blackout", screen: GainScreen, scene: "cards", ground: "black" },
   { number: 5, name: "good_news", screen: ReliefScreen },
   { number: 6, name: "learn", screen: LearnScreen },
   { number: 7, name: "brakes", screen: BrakesScreen },
@@ -81,11 +84,11 @@ const ALL_STEPS: Step[] = [
   { number: 22, name: "method", screen: MethodScreen },
   { number: 23, name: "radar", screen: RadarScreen },
   { number: 24, name: "curve", screen: CurveScreen },
-  { number: 25, name: "letter", screen: LetterScreen },
-  { number: 26, name: "pact", screen: PactScreen, scene: "pact" },
-  { number: 27, name: "pact_done", screen: PactDoneScreen, scene: "pact" },
   { number: 28, name: "rhythm", screen: RhythmScreen },
   { number: 29, name: "hour", screen: HourScreen },
+  { number: 25, name: "letter", screen: LetterScreen },
+  { number: 26, name: "pact", screen: PactScreen, scene: "pact" },
+  { number: 27, name: "pact_done", screen: PactScreen, scene: "pact", ground: "purple" },
 ];
 
 type ShownStep = Step & { screen: ComponentType<ScreenProps> };

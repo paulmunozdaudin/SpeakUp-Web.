@@ -61,15 +61,15 @@ export function ListRow({
 /**
  * The longer ways of practising (something specific to get ready for), as
  * a list that says what each one is. The 1-minute challenges live in their
- * own tab, so they are not repeated here. The one that fits the user's
- * goal goes first, marked "For you".
+ * own tab, so they are not repeated here. The ones that fit the user's
+ * goals go first, in the order they marked them, with "For you".
  */
 export function PracticeList({
-  recommended,
+  recommended = [],
   onPresentation,
   className,
 }: {
-  recommended?: string | null;
+  recommended?: string[];
   /** On the practice page itself, a presentation is set up in place. */
   onPresentation?: () => void;
   className?: string;
@@ -81,7 +81,8 @@ export function PracticeList({
     { id: "presentation", href: "/practice?section=presentation", icon: Presentation, title: h.rowPresentation, hint: h.rowPresentationHint },
     { id: "interview", href: "/interview", icon: Briefcase, title: h.rowInterview, hint: h.rowInterviewHint },
   ];
-  rows.sort((x, y) => Number(y.id === recommended) - Number(x.id === recommended));
+  const place = (id: string) => (recommended.includes(id) ? recommended.indexOf(id) : recommended.length);
+  rows.sort((x, y) => place(x.id) - place(y.id));
 
   return (
     <div className={cn("divide-y divide-border", className)}>
@@ -94,7 +95,7 @@ export function PracticeList({
           icon={row.icon}
           title={row.title}
           hint={row.hint}
-          tag={row.id === recommended ? h.forYou : undefined}
+          tag={recommended.includes(row.id) ? h.forYou : undefined}
         />
       ))}
     </div>
