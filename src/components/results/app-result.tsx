@@ -15,6 +15,10 @@ import { motion } from "framer-motion";
 import { Ring, scoreColor } from "@/components/app/ring";
 import { XP_COLOR } from "@/components/app/xp-card";
 import { SectionTitle, SkillBars } from "@/components/app/plain";
+import { RadarChart } from "@/components/app/radar-chart";
+import { useNativeApp } from "@/hooks/use-native-app";
+import { useOnboarding } from "@/hooks/use-onboarding";
+import { radarOf } from "@/lib/radar";
 import { practiceAgainHref } from "@/components/results/score-header";
 import { formatDate, formatDuration } from "@/utils/format";
 import { scoreLabelKey } from "@/utils/score";
@@ -74,6 +78,16 @@ export function AppResult({
   const leveledUp = before.index < progress.level.index;
   const nextLevelName =
     progress.level.next === null ? null : d.challenges.levels[progress.level.index + 1];
+
+  // Apps only: the radar of "Improvise" and, the first time, the one that
+  // was estimated from the first questions under it.
+  const native = useNativeApp();
+  const radar = native ? radarOf(evaluation) : null;
+  const plan = useOnboarding();
+  const isFirst =
+    !sessionsLoading &&
+    sessions.every((other) => other.analysis.challenge?.type !== "improvise" || other.createdAt >= session.createdAt);
+  const estimated = isFirst ? plan?.radar : undefined;
 
   const back = isChallenge
     ? { href: "/challenges", label: d.nav.challenges }
@@ -214,6 +228,24 @@ export function AppResult({
 
       <section className="mt-9">
         <SectionTitle>{a.skills}</SectionTitle>
+        {/* Once it is known whether the estimated one goes with it. */}
+        {radar && !sessionsLoading && (
+          <>
+            <RadarChart real={radar} estimated={estimated} className="w-[min(58vw,15rem)]" />
+            {estimated && (
+              <p className="mb-7 flex flex-wrap justify-center gap-x-6 gap-y-1 text-[14px] font-medium">
+                <span className="inline-flex items-center gap-2 text-muted">
+                  <span aria-hidden className="w-6 border-t-2 border-dashed border-muted" />
+                  {d.challenges.radar.estimated}
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <span aria-hidden className="w-6 border-t-[3px] border-accent dark:border-[#a5b4fc]" />
+                  {d.challenges.radar.real}
+                </span>
+              </p>
+            )}
+          </>
+        )}
         <SkillBars className="mt-4" items={bars} />
       </section>
       </>

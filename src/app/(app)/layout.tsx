@@ -1,5 +1,6 @@
 import { Sidebar } from "@/components/app/sidebar";
 import { AiConsentSheet } from "@/components/native/ai-consent-sheet";
+import { KeepReminding } from "@/components/native/keep-reminding";
 import { PaywallGate } from "@/components/billing/paywall-gate";
 import { AppOnly } from "@/components/web/app-only";
 
@@ -25,6 +26,7 @@ export default function AppLayout({
       </main>
       <AiConsentSheet />
       <PaywallGate />
+      <KeepReminding />
     </div>
     </AppOnly>
   );

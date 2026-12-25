@@ -68,6 +68,10 @@ export default function HomePage() {
       : `/challenges/play?type=${daily.type}${done ? "" : "&daily=1"}`
     : "/challenges";
 
+  // The first questions promise the real radar in the first practice, and
+  // "Improvise" is the challenge that scores its five points.
+  const firstHref = isNew && plan?.radar && !locked ? "/challenges/play?type=improvise" : challengeHref;
+
   // The first-run tutorial: for someone who hasn't practised yet and hasn't
   // seen it, or on request (?tutorial=1, from Settings or the welcome).
   const [tutorialOpen, setTutorialOpen] = useState(false);
@@ -242,7 +246,7 @@ export default function HomePage() {
       )}
 
       {tutorialOpen && daily && (
-        <FirstRunTutorial startHref={challengeHref} onClose={() => setTutorialOpen(false)} />
+        <FirstRunTutorial startHref={firstHref} onClose={() => setTutorialOpen(false)} />
       )}
     </div>
   );
