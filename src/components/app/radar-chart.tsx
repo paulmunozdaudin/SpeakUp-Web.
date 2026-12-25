@@ -31,33 +31,34 @@ const NAME_PLACE = [
 /**
  * The five points of a way of speaking, as a pentagon that opens from its
  * centre. `estimated` (dashed when the real one is there too) comes from
- * the first questions; `real`, from a practice, and only it shows numbers.
+ * the first questions; `real`, from a practice, and its numbers are the ones
+ * shown when there are both.
  */
 export function RadarChart({
   estimated,
   real,
-  on = true,
-  strong = [],
+  highest,
+  lowest,
   className,
 }: {
   estimated?: Radar | null;
   real?: Radar;
-  /** Opens when true. */
-  on?: boolean;
-  /** Points whose name stands out. */
-  strong?: RadarKey[];
+  /** The points whose number goes in green and in orange. */
+  highest?: RadarKey;
+  lowest?: RadarKey;
   /** With its width: the height follows. */
   className?: string;
 }) {
   const names = useDict().challenges.radar.points;
   const still = useReducedMotion();
+  const numbers = real ?? estimated;
   const shapes = [
     ...(estimated ? [{ id: "estimated", radar: estimated, dashed: !!real }] : []),
     ...(real ? [{ id: "real", radar: real, dashed: false }] : []),
   ];
 
   return (
-    <div className={cn("relative mx-auto mb-[2.6em] mt-[2.3em] aspect-square text-[14px]", real && "mb-[4em] mt-[3.6em]", className)}>
+    <div className={cn("relative mx-auto mb-[4em] mt-[3.6em] aspect-square text-[14px]", className)}>
       <svg viewBox="0 0 200 200" aria-hidden className="absolute inset-0 h-full w-full overflow-visible">
         {[100, 75, 50, 25].map((value) => (
           <polygon
@@ -77,7 +78,7 @@ export function RadarChart({
             key={id}
             style={{ transformBox: "view-box", transformOrigin: "50% 50%" }}
             initial={still ? false : { scale: 0, opacity: 0 }}
-            animate={on ? { scale: 1, opacity: 1 } : { scale: 0, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
             transition={still ? { duration: 0 } : { type: "spring", stiffness: 70, damping: 12, delay: order * 0.45, opacity: { duration: 0.2, delay: order * 0.45 } }}
           >
             <polygon
@@ -100,13 +101,21 @@ export function RadarChart({
           <li
             key={key}
             className={cn(
-              "absolute whitespace-nowrap text-center leading-tight",
-              strong.includes(key) || real ? "font-semibold" : "font-medium text-muted",
+              "absolute whitespace-nowrap text-center font-semibold leading-tight",
               NAME_PLACE[i],
             )}
           >
             {names[key]}
-            {real && <span className="block text-[17px] font-bold tabular-nums text-accent dark:text-[#a5b4fc]">{Math.round(real[key])}</span>}
+            {numbers && (
+              <span
+                className={cn(
+                  "block text-[17px] font-bold tabular-nums",
+                  real ? "text-accent dark:text-[#a5b4fc]" : key === highest ? "text-success" : key === lowest ? "text-warning" : "text-muted",
+                )}
+              >
+                {Math.round(numbers[key])}
+              </span>
+            )}
           </li>
         ))}
       </ul>

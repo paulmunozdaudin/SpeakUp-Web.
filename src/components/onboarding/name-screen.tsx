@@ -3,7 +3,7 @@
 import { useDict } from "@/lib/i18n";
 import { cleanName, NAME_MAX } from "@/lib/onboarding";
 import type { ScreenProps } from "./steps";
-import { MainButton, Question, TextButton } from "./ui";
+import { MainButton, Screen } from "./ui";
 
 /** Optional: every text with the name has a version without it. */
 export function NameScreen({ answers, update, next }: ScreenProps) {
@@ -24,16 +24,12 @@ export function NameScreen({ answers, update, next }: ScreenProps) {
         if (name) go(name);
       }}
     >
-      <Question
+      <Screen
         title={o.nameTitle}
-        subtitle={o.nameSubtitle}
         footer={
-          <>
-            <MainButton type="submit" disabled={!name}>
-              {o.continue}
-            </MainButton>
-            <TextButton onClick={() => go(undefined)}>{o.preferNot}</TextButton>
-          </>
+          <MainButton type="submit" disabled={!name}>
+            {o.continue}
+          </MainButton>
         }
       >
         <input
@@ -48,9 +44,16 @@ export function NameScreen({ answers, update, next }: ScreenProps) {
           autoCorrect="off"
           spellCheck={false}
           enterKeyHint="next"
-          className="min-h-14 w-full rounded-2xl! border-2 border-border bg-surface px-4 text-[18px] font-semibold outline-none! placeholder:font-normal placeholder:text-muted focus:border-accent"
+          className="mt-5 min-h-14 w-full rounded-2xl! border-2 border-border bg-surface px-4 text-[18px] font-semibold outline-none! placeholder:font-normal placeholder:text-muted focus:border-accent"
         />
-      </Question>
+        <button
+          type="button"
+          onClick={() => go(undefined)}
+          className="mt-1 flex min-h-11 cursor-pointer items-center self-start text-[15px] font-medium text-muted"
+        >
+          {o.preferNot}
+        </button>
+      </Screen>
     </form>
   );
 }

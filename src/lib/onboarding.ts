@@ -33,13 +33,13 @@ export type HeardFrom = (typeof HEARD_FROM)[number];
 export const BRAKES = ["nerves", "fillers", "start", "thread", "words", "ending", "speech"] as const;
 export type Brake = (typeof BRAKES)[number];
 
-export const HOW_OFTEN = ["often", "sometimes", "rarely", "never"] as const;
+export const HOW_OFTEN = ["often", "sometimes", "rarely"] as const;
 export type HowOften = (typeof HOW_OFTEN)[number];
 
 export const GAZES = ["always", "depends", "hard"] as const;
 export type Gaze = (typeof GAZES)[number];
 
-/** What "How you speak today" comes to. */
+/** What the answers about how they speak today come to. */
 export type Profile = "nerves" | "head_start" | "on_and_off" | "to_gain";
 
 /** Every day, Monday to Friday, or Monday, Wednesday and Friday. */
@@ -65,7 +65,7 @@ export interface OnboardingAnswers {
   heardFrom?: HeardFrom;
   /** In the order they were marked. */
   brakes?: Brake[];
-  /** "How you speak today". */
+  /** How they speak today. */
   fear?: HowOften;
   gaze?: Gaze;
   express?: HowOften;
@@ -114,10 +114,10 @@ export function onboardingBrakes(answers: OnboardingAnswers | null | undefined):
   return (answers?.focus ?? []).flatMap((area) => BRAKES.find((brake) => BRAKE_FOCUS[brake] === area) ?? []);
 }
 
-const HOW_OFTEN_POINTS: Record<HowOften, number> = { often: 3, sometimes: 2, rarely: 1, never: 0 };
-const GAZE_POINTS: Record<Gaze, number> = { hard: 3, depends: 2, always: 0 };
+const HOW_OFTEN_POINTS: Record<HowOften, number> = { often: 2, sometimes: 1, rarely: 0 };
+const GAZE_POINTS: Record<Gaze, number> = { hard: 2, depends: 1, always: 0 };
 
-/** The more points, the harder it is for them to speak: 18 at most. */
+/** The more points, the harder it is for them to speak: 12 at most. */
 export function diagnose({
   fear,
   gaze,
@@ -129,9 +129,9 @@ export function diagnose({
   const others =
     [express, vocabulary, interrupted, fillerWords].reduce((sum, answer) => sum + (answer ? HOW_OFTEN_POINTS[answer] : 0), 0) +
     (gaze ? GAZE_POINTS[gaze] : 0);
-  if (fear === "often" && others <= 6) return "nerves";
+  if (fear === "often" && others <= 4) return "nerves";
   const points = others + (fear ? HOW_OFTEN_POINTS[fear] : 0);
-  return points <= 5 ? "head_start" : points <= 11 ? "on_and_off" : "to_gain";
+  return points <= 3 ? "head_start" : points <= 7 ? "on_and_off" : "to_gain";
 }
 
 /** A name as it is kept: no extra spaces, 20 letters at most. */

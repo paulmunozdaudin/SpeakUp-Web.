@@ -1,15 +1,16 @@
 import type { ComponentType } from "react";
 import type { FormAnswers } from "@/lib/onboarding";
 import { CurveScreen, LetterScreen, PactDoneScreen, PactScreen, RadarScreen } from "./closing-screens";
+import { GainScreen } from "./gain-screens";
 import { HourScreen } from "./hour-screen";
 import { NameScreen } from "./name-screen";
 import {
   DiagnosisScreen,
   DidYouKnowScreen,
-  FearReplyScreen,
-  HeardYouScreen,
+  ForYouScreen,
   LearnScreen,
   MethodScreen,
+  ReliefScreen,
   WorkOnScreen,
 } from "./message-screens";
 import {
@@ -26,7 +27,6 @@ import {
   VocabularyScreen,
   WhereScreen,
 } from "./question-screens";
-import { StageScreen } from "./stage-screens";
 
 export interface ScreenProps {
   /** The name of the screen being shown. */
@@ -36,17 +36,9 @@ export interface ScreenProps {
   update: (patch: Partial<FormAnswers>) => void;
   /** Goes on, with these last changes if any. */
   next: (patch?: Partial<FormAnswers>) => void;
-  /** One-answer questions: marks it and goes on by itself. */
-  choose: (patch: Partial<FormAnswers>) => void;
-  /** "3 of 6", within the screens of "How you speak today". */
-  habit: { n: number; total: number };
   /** Changing the answers from the profile: the button of the last screen
    *  says "Save". */
   saves: boolean;
-  /** The light of the room: "out" leaves it black, in either theme, and
-   *  "flicker" is on its way there. The screen that turns it off turns it
-   *  back on when it leaves. */
-  setLight: (light: "on" | "flicker" | "out") => void;
 }
 
 interface Step {
@@ -55,12 +47,11 @@ interface Step {
   name: string;
   /** Null: in the list, but not shown yet. */
   screen: ComponentType<ScreenProps> | null;
-  /** One of "How you speak today", which are counted apart. */
-  habit?: true;
-  /** One of the screens that share a scene: it stays from one to the next. */
-  stage?: true;
-  /** Only for whoever answered this. */
-  when?: (answers: FormAnswers) => boolean;
+  /** With others of the same name, it is one screen that changes: it doesn't
+   *  slide away between them. */
+  scene?: "cards" | "pact";
+  /** On black, in either theme. */
+  black?: true;
 }
 
 /** The first questions of the apps, in order. To take one out, set its
@@ -68,27 +59,22 @@ interface Step {
 const ALL_STEPS: Step[] = [
   { number: 1, name: "heard_from", screen: HeardFromScreen },
   { number: 2, name: "name", screen: NameScreen },
-  { number: 3, name: "light", screen: StageScreen, stage: true },
-  { number: 4, name: "blackout", screen: StageScreen, stage: true },
-  { number: 5, name: "good_news", screen: StageScreen, stage: true },
+  { number: 3, name: "light", screen: GainScreen, scene: "cards" },
+  { number: 4, name: "blackout", screen: GainScreen, scene: "cards", black: true },
+  { number: 5, name: "good_news", screen: ReliefScreen },
   { number: 6, name: "learn", screen: LearnScreen },
   { number: 7, name: "brakes", screen: BrakesScreen },
-  { number: 8, name: "heard_you", screen: HeardYouScreen },
+  { number: 8, name: "heard_you", screen: ForYouScreen },
   { number: 9, name: "work_on", screen: WorkOnScreen },
   { number: 10, name: "where", screen: WhereScreen },
   { number: 11, name: "did_you_know", screen: DidYouKnowScreen },
-  { number: 12, name: "fear", screen: FearScreen, habit: true },
-  {
-    number: 13,
-    name: "fear_reply",
-    screen: FearReplyScreen,
-    when: ({ fear }) => fear === "often" || fear === "sometimes",
-  },
-  { number: 14, name: "gaze", screen: GazeScreen, habit: true },
-  { number: 15, name: "express", screen: ExpressScreen, habit: true },
-  { number: 16, name: "vocabulary", screen: VocabularyScreen, habit: true },
-  { number: 17, name: "interrupted", screen: InterruptedScreen, habit: true },
-  { number: 18, name: "filler_words", screen: FillerWordsScreen, habit: true },
+  { number: 12, name: "fear", screen: FearScreen },
+  { number: 13, name: "fear_reply", screen: null },
+  { number: 14, name: "gaze", screen: GazeScreen },
+  { number: 15, name: "express", screen: ExpressScreen },
+  { number: 16, name: "vocabulary", screen: VocabularyScreen },
+  { number: 17, name: "interrupted", screen: InterruptedScreen },
+  { number: 18, name: "filler_words", screen: FillerWordsScreen },
   { number: 19, name: "diagnosis", screen: DiagnosisScreen },
   { number: 20, name: "age", screen: AgeScreen },
   { number: 21, name: "gender", screen: GenderScreen },
@@ -96,8 +82,8 @@ const ALL_STEPS: Step[] = [
   { number: 23, name: "radar", screen: RadarScreen },
   { number: 24, name: "curve", screen: CurveScreen },
   { number: 25, name: "letter", screen: LetterScreen },
-  { number: 26, name: "pact", screen: PactScreen, stage: true },
-  { number: 27, name: "pact_done", screen: PactDoneScreen, stage: true },
+  { number: 26, name: "pact", screen: PactScreen, scene: "pact" },
+  { number: 27, name: "pact_done", screen: PactDoneScreen, scene: "pact" },
   { number: 28, name: "rhythm", screen: RhythmScreen },
   { number: 29, name: "hour", screen: HourScreen },
 ];
@@ -108,8 +94,6 @@ export const STEPS = ALL_STEPS.filter((step): step is ShownStep => step.screen !
 
 /** The ones that can be changed later, from the profile. */
 export const EDIT_STEPS = ["where", "brakes"].flatMap((name) => STEPS.find((step) => step.name === name) ?? []);
-
-export const HABIT_STEPS = STEPS.filter((step) => step.habit);
 
 /** Where to resume: the same screen or, if a newer version took it out, the
  *  next one there is. */

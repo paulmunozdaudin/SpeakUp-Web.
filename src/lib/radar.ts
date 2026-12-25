@@ -18,7 +18,7 @@ type Answers = Pick<
   "brakes" | "fear" | "gaze" | "express" | "vocabulary" | "interrupted" | "fillerWords"
 >;
 
-const VALUE: Record<HowOften, number> = { often: 40, sometimes: 52, rarely: 64, never: 72 };
+const VALUE: Record<HowOften, number> = { often: 42, sometimes: 56, rarely: 70 };
 const LOWEST = 30;
 const HIGHEST = 75;
 
@@ -42,7 +42,7 @@ export function estimateRadar(answers: Answers): Radar {
 
   const points: Radar = {
     onTopic: value(answers.express) - less(6, "thread"),
-    structure: 66 - less(10, "start", "thread", "ending"),
+    structure: 68 - less(9, "start", "thread", "ending"),
     fluency: value(answers.fillerWords) - less(6, "fillers") - less(4, "speech"),
     vocabulary: value(answers.vocabulary) - less(6, "words"),
     confidence:
