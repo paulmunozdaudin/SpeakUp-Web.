@@ -40,6 +40,9 @@ export interface VerifiedPurchase {
    *  transaction id, or Google's purchase token. Kept on the account so
    *  the server can check it again later, from any phone. */
   storeId: string;
+  /** The store's own proof, for RevenueCat (billing/revenuecat): Google's
+   *  purchase token, or the transaction as Apple's server signed it. */
+  proof: string | null;
   /** Bought in the test environment (TestFlight / license tester). */
   test: boolean;
 }
@@ -131,7 +134,7 @@ async function verifyGooglePurchase(purchaseToken: string): Promise<VerifiedPurc
   const plan = item?.productId ? planForAppleProduct(item.productId) : null;
   const active =
     GOOGLE_ACCESS.has(body.subscriptionState ?? "") && Boolean(plan) && expiresAt !== null && Date.parse(expiresAt) > Date.now();
-  return { store: "google", plan, active, expiresAt, storeId: purchaseToken, test: Boolean(body.testPurchase) };
+  return { store: "google", plan, active, expiresAt, storeId: purchaseToken, proof: purchaseToken, test: Boolean(body.testPurchase) };
 }
 
 /* ── App Store ───────────────────────────────────────────────────────── */
@@ -204,6 +207,7 @@ async function verifyApplePurchase(transactionId: string): Promise<VerifiedPurch
         active,
         expiresAt,
         storeId: info.originalTransactionId ?? entry.originalTransactionId ?? transactionId,
+        proof: entry.signedTransactionInfo ?? null,
         test: info.environment !== "Production",
       };
       if (!best || (candidate.active && !best.active) || (candidate.active === best.active && (candidate.expiresAt ?? "") > (best.expiresAt ?? ""))) {
