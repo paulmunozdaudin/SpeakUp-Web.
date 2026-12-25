@@ -29,7 +29,7 @@ export function RadarScreen({ answers, next }: ScreenProps) {
       subtitle={t.subtitle}
       footer={<MainButton onClick={() => next()}>{o.continue}</MainButton>}
     >
-      <div className="mt-4 rounded-2xl border border-border bg-surface px-3 py-3">
+      <div className="mt-5 rounded-2xl border border-border bg-surface px-3 py-3">
         <RadarChart
           estimated={radar}
           highest={allTied ? undefined : best}
@@ -162,7 +162,7 @@ export function LetterScreen({ answers, next }: ScreenProps) {
       }
     >
       {opened ? (
-        <div className="relative isolate mt-4 pb-7">
+        <div className="relative isolate mt-5 pb-7">
           <motion.div
             aria-hidden
             className="absolute inset-x-0 bottom-0 -z-10"

@@ -60,7 +60,7 @@ export function GainScreen({ step, answers, next }: ScreenProps) {
           </MainButton>
         }
       >
-        <OneByOne className={cn("mt-7", stacked ? "space-y-3" : "grid grid-cols-3 gap-2 space-y-0")}>
+        <OneByOne className={stacked ? "space-y-3" : "grid grid-cols-3 gap-2 space-y-0"}>
           {GAINS.map((picture, i) => {
             const lost = losing && beat > i;
             return (
