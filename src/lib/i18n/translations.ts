@@ -3963,8 +3963,8 @@ export const fr: Dictionary = {
     },
   },
   feedback: {
-    practiceQuestion: "Comment as-tu trouvé l'entraînement\u00a0?",
-    appQuestion: "Que penses-tu de l'app\u00a0?",
+    practiceQuestion: "Comment as-\u2060tu trouvé l'entraînement\u00a0?",
+    appQuestion: "Que penses-\u2060tu de l'app\u00a0?",
     more: "Dis-nous en plus (facultatif)",
     send: "Envoyer",
     thanks: "Merci de nous aider à\u00a0améliorer l'app\u00a0!",

@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Check, Star, ThumbsDown, ThumbsUp, X } from "lucide-react";
-import { useKeyboardFrame } from "@/hooks/use-keyboard-frame";
 import { logEvent } from "@/lib/analytics";
 import { sendFeedback, type Feedback } from "@/lib/feedback";
 import { useDict, useLocale } from "@/lib/i18n";
@@ -18,6 +17,30 @@ const THANKS_MS = 2000;
 const keepFocus = (event: React.PointerEvent) => event.preventDefault();
 
 type Vote = Feedback["vote"];
+
+/** The part of the screen really in view. Not always the whole page: the
+ *  keyboard covers some of it on iPhone, and a screen wider than the phone
+ *  (very large letters) makes the page, and what is "fixed" to its bottom,
+ *  bigger than what is seen. */
+function useVisibleArea() {
+  const [area, setArea] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const measure = () =>
+      setArea({ left: viewport.offsetLeft, top: viewport.offsetTop, width: viewport.width, height: viewport.height });
+    measure();
+    viewport.addEventListener("resize", measure);
+    viewport.addEventListener("scroll", measure);
+    return () => {
+      viewport.removeEventListener("resize", measure);
+      viewport.removeEventListener("scroll", measure);
+    };
+  }, []);
+
+  return area;
+}
 
 /** The question as a sheet from the bottom: thumbs after a practice, stars
  *  for the app. The vote is saved as soon as it is tapped; the box to write
@@ -39,7 +62,7 @@ export function FeedbackSheet({
   const [sent, setSent] = useState(false);
   const [first] = useState(() => ({ id: crypto.randomUUID(), createdAt: new Date().toISOString() }));
   const field = useRef<HTMLTextAreaElement>(null);
-  const frame = useKeyboardFrame();
+  const area = useVisibleArea();
 
   // Analytics: once per window, with the vote it ends with, never the text.
   const counted = useRef<Vote | null>(null);
@@ -99,8 +122,7 @@ export function FeedbackSheet({
       animate={{ opacity: 1 }}
       transition={{ duration: 0.25 }}
       className="fixed inset-0 z-[65] flex items-end bg-black/50"
-      // On iPhone the keyboard covers the page: stay in what is left free.
-      style={frame ? { top: frame.top, height: frame.height, bottom: "auto" } : undefined}
+      style={area ? { ...area, right: "auto", bottom: "auto" } : undefined}
     >
       <motion.div
         role="dialog"
