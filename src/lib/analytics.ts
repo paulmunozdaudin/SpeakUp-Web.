@@ -88,6 +88,10 @@ export interface AnalyticsEvents {
   /** A practice that made the streak longer (from 2 days on). */
   streak_extend: { streak_days: number };
   share: { method: "system"; content_type: "result" | "app" };
+  /** The thumb after a practice. Never what they write (components/feedback). */
+  practice_feedback: { vote: "up" | "down" };
+  /** The stars for the app, 1 to 5. */
+  app_feedback: { stars: number };
   /** Opened the app from one of its reminders. "daily": the one to practise,
    *  also when it only comes on some days of the week. */
   reminder_open: { reminder_type: "daily" | "trial_ending" };
