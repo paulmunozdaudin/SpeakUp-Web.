@@ -19,13 +19,13 @@ import {
   onboardingBrakes,
   onboardingGoals,
   readDraft,
-  rememberFromQuestions,
   saveDraft,
   saveOnboarding,
   type FormAnswers,
   type OnboardingAnswers,
 } from "@/lib/onboarding";
 import { closeCurtain } from "@/lib/purple-curtain";
+import { lastStoreProducts, loadStoreProducts, offersTrial } from "@/lib/purchases";
 import { estimateRadar } from "@/lib/radar";
 import { wakeSounds } from "@/lib/sounds";
 import { VisibleClock } from "@/lib/visible-clock";
@@ -40,6 +40,18 @@ const HELLO = "hello";
 /** The change of screen: taps meanwhile are the end of a double tap. */
 const CHANGE_MS = 500;
 
+/** The longest the last screen waits for the store before going on. */
+const STORE_WAIT_MS = 2000;
+
+/** What the store says, to know whether there is a free trial to tell about.
+ *  Null: no connection, or no answer in time. */
+function storeAnswer() {
+  if (!navigator.onLine) return Promise.resolve(null);
+  const known = lastStoreProducts();
+  if (known) return Promise.resolve(known);
+  return Promise.race([loadStoreProducts(), new Promise<null>((resolve) => window.setTimeout(resolve, STORE_WAIT_MS, null))]);
+}
+
 /** What some screens have behind (./steps), and the colour of it for the
  *  phone. */
 const GROUNDS = {
@@ -47,14 +59,9 @@ const GROUNDS = {
   purple: { fill: PURPLE, colour: "#4f46e5" },
 };
 
-/** The answers just finished, age and gender included, for whoever comes
- *  back from the Premium screen without closing the app. */
-let finishedAnswers: FormAnswers | null = null;
-
 interface Start {
-  /** new: the first run; back: from the Premium screen, once finished;
-   *  edit: from the profile. */
-  mode: "new" | "back" | "edit";
+  /** new: the first run; edit: from the profile. */
+  mode: "new" | "edit";
   step: string;
   seen: string[];
   done?: string[];
@@ -71,9 +78,6 @@ function readStart(): Start {
   const saved = getOnboarding();
   if (query.get("edit") === "1") {
     return { mode: "edit", step: EDIT_STEPS[0].name, seen: [], answers: savedAnswers(saved) };
-  }
-  if (query.get("back") === "1" && saved) {
-    return { mode: "back", step: STEPS[STEPS.length - 1].name, seen: [], answers: finishedAnswers ?? savedAnswers(saved) };
   }
   const draft = readDraft();
   if (draft) return { mode: "new", ...draft, step: draft.step === HELLO ? HELLO : resumeAt(draft.step) };
@@ -96,12 +100,12 @@ function toSave(answers: FormAnswers) {
 
 /**
  * First-run flow of the apps: the first screen, over which the app asks
- * whether it may measure, the questions (./steps), then the Premium screen
+ * whether it may measure, the questions (./steps), for whoever can try it
+ * free the two screens about the trial (/trial), then the Premium screen
  * and, once paid, the account (/account). Nothing here uses the microphone:
  * it is asked for in the first practice. Closed halfway, it carries on where
  * it was. With ?edit=1 it is just the questions that can be changed, opened
- * from the profile; with ?back=1, the last screen, coming back from the
- * Premium one.
+ * from the profile. Once finished, nothing leads back to the questions.
  */
 export function WelcomeFlow() {
   const d = useDict();
@@ -143,6 +147,12 @@ export function WelcomeFlow() {
     saveDraft({ step, answers, seen: [...seen.current], done: [...done.current], time: time.current });
   }, [start.mode, step, answers]);
 
+  // The store is asked some screens before the end, so it has answered by then.
+  const storeSoon = !editing && index >= steps.length - 4;
+  useEffect(() => {
+    if (storeSoon) void loadStoreProducts();
+  }, [storeSoon]);
+
   // The picture of the Premium screen, ready by the time they get there.
   const { locale } = useLocale();
   const { resolvedTheme } = useTheme();
@@ -151,6 +161,7 @@ export function WelcomeFlow() {
     if (!nearTheEnd) return;
     new Image().src = `/paywall/challenge-${locale}-${resolvedTheme}.webp`;
     router.prefetch("/premium");
+    router.prefetch("/trial");
   }, [nearTheEnd, locale, resolvedTheme, router]);
 
   const frame = useKeyboardFrame();
@@ -225,23 +236,21 @@ export function WelcomeFlow() {
 
   // The answers are kept on the device and travel with the account once
   // it is created (signUp, or AccountSync for Apple / Google). Then the
-  // Premium screen, whose yearly plan has the store's free trial: there is
-  // no free practice before paying. The account comes after paying.
+  // screens about the free trial (if the store has one for them) and the
+  // Premium screen: there is no free practice before paying. The account comes after paying.
   function finish(all: FormAnswers) {
-    // Counted once, not again after coming back to change an answer.
     if (start.mode === "new" && !finished.current) {
       const seconds = Math.round(time.current / 1000);
       logEvent("onboarding_complete", { questions: "answered", form_seconds: seconds, form_time: timeRange(seconds), form: FORM });
     }
     rememberAnswers(all);
     finished.current = true;
-    finishedAnswers = all;
     saveOnboarding({ ...toSave(all), radar: estimateRadar(all) });
     if (premium.isPremium) return router.push("/home?tutorial=1");
-    rememberFromQuestions();
-    // The phone's own "back" also lands on the last question.
-    window.history.replaceState(null, "", "/welcome?back=1");
-    void closeCurtain(PURPLE).then(() => router.push("/premium?from=onboarding"));
+    // Replaced: the phone's own "back" never returns to the questions.
+    void closeCurtain(PURPLE)
+      .then(storeAnswer)
+      .then((products) => router.replace(`${offersTrial(products) ? "/trial" : "/premium"}?from=onboarding`));
   }
 
   const Screen = current?.screen;

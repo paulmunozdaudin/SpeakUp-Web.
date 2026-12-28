@@ -18,7 +18,7 @@ import { getDevicePremium, inFreeTrial, PREMIUM_CHANGE_EVENT } from "@/lib/purch
 import { isInformativeWeb } from "@/lib/web-mode";
 
 /** The fixed name of each screen. Pages with several screens inside
- *  (/welcome, /premium, /practice, /interview, /challenges/play) count their
+ *  (/welcome, /trial, /premium, /practice, /interview, /challenges/play) count their
  *  own (hooks/use-screen); any other address is not counted. */
 const SCREENS: Record<string, string> = {
   "/home": "home",

@@ -26,7 +26,7 @@ export function Hello({ onStart }: { onStart: () => void }) {
         {o.start}
       </button>
       <Link
-        href={`/login?next=${encodeURIComponent("/premium?restore=1")}`}
+        href={`/login?next=${encodeURIComponent("/premium?restore=1&start=1")}`}
         className="mt-4 block text-center text-[15px] font-medium text-muted"
       >
         {o.haveAccount}
