@@ -21,6 +21,10 @@ function introGone(): boolean {
   return !classList.contains("native-app") || classList.contains("intro-leaving") || classList.contains("intro-done");
 }
 
+export function useIntroGone(): boolean {
+  return useSyncExternalStore(subscribeToIntro, introGone, () => false);
+}
+
 const BUTTON =
   "flex h-14 cursor-pointer items-center justify-center rounded-2xl bg-accent px-3 text-[16px] font-semibold text-white active:opacity-80";
 
@@ -30,7 +34,7 @@ const BUTTON =
 export function MeasureSheet({ onAnswered }: { onAnswered: () => void }) {
   const d = useDict();
   const c = d.analyticsConsent;
-  const ready = useSyncExternalStore(subscribeToIntro, introGone, () => false);
+  const ready = useIntroGone();
   if (!ready) return null;
 
   function answer(granted: boolean) {

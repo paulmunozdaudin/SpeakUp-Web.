@@ -31,6 +31,7 @@ import { useNativeApp } from "@/hooks/use-native-app";
 import { useImmersive } from "@/hooks/use-immersive";
 import { usePremium } from "@/hooks/use-premium";
 import { isResultLockable } from "@/lib/plans";
+import { noteFreshResult } from "@/lib/feedback";
 
 type TabKey = "overview" | "metrics" | "transcript" | "improved" | "questions";
 
@@ -59,6 +60,14 @@ export default function ResultsPage({
   useEffect(() => {
     if (toPaywall && session) router.replace(`/premium?from=result&id=${session.id}`);
   }, [toPaywall, session, router]);
+
+  // A just-made practice whose result is really seen (not on the way to the
+  // Premium screen): leaving it may ask what they thought.
+  const seen =
+    justMade && session !== null && !toPaywall && !(isResultLockable(session) && premium.loading);
+  useEffect(() => {
+    if (seen && session) noteFreshResult(session);
+  }, [seen, session]);
 
   useEffect(() => {
     if (detailOpen) detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });

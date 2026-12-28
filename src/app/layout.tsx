@@ -7,6 +7,7 @@ import { RegisterServiceWorker } from "@/components/pwa/register-service-worker"
 import { AppTracker } from "@/components/analytics/app-tracker";
 import { AskToMeasure } from "@/components/analytics/measure-sheet";
 import { AnalyticsConsent } from "@/components/legal/analytics-consent";
+import { FeedbackPrompts } from "@/components/feedback/feedback-prompts";
 import { ErrorReporter } from "@/components/monitoring/error-reporter";
 import { AppIntro } from "@/components/native/app-intro";
 import { NativeBridge } from "@/components/native/native-bridge";
@@ -94,6 +95,7 @@ export default function RootLayout({
         <RegisterServiceWorker />
         <AnalyticsConsent />
         <AskToMeasure />
+        <FeedbackPrompts />
         <AppTracker />
         <ErrorReporter />
         <NativeBridge />
