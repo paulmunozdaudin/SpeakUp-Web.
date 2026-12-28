@@ -31,14 +31,16 @@ export function closeCurtain(look: string): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, CLOSE_MS));
 }
 
-/** Uncovers it, slowly. Nothing to do if it isn't there. */
-export function openCurtain(): void {
+/** Uncovers it, slowly; resolves once it is gone. Nothing to do if it isn't
+ *  there. */
+export function openCurtain(): Promise<void> {
   const layer = curtain;
-  if (!layer) return;
+  if (!layer) return Promise.resolve();
   curtain = null;
   window.clearTimeout(giveUp);
   layer.style.pointerEvents = "none";
   layer.style.transition = `opacity ${OPEN_MS}ms cubic-bezier(0.4, 0, 0.2, 1)`;
   layer.style.opacity = "0";
   window.setTimeout(() => layer.remove(), OPEN_MS + 100);
+  return new Promise((resolve) => window.setTimeout(resolve, OPEN_MS));
 }

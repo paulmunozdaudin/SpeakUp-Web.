@@ -20,7 +20,7 @@ import "./trial.css";
 const SLIDE = [1, 0.8, 0.68, 0.48, 0.28, 0.178, 0.125, 0.089, 0.064, 0.046, 0.031, 0.02, 0.013, 0.008, 0.005, 0.003, 0];
 
 /** The first screen: try it free. */
-function TrialIntro({ still, onNext }: { still: boolean; onNext: () => void }) {
+function TrialIntro({ covered, still, onNext }: { covered: boolean; still: boolean; onNext: () => void }) {
   const { locale } = useLocale();
   const c = TRIAL_COPY[locale];
   const headline = useRef<HTMLHeadingElement>(null);
@@ -50,7 +50,7 @@ function TrialIntro({ still, onNext }: { still: boolean; onNext: () => void }) {
           {c.introTitle[1]}
         </span>
       </h1>
-      <TrialPhone still={still} />
+      <TrialPhone covered={covered} still={still} />
       <CheckLine text={c.noPayment} />
       <button type="button" className="sigue" onClick={onNext}>
         {c.introButton}
@@ -81,9 +81,11 @@ export function TrialFlow() {
   useLightScreen();
   useScreen(allowed && !premium.isPremium ? (screen === 1 ? "trial_intro" : "trial_reminder") : null);
 
-  // From the first questions it comes up from behind the purple.
+  // From the first questions it comes up from behind the purple; the phone
+  // waits for it to be gone.
+  const [covered, setCovered] = useState(true);
   useEffect(() => {
-    const timer = window.setTimeout(openCurtain, 120);
+    const timer = window.setTimeout(() => void openCurtain().then(() => setCovered(false)), 120);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -141,7 +143,7 @@ export function TrialFlow() {
     <div className="trial fixed inset-0 z-40 overflow-hidden bg-background text-foreground" style={{ "--zoom": zoom } as CSSProperties}>
       {(screen === 1 || sliding) && (
         <div ref={first} inert={screen === 2} className="absolute inset-0 bg-background">
-          <TrialIntro still={screen === 2} onNext={showSecond} />
+          <TrialIntro covered={covered} still={screen === 2} onNext={showSecond} />
         </div>
       )}
       {screen === 2 && (

@@ -32,6 +32,19 @@ let lastWanted: PlanId = DEFAULT_PLAN;
    took three lines and the picture disappeared. The other screens scroll and
    keep it. */
 
+/** In the address of this screen when there is no screen of the app to go
+ *  back to. */
+const NOTHING_BEHIND = "start";
+
+/** Whether "back" leads to a screen of the app the person was on. */
+function hasScreenBehind(): boolean {
+  const query = new URLSearchParams(window.location.search);
+  if (query.get("from") === "onboarding" || query.has(NOTHING_BEHIND)) return false;
+  // Older iPhones don't say: then, whether anything was ever opened before.
+  const { navigation } = window as { navigation?: { canGoBack?: boolean } };
+  return navigation?.canGoBack ?? window.history.length > 1;
+}
+
 /** The picture takes the room left above the headline; with less than this
  *  (small phones) there is none. */
 const HERO_MIN_HEIGHT = 170;
@@ -75,8 +88,10 @@ function DotRow({ children }: { children: ReactNode }) {
 /**
  * The Premium screen of the apps, the only paywall: Eloq in use, one
  * headline, the plans the store offers and one button, all on screen without
- * scrolling. Without Premium it can't be closed; whoever can still try it
- * free can go back to the screens about the trial (/trial).
+ * scrolling. Without Premium it can't be closed. Opened from inside the app,
+ * it can be left the way it was entered; from the first questions or as the
+ * app opens, whoever can still try it free can go back to the screens about
+ * the trial (/trial).
  *
  * Every number comes from the store (price, currency, free days) or is
  * worked out from it (price per week, saving), so a change there shows here
@@ -153,18 +168,36 @@ export function AppPaywall() {
     };
   }, [store]);
 
-  // Back to the screens about the free trial, only once the store has said
-  // there is one. Android's own "back" does the same, and nothing else: never
-  // back to the questions.
-  const canGoBack = offersTrial(store);
+  // Whether they were somewhere in the app before this screen: then "back",
+  // the arrow's and Android's, is the usual one. Not so for whoever comes from
+  // the first questions or opens the app here: only they go back to the
+  // screens about the free trial, once the store has said there is one, and
+  // never to the questions.
+  // Looked at once the address and the history are this screen's (after the
+  // first draw); until then, neither.
+  const [inside, setInside] = useState<boolean>();
+  useEffect(() => {
+    const timer = window.setTimeout(() => setInside(hasScreenBehind()));
+    return () => window.clearTimeout(timer);
+  }, []);
+  const toTrial = inside === false && offersTrial(store);
+  // Said in the address, so it is still known coming back here.
+  useEffect(() => {
+    if (inside !== false) return;
+    const query = new URLSearchParams(window.location.search);
+    if (query.has(NOTHING_BEHIND)) return;
+    query.set(NOTHING_BEHIND, "1");
+    window.history.replaceState(null, "", `?${query}`);
+  }, [inside]);
   function goBack() {
-    if (!canGoBack) return;
+    if (inside) return router.back();
+    if (!toTrial) return;
     const query = new URLSearchParams(window.location.search);
     query.delete("restore");
     query.set("screen", "2");
     router.replace(`/trial?${query}`);
   }
-  useAndroidBack(goBack);
+  useAndroidBack(goBack, inside === false);
 
   const prices: Products = store ?? {};
   const offered = PLAN_IDS.filter((plan) => prices[plan]);
@@ -220,7 +253,9 @@ export function AppPaywall() {
   async function handleSignIn() {
     setBusy(true);
     if (user) await signOut();
-    router.push(`/login?next=${encodeURIComponent("/premium?restore=1")}`);
+    // Coming back here from there, "back" must not lead to the sign-in.
+    const next = inside ? "/premium?restore=1" : `/premium?restore=1&${NOTHING_BEHIND}=1`;
+    router.push(`/login?next=${encodeURIComponent(next)}`);
   }
 
   const storeName = isAndroidApp() ? "Google Play" : { es: "la App Store", en: "the App Store", fr: "l'App Store" }[locale];
@@ -293,7 +328,7 @@ export function AppPaywall() {
     <div className="fixed inset-0 z-40 overflow-y-auto bg-background" style={{ "--zoom": zoom } as CSSProperties}>
       <div className="mx-auto flex min-h-full w-full max-w-md flex-col px-4 pb-[calc(env(safe-area-inset-bottom)+8px)] pt-[calc(env(safe-area-inset-top)+4px)]">
         <div className="relative z-10 flex h-11 shrink-0 items-center">
-          {canGoBack && (
+          {(inside || toTrial) && (
             <button
               type="button"
               onClick={goBack}

@@ -3,15 +3,15 @@
 import { useEffect, useRef } from "react";
 import { isAndroidApp } from "@/lib/native";
 
-/** While mounted, Android's "back" button (or gesture) does this instead of
- *  going back in the history. */
-export function useAndroidBack(onBack: () => void): void {
+/** While mounted and `active`, Android's "back" button (or gesture) does this
+ *  instead of going back in the history. */
+export function useAndroidBack(onBack: () => void, active = true): void {
   const latest = useRef(onBack);
   useEffect(() => {
     latest.current = onBack;
   });
   useEffect(() => {
-    if (!isAndroidApp()) return;
+    if (!active || !isAndroidApp()) return;
     let gone = false;
     let remove: (() => void) | undefined;
     void import("@capacitor/app")
@@ -25,5 +25,5 @@ export function useAndroidBack(onBack: () => void): void {
       gone = true;
       remove?.();
     };
-  }, []);
+  }, [active]);
 }

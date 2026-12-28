@@ -69,6 +69,29 @@ function scrolled(t: number, end: number): number {
 /** Heights of the bars of the voice. */
 const VOICE = [14, 21, 26, 29, 31, 29, 26, 21, 14];
 
+/** The words drawn in the phone are part of a picture: they must not grow
+ *  with the letter size of the phone (Android). Whether this one grows them is
+ *  measured, against a canvas, which never does; only then are they made
+ *  smaller by as much. */
+function keepLetterSize(root: HTMLElement) {
+  const svg = root.querySelector("svg")!;
+  const probe = document.createElementNS("http://www.w3.org/2000/svg", "text");
+  probe.setAttribute("font-size", "100");
+  probe.textContent = "Grabando 0123456789";
+  svg.appendChild(probe);
+  const context = document.createElement("canvas").getContext("2d");
+  if (context) context.font = `100px ${getComputedStyle(probe).fontFamily}`;
+  const drawn = context?.measureText(probe.textContent).width;
+  const grown = drawn ? probe.getComputedTextLength() / drawn : 1;
+  probe.remove();
+  // Anything far from a real letter size is a bad measure: left as it is.
+  if (Math.abs(grown - 1) < 0.05 || grown < 0.5 || grown > 2.5) return;
+  root.querySelectorAll<SVGElement>("svg [font-size]").forEach((words) => {
+    words.dataset.size ??= words.getAttribute("font-size")!;
+    words.setAttribute("font-size", String(Number(words.dataset.size) / grown));
+  });
+}
+
 /** The pills of the recording screen are drawn for the Spanish words: in the
  *  other languages, around theirs. */
 function fitPills(root: HTMLElement) {
@@ -90,11 +113,12 @@ function fitPills(root: HTMLElement) {
 }
 
 /**
- * The phone of the first screen, showing a practice on a loop. `still`: it
+ * The phone of the first screen, showing a practice on a loop. `covered`:
+ * something is still over it, so it doesn't start (nor show). `still`: it
  * stays as it is (the next screen is covering it). With reduced motion it
  * shows the result, without moving.
  */
-export function TrialPhone({ still }: { still: boolean }) {
+export function TrialPhone({ covered, still }: { covered: boolean; still: boolean }) {
   const d = useDict();
   const { locale } = useLocale();
   const hole = useRef<HTMLDivElement>(null);
@@ -106,6 +130,7 @@ export function TrialPhone({ still }: { still: boolean }) {
   const html = useMemo(() => ({ __html: phoneMarkup(d, TRIAL_COPY[locale].demo, locale) }), [d, locale]);
 
   useEffect(() => {
+    if (covered) return;
     const root = hole.current!;
     const part = <E extends Element = HTMLElement>(name: string) => root.querySelector(`[data-part="${name}"]`) as unknown as E;
     const voice = part<SVGGElement>("voz");
@@ -208,10 +233,12 @@ export function TrialPhone({ still }: { still: boolean }) {
     let resized: (() => void) | undefined;
     void document.fonts.ready.then(() => {
       if (gone) return;
+      keepLetterSize(root);
       if (locale !== "es") fitPills(root);
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         resized = () => paint(4.55);
         resized();
+        root.style.visibility = "";
         window.addEventListener("resize", resized);
         observer = new ResizeObserver(resized);
         observer.observe(root);
@@ -222,6 +249,7 @@ export function TrialPhone({ still }: { still: boolean }) {
           frame = requestAnimationFrame(step);
         };
         paint(0);
+        root.style.visibility = "";
         frame = requestAnimationFrame(step);
       }
     });
@@ -231,7 +259,7 @@ export function TrialPhone({ still }: { still: boolean }) {
       observer?.disconnect();
       if (resized) window.removeEventListener("resize", resized);
     };
-  }, [d, locale, html]);
+  }, [covered, d, locale, html]);
 
-  return <div ref={hole} aria-hidden className="hueco" dangerouslySetInnerHTML={html} />;
+  return <div ref={hole} aria-hidden className="hueco" style={{ visibility: "hidden" }} dangerouslySetInnerHTML={html} />;
 }
