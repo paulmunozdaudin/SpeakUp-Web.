@@ -11,6 +11,7 @@ interface ThemeContextValue {
   resolvedTheme: "light" | "dark";
   setTheme: (theme: Theme) => void;
   setDarkScreen: (colour: string | null) => void;
+  setLightScreen: (on: boolean) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -66,6 +67,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(readStoredTheme);
   const [deviceDark, setDeviceDark] = useState(deviceIsDark);
   const [darkScreen, setDarkScreen] = useState<string | null>(null);
+  const [lightScreen, setLightScreen] = useState(false);
 
   // "System" follows the device, also while the app is open.
   useEffect(() => {
@@ -78,23 +80,26 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const resolvedTheme: "light" | "dark" =
     theme === "system" ? (deviceDark ? "dark" : "light") : theme;
 
+  /** What is on the screen: a few screens are only drawn in light. */
+  const shownTheme = lightScreen ? "light" : resolvedTheme;
+
   // Keep the <html> class in sync (the init script handles first paint).
   useEffect(() => {
-    const dark = resolvedTheme === "dark";
+    const dark = shownTheme === "dark";
     document.documentElement.classList.toggle("dark", dark);
     // The browser's own bars (and form controls) follow the chosen theme,
     // not only the device's.
     document.documentElement.style.colorScheme = dark ? "dark" : "light";
-  }, [resolvedTheme]);
+  }, [shownTheme]);
 
   // The phone's bar goes with what is on screen, whatever the theme.
   useEffect(() => {
-    const dark = darkScreen !== null || resolvedTheme === "dark";
+    const dark = darkScreen !== null || shownTheme === "dark";
     document
       .querySelectorAll('meta[name="theme-color"]')
       .forEach((meta) => meta.setAttribute("content", darkScreen ?? (dark ? "#09090b" : "#fafafa")));
     void syncStatusBar(dark);
-  }, [resolvedTheme, deviceDark, darkScreen]);
+  }, [shownTheme, deviceDark, darkScreen]);
 
   const setTheme = useCallback((next: Theme) => {
     try {
@@ -106,7 +111,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme, setDarkScreen }}>
+    <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme, setDarkScreen, setLightScreen }}>
       {children}
     </ThemeContext.Provider>
   );
@@ -128,6 +133,15 @@ export function useDarkScreen(colour: string | null): void {
     setDarkScreen(colour);
     return () => setDarkScreen(null);
   }, [colour, setDarkScreen]);
+}
+
+/** While mounted, the screen is seen in light whatever theme was chosen. */
+export function useLightScreen(): void {
+  const { setLightScreen } = useTheme();
+  useEffect(() => {
+    setLightScreen(true);
+    return () => setLightScreen(false);
+  }, [setLightScreen]);
 }
 
 /**

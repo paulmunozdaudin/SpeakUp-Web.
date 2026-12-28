@@ -7,16 +7,17 @@ import { ArrowLeft, Check } from "lucide-react";
 import { useTheme } from "@/components/theme/theme-provider";
 import { useScreen } from "@/hooks/use-screen";
 import { useUser } from "@/hooks/use-user";
+import { useAndroidBack } from "@/hooks/use-android-back";
 import { logEvent } from "@/lib/analytics";
 import { fill } from "@/lib/challenges";
 import { useDict, useLocale } from "@/lib/i18n";
 import { hapticSuccess, hapticTap, isAndroidApp } from "@/lib/native";
-import { cameFromQuestions } from "@/lib/onboarding";
 import { PAYWALL_COPY, storeCopy, trialText } from "@/lib/paywall-copy";
 import { DEFAULT_PLAN, formatPrice, PLAN_IDS, planSaving, pricePerWeek, type PlanId } from "@/lib/plans";
-import { lastStoreProducts, loadStoreProducts, purchasePlan, restorePurchases, type StoreProduct } from "@/lib/purchases";
+import { lastStoreProducts, loadStoreProducts, offersTrial, purchasePlan, restorePurchases, type StoreProduct } from "@/lib/purchases";
 import { openCurtain } from "@/lib/purple-curtain";
 import { scheduleTrialReminder } from "@/lib/reminders";
+import { textZoom } from "@/lib/text-zoom";
 import { signOut } from "@/services/auth.service";
 import { cn } from "@/utils/cn";
 
@@ -26,20 +27,10 @@ type Products = Partial<Record<PlanId, StoreProduct>>;
  *  or the privacy page, the screen is as it was. */
 let lastWanted: PlanId = DEFAULT_PLAN;
 
-/** How much the phone enlarges the text: Android applies its font size
- *  setting inside the app too (1.5 is 150 %); on the iPhone it is always 1.
- *  This screen has to fit whole, so its text cancels that (--zoom, below) and
- *  keeps the size of the design: enlarged, the headline took three lines and
- *  the picture disappeared. The other screens scroll and keep it. */
-function textZoom(): number {
-  const probe = document.createElement("div");
-  probe.textContent = "x";
-  probe.style.cssText = "position:absolute;visibility:hidden;font-size:100px;line-height:1";
-  document.body.appendChild(probe);
-  const zoom = probe.offsetHeight / 100;
-  probe.remove();
-  return zoom > 0 ? zoom : 1;
-}
+/* This screen has to fit whole, so its text cancels the phone's letter size
+   (--zoom, below) and keeps the size of the design: enlarged, the headline
+   took three lines and the picture disappeared. The other screens scroll and
+   keep it. */
 
 /** The picture takes the room left above the headline; with less than this
  *  (small phones) there is none. */
@@ -84,8 +75,8 @@ function DotRow({ children }: { children: ReactNode }) {
 /**
  * The Premium screen of the apps, the only paywall: Eloq in use, one
  * headline, the plans the store offers and one button, all on screen without
- * scrolling. Without Premium it can't be closed; whoever comes from the
- * first questions can go back to them.
+ * scrolling. Without Premium it can't be closed; whoever can still try it
+ * free can go back to the screens about the trial (/trial).
  *
  * Every number comes from the store (price, currency, free days) or is
  * worked out from it (price per week, saving), so a change there shows here
@@ -111,7 +102,6 @@ export function AppPaywall() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; signIn?: boolean } | null>(null);
   // Read once: this screen only exists in the browser (AppOnly).
-  const [fromQuestions] = useState(cameFromQuestions);
   const [zoom] = useState(textZoom);
 
   useScreen("paywall_plans");
@@ -162,6 +152,19 @@ export function AppPaywall() {
       document.removeEventListener("visibilitychange", again);
     };
   }, [store]);
+
+  // Back to the screens about the free trial, only once the store has said
+  // there is one. Android's own "back" does the same, and nothing else: never
+  // back to the questions.
+  const canGoBack = offersTrial(store);
+  function goBack() {
+    if (!canGoBack) return;
+    const query = new URLSearchParams(window.location.search);
+    query.delete("restore");
+    query.set("screen", "2");
+    router.replace(`/trial?${query}`);
+  }
+  useAndroidBack(goBack);
 
   const prices: Products = store ?? {};
   const offered = PLAN_IDS.filter((plan) => prices[plan]);
@@ -290,14 +293,15 @@ export function AppPaywall() {
     <div className="fixed inset-0 z-40 overflow-y-auto bg-background" style={{ "--zoom": zoom } as CSSProperties}>
       <div className="mx-auto flex min-h-full w-full max-w-md flex-col px-4 pb-[calc(env(safe-area-inset-bottom)+8px)] pt-[calc(env(safe-area-inset-top)+4px)]">
         <div className="relative z-10 flex h-11 shrink-0 items-center">
-          {fromQuestions && (
-            <Link
-              href="/welcome?back=1"
+          {canGoBack && (
+            <button
+              type="button"
+              onClick={goBack}
               aria-label={d.appLegal.back}
-              className="-ml-2 flex h-11 w-11 items-center justify-center rounded-full text-foreground"
+              className="-ml-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-foreground"
             >
               <ArrowLeft className="h-6 w-6" />
-            </Link>
+            </button>
           )}
         </div>
 

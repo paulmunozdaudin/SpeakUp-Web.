@@ -198,6 +198,13 @@ const missingPlans = (products: StoreProducts) => PLAN_IDS.filter((plan) => !pro
 
 const RETRY_AFTER_MS = 1500;
 
+/** Whether this person can still try the yearly plan for two days or more:
+ *  with less there is no reminder before the end, which the screens about the
+ *  trial promise. */
+export function offersTrial(products: StoreProducts | null | undefined): boolean {
+  return (products?.yearly?.trialDays ?? 0) >= 2;
+}
+
 /** The query under way, shared by everyone who asks meanwhile. */
 let loading: Promise<StoreProducts | null> | null = null;
 
