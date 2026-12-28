@@ -32,11 +32,11 @@ let lastWanted: PlanId = DEFAULT_PLAN;
    took three lines and the picture disappeared. The other screens scroll and
    keep it. */
 
-/** In the address of this screen when there is no screen of the app to go
- *  back to. */
+/** In the address of this screen when there was no screen of the app before
+ *  it. */
 const NOTHING_BEHIND = "start";
 
-/** Whether "back" leads to a screen of the app the person was on. */
+/** Whether they were on a screen of the app before this one. */
 function hasScreenBehind(): boolean {
   const query = new URLSearchParams(window.location.search);
   if (query.get("from") === "onboarding" || query.has(NOTHING_BEHIND)) return false;
@@ -88,10 +88,9 @@ function DotRow({ children }: { children: ReactNode }) {
 /**
  * The Premium screen of the apps, the only paywall: Eloq in use, one
  * headline, the plans the store offers and one button, all on screen without
- * scrolling. Without Premium it can't be closed. Opened from inside the app,
- * it can be left the way it was entered; from the first questions or as the
- * app opens, whoever can still try it free can go back to the screens about
- * the trial (/trial).
+ * scrolling. Without Premium it can't be closed. Coming from the first
+ * questions or as the app opens, whoever can still try it free can go back to
+ * the screens about the trial (/trial).
  *
  * Every number comes from the store (price, currency, free days) or is
  * worked out from it (price per week, saving), so a change there shows here
@@ -168,9 +167,9 @@ export function AppPaywall() {
     };
   }, [store]);
 
-  // Whether they were somewhere in the app before this screen: then "back",
-  // the arrow's and Android's, is the usual one. Not so for whoever comes from
-  // the first questions or opens the app here: only they go back to the
+  // Whether they were somewhere in the app before this screen: then there is
+  // no arrow, and Android's "back" is the usual one. Not so for whoever comes
+  // from the first questions or opens the app here: only they go back to the
   // screens about the free trial, once the store has said there is one, and
   // never to the questions.
   // Looked at once the address and the history are this screen's (after the
@@ -190,7 +189,6 @@ export function AppPaywall() {
     window.history.replaceState(null, "", `?${query}`);
   }, [inside]);
   function goBack() {
-    if (inside) return router.back();
     if (!toTrial) return;
     const query = new URLSearchParams(window.location.search);
     query.delete("restore");
@@ -328,7 +326,7 @@ export function AppPaywall() {
     <div className="fixed inset-0 z-40 overflow-y-auto bg-background" style={{ "--zoom": zoom } as CSSProperties}>
       <div className="mx-auto flex min-h-full w-full max-w-md flex-col px-4 pb-[calc(env(safe-area-inset-bottom)+8px)] pt-[calc(env(safe-area-inset-top)+4px)]">
         <div className="relative z-10 flex h-11 shrink-0 items-center">
-          {(inside || toTrial) && (
+          {toTrial && (
             <button
               type="button"
               onClick={goBack}
