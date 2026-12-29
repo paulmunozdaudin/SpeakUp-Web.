@@ -15,6 +15,7 @@ import {
   SCORE_SCALE,
   strictAverage,
 } from "@/services/analysis/engine";
+import { judgeStops, matchWords, plainWords, type StopPiece } from "@/lib/reading-stops";
 import { en, es, fr } from "@/lib/i18n/translations";
 
 const DICTS = { en, es, fr };
@@ -50,6 +51,9 @@ interface EvaluateInput {
   prompt: string;
   /** "reading" only: the text that had to be read aloud. */
   sourceText?: string;
+  /** "reading" only: the take transcribed between its silences; undefined
+   *  when it couldn't be measured. */
+  stopPieces?: StopPiece[];
   /** Long blanks measured from the mic; undefined when not measured. */
   blanks?: number;
   /** "eyeContact" only: measured on the device from the front camera. */
@@ -128,49 +132,16 @@ const JUDGE_MODELS = ["gpt-4o", "gpt-4o-mini"] as const;
 /** An off-topic take can't score above this, however fluent it was. */
 const OFF_TOPIC_CAP = 30;
 
-function words(text: string): string[] {
-  return text
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .split(/[^\p{L}\p{N}']+/u)
-    .filter(Boolean);
-}
-
 /** Word-level LCS between the text and what was read: which words of the
  *  source were read, and which spoken words weren't in the text. */
 function alignReading(source: string, transcript: string) {
   const displayWords = source.split(/\s+/).filter(Boolean);
-  const src = displayWords.map((w) => words(w).join(""));
-  const spoken = words(transcript);
-  const n = src.length;
-  const m = spoken.length;
-  const dp: number[][] = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
-  for (let i = n - 1; i >= 0; i--) {
-    for (let j = m - 1; j >= 0; j--) {
-      dp[i][j] =
-        src[i] && src[i] === spoken[j]
-          ? dp[i + 1][j + 1] + 1
-          : Math.max(dp[i + 1][j], dp[i][j + 1]);
-    }
-  }
-  const read = new Array(n).fill(false);
-  const inserted: string[] = [];
-  let i = 0;
-  let j = 0;
-  while (i < n && j < m) {
-    if (src[i] && src[i] === spoken[j]) {
-      read[i] = true;
-      i++;
-      j++;
-    } else if (dp[i + 1][j] >= dp[i][j + 1]) {
-      i++;
-    } else {
-      inserted.push(spoken[j]);
-      j++;
-    }
-  }
-  inserted.push(...spoken.slice(j));
+  const src = displayWords.map((w) => plainWords(w).join(""));
+  const spoken = plainWords(transcript);
+  const at = matchWords(src, spoken);
+  const read = at.map((j) => j !== undefined);
+  const used = new Set(at);
+  const inserted = spoken.filter((_, j) => !used.has(j));
   const counted = src.filter(Boolean).length;
   const matched = read.filter((r, k) => r && src[k]).length;
   return {
@@ -433,6 +404,14 @@ export async function evaluateChallenge(
     fillerTotal = fillerTop.reduce((sum, hit) => sum + hit.count, 0);
   }
   const fillerPerMinute = Math.round((fillerTotal / minutes) * 10) / 10;
+  const stops = reading
+    ? judgeStops(
+        reading.words.map((w) => w.text),
+        reading.words.map((w) => w.read),
+        input.stopPieces,
+      )
+    : null;
+  const skippedStops = stops?.skipped.length ?? 0;
   const topFillers = fillerTop.slice(0, 2).map((f) => `"${f.word}"`).join(", ");
 
   const measured: Partial<Record<ChallengeDimension, { score: number; feedback: string }>> = {};
@@ -443,6 +422,17 @@ export async function evaluateChallenge(
   if (input.blanks !== undefined) {
     measured.pauses = { score: blanksScore(input.blanks), feedback: fb.blanks(input.blanks) };
     measured.blanks = measured.pauses;
+  }
+  // Every stop read straight through lowers "pauses" by its share, down to
+  // 0 with none made — which alone keeps the total at 56 or less. No new
+  // text on screen: the stock "you kept the flow" line would praise them,
+  // so it is left out.
+  if (stops?.measured) {
+    const stopsScore = clamp(100 - (skippedStops / stops.expected) * 100);
+    measured.pauses = {
+      score: Math.min(stopsScore, measured.pauses?.score ?? 100),
+      feedback: skippedStops === 0 || input.blanks ? (measured.pauses?.feedback ?? "") : "",
+    };
   }
   measured.fillers = {
     score: fillersScore(fillerPerMinute),
@@ -464,6 +454,10 @@ export async function evaluateChallenge(
       : "",
     reading
       ? `- reading accuracy: ${reading.accuracy}% of the text's words were read; missed: ${reading.missed.slice(0, 15).join(", ") || "none"}`
+      : "",
+    // No count and no places: the model must not give them away.
+    skippedStops
+      ? "- stops at punctuation: the reader ran straight past places where the text asks for a pause. NEVER praise their pauses anywhere (summary, strengths, tips); in the pauses feedback, tell them to pause briefly at each comma and a little longer at each period. Never say how many or which ones."
       : "",
   ]
     .filter(Boolean)
@@ -529,7 +523,7 @@ export async function evaluateChallenge(
       blanks: input.blanks ?? null,
       ...(input.eyeContact ? { eyeContact: input.eyeContact.percent, lookAways: input.eyeContact.lookAways } : {}),
     },
-    ...(reading ? { reading: { accuracy: reading.accuracy, words: reading.words } } : {}),
+    ...(reading && stops ? { reading: { accuracy: reading.accuracy, words: reading.words, stops } } : {}),
   };
   const dict = DICTS[language];
   const sorted = [...dimensions].sort((a, b) => b.score - a.score);

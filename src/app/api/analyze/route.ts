@@ -7,6 +7,7 @@ import { HeuristicAnalysisProvider } from "@/services/ai/heuristic-provider";
 import type { AnalysisFrame } from "@/services/ai/provider";
 import { evaluateBacFrancaisOral } from "@/services/ai/bac-francais-evaluator";
 import { evaluateChallenge } from "@/services/ai/challenge-evaluator";
+import type { StopPiece } from "@/lib/reading-stops";
 
 export const runtime = "nodejs";
 export const maxDuration = 60; // the LLM call can take a while
@@ -45,9 +46,23 @@ interface AnalyzeBody {
   challengeType?: ChallengeType;
   /** "reading" challenges only: the text that had to be read aloud. */
   sourceText?: string;
+  /** "reading" only: the take transcribed piece by piece between silences. */
+  stopPieces?: StopPiece[];
 }
 
 const MAX_SOURCE_TEXT_CHARS = 4000;
+/** Keep in sync with MAX_PIECES in services/transcription.service. */
+const MAX_STOP_PIECES = 150;
+
+function isValidStopPiece(value: unknown): value is StopPiece {
+  if (!value || typeof value !== "object") return false;
+  const p = value as Record<string, unknown>;
+  return (
+    typeof p.text === "string" &&
+    p.text.length <= MAX_SOURCE_TEXT_CHARS &&
+    (p.afterBreak === undefined || typeof p.afterBreak === "boolean")
+  );
+}
 
 /** Bounds the request body against an abusive/buggy client; a real
  *  presentation only produces a handful of these. */
@@ -97,6 +112,10 @@ function isValidBody(body: unknown): body is AnalyzeBody {
       CHALLENGE_TYPES.includes(b.challengeType as ChallengeType)) &&
     (b.sourceText === undefined ||
       (typeof b.sourceText === "string" && b.sourceText.length <= MAX_SOURCE_TEXT_CHARS)) &&
+    (b.stopPieces === undefined ||
+      (Array.isArray(b.stopPieces) &&
+        b.stopPieces.length <= MAX_STOP_PIECES &&
+        b.stopPieces.every(isValidStopPiece))) &&
     (b.eyeContact === undefined ||
       (typeof b.eyeContact === "object" &&
         b.eyeContact !== null &&
@@ -171,6 +190,7 @@ export async function POST(request: Request) {
             durationSeconds: body.durationSeconds,
             prompt: body.title,
             sourceText: body.sourceText,
+            stopPieces: body.stopPieces,
             blanks: body.pauses?.length,
             eyeContact:
               body.challengeType === "eyeContact" && body.eyeContact

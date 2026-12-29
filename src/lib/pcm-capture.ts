@@ -34,6 +34,8 @@ export interface AudioSegment {
   /** How much of it had someone speaking — the server uses it to tell a
    *  transcript that came back incomplete from a short answer. */
   speechSeconds: number;
+  /** Where in it (seconds) the speaker had pressed pause. */
+  breaks?: number[];
 }
 
 /** Runs in the audio thread: forwards each block of samples untouched. */
@@ -81,7 +83,7 @@ class Resampler {
   }
 }
 
-function encodeWav(samples: Int16Array): Blob {
+export function encodeWav(samples: Int16Array): Blob {
   const header = new ArrayBuffer(44);
   const view = new DataView(header);
   const write = (offset: number, text: string) => {
@@ -115,6 +117,8 @@ export class PcmCapture {
   private total = 0;
   /** Where the last live chunk ended (in 16 kHz samples). */
   private chunkStart = 0;
+  /** Where the recording was paused and resumed (in 16 kHz samples). */
+  private breaks: number[] = [];
   private recording = false;
   /** Level of the latest block (0–1), for the on-screen meter. */
   level = 0;
@@ -194,6 +198,7 @@ export class PcmCapture {
   }
 
   resume() {
+    this.breaks.push(this.total);
     this.recording = true;
   }
 
@@ -232,7 +237,7 @@ export class PcmCapture {
       offset += block.length;
     }
     this.blocks = [];
-    return splitIntoSegments(all);
+    return splitIntoSegments(all, this.breaks);
   }
 
   dispose() {
@@ -254,7 +259,7 @@ export class PcmCapture {
 /** Cuts the take at quiet moments into segments under SEGMENT_MAX_SECONDS,
  *  and drops segments with nobody speaking in them (sending silence only
  *  invites the recogniser to invent words). */
-function splitIntoSegments(samples: Float32Array): AudioSegment[] {
+function splitIntoSegments(samples: Float32Array, breaks: number[] = []): AudioSegment[] {
   const frames = Math.floor(samples.length / FRAME);
   const rms = new Float32Array(frames);
   for (let f = 0; f < frames; f++) {
@@ -312,7 +317,12 @@ function splitIntoSegments(samples: Float32Array): AudioSegment[] {
       const s = Math.max(-1, Math.min(1, samples[from + i]));
       pcm[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
     }
-    segments.push({ blob: encodeWav(pcm), seconds: Math.round(((to - from) / PCM_RATE) * 10) / 10, speechSeconds });
+    segments.push({
+      blob: encodeWav(pcm),
+      seconds: Math.round(((to - from) / PCM_RATE) * 10) / 10,
+      speechSeconds,
+      breaks: breaks.filter((at) => at >= from && at < to).map((at) => (at - from) / PCM_RATE),
+    });
   }
   return segments;
 }

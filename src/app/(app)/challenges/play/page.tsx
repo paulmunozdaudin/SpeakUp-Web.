@@ -39,6 +39,7 @@ import { checkFreeQuota, QuotaExceededError } from "@/services/sessions.service"
 import { paywallHref } from "@/lib/paywall-entry";
 import type { PauseEvent } from "@/hooks/use-speech-recorder";
 import type { AudioSegment } from "@/lib/pcm-capture";
+import type { StopPiece } from "@/lib/reading-stops";
 import { reportClientError } from "@/utils/report-error";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { usePracticeTracker } from "@/hooks/use-practice-tracker";
@@ -175,6 +176,7 @@ export default function ChallengePlayPage() {
     durationSeconds: number,
     _frames?: unknown,
     pauses?: PauseEvent[],
+    stopPieces?: StopPiece[],
   ) {
     if (!pick) return;
     if (durationSeconds < MIN_SPEECH_SECONDS) {
@@ -214,6 +216,7 @@ export default function ChallengePlayPage() {
         targetDurationMinutes: 1,
         analysisMode: "voice",
         pauses,
+        stopPieces,
         eyeContact: isEyeContact ? eyeContactResult(eyeStatsRef.current) : undefined,
         sourceText: challengeText(pick, language) ?? undefined,
         challenge: {
@@ -445,6 +448,7 @@ export default function ChallengePlayPage() {
               targetDurationMinutes={1}
               analysisMode="voice"
               onFinish={handleFinish}
+              measureStops={type === "reading"}
               disabled={analyzing}
               stages={stages}
               stageHints={d.appUi.stageHints[type]}
@@ -517,6 +521,7 @@ export default function ChallengePlayPage() {
               targetDurationMinutes={1}
               analysisMode="voice"
               onFinish={handleFinish}
+              measureStops={type === "reading"}
               disabled={analyzing}
               onRecordingChange={handleRecording}
               levelRef={micLevelRef}

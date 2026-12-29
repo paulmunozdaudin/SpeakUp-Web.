@@ -16,6 +16,7 @@ import type {
 } from "@/types";
 import type { CapturedFrame } from "@/utils/video-frames";
 import type { PauseEvent } from "@/hooks/use-speech-recorder";
+import type { StopPiece } from "@/lib/reading-stops";
 import {
   checkFreeQuota,
   createSession,
@@ -44,6 +45,9 @@ export interface AnalyzeInput {
   challenge?: ChallengeInfo;
   /** "reading" challenges only: the text that had to be read aloud. */
   sourceText?: string;
+  /** "reading" only: the audio transcribed piece by piece between its
+   *  silences; absent when the stops couldn't be measured. */
+  stopPieces?: StopPiece[];
 }
 
 export async function analyzeAndSave(

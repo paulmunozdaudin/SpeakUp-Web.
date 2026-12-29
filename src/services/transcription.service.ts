@@ -2,13 +2,18 @@
 
 import { aiHeaders } from "@/lib/ai-access";
 import type { SpeechLanguage } from "@/types";
-import type { AudioSegment } from "@/lib/pcm-capture";
+import { encodeWav, PCM_RATE, type AudioSegment } from "@/lib/pcm-capture";
+import { splitAtSilences, type StopPiece } from "@/lib/reading-stops";
 import { reportClientError } from "@/utils/report-error";
 
 /** Keep in sync with MAX_AUDIO_BYTES in /api/transcribe. */
 const MAX_UPLOAD_BYTES = 4_400_000;
 /** Segments transcribed at the same time. */
 const CONCURRENCY = 3;
+/** The same for the short pieces between silences (see transcribePieces). */
+const PIECE_CONCURRENCY = 5;
+/** Keep in sync with MAX_STOP_PIECES in /api/analyze. */
+const MAX_PIECES = 150;
 
 async function transcribeOne(segment: AudioSegment, language: SpeechLanguage): Promise<string | null> {
   const { blob, speechSeconds, seconds } = segment;
@@ -45,6 +50,65 @@ async function transcribeOne(segment: AudioSegment, language: SpeechLanguage): P
   return null;
 }
 
+/** Transcribes each segment, a few at a time; null where one failed. */
+async function transcribeAll(
+  segments: AudioSegment[],
+  language: SpeechLanguage,
+  concurrency: number,
+): Promise<(string | null)[]> {
+  const results: (string | null)[] = new Array(segments.length).fill(null);
+  let next = 0;
+  async function worker() {
+    while (next < segments.length) {
+      const index = next++;
+      results[index] = await transcribeOne(segments[index], language);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, segments.length) }, worker));
+  return results;
+}
+
+/**
+ * Surprise reading: cuts our own WAV recording at its silences and
+ * transcribes each piece, to know between which words the reader stopped.
+ * Null when it can't be measured: not our WAV (backup recorder), noise, or
+ * a piece that failed. Never throws.
+ */
+export async function transcribePieces(
+  segments: AudioSegment[],
+  language: SpeechLanguage,
+): Promise<StopPiece[] | null> {
+  try {
+    if (segments.length === 0 || segments.some((s) => s.blob.type !== "audio/wav")) return null;
+    // Back to one run of samples (encodeWav writes a 44-byte header).
+    const parts = await Promise.all(segments.map(async (s) => new Int16Array(await s.blob.arrayBuffer(), 44)));
+    const samples = new Int16Array(parts.reduce((sum, part) => sum + part.length, 0));
+    const breaks: number[] = [];
+    let offset = 0;
+    parts.forEach((part, i) => {
+      samples.set(part, offset);
+      for (const at of segments[i].breaks ?? []) breaks.push(offset + Math.round(at * PCM_RATE));
+      offset += part.length;
+    });
+    const pieces = splitAtSilences(samples, PCM_RATE, breaks);
+    if (!pieces || pieces.length === 0 || pieces.length > MAX_PIECES) return null;
+    const texts = await transcribeAll(
+      pieces.map(({ from, to, speechSeconds }) => ({
+        blob: encodeWav(samples.slice(from, to)),
+        seconds: Math.round(((to - from) / PCM_RATE) * 10) / 10,
+        speechSeconds,
+      })),
+      language,
+      PIECE_CONCURRENCY,
+    );
+    if (texts.includes(null)) return null;
+    return pieces.map(({ afterBreak }, i) => ({ text: texts[i] as string, ...(afterBreak ? { afterBreak } : {}) }));
+  } catch (e) {
+    reportClientError("transcription", e instanceof Error ? e.message : String(e));
+    return null;
+  }
+}
+
 /**
  * Transcribes the recorded audio server-side (/api/transcribe), segment by
  * segment, and joins the pieces in order. Returns null — never throws —
@@ -56,15 +120,7 @@ export async function transcribeRecording(
   language: SpeechLanguage,
 ): Promise<string | null> {
   if (segments.length === 0) return null;
-  const results: (string | null)[] = new Array(segments.length).fill(null);
-  let next = 0;
-  async function worker() {
-    while (next < segments.length) {
-      const index = next++;
-      results[index] = await transcribeOne(segments[index], language);
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, segments.length) }, worker));
+  const results = await transcribeAll(segments, language, CONCURRENCY);
   const failed = results.filter((text) => text === null).length;
   if (failed === segments.length) return null;
   if (failed) reportClientError("transcription", `${failed}/${segments.length} segments failed`);

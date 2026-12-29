@@ -14,7 +14,8 @@ import type { Dictionary } from "@/lib/i18n/translations";
 import { formatDuration } from "@/utils/format";
 import { cn } from "@/utils/cn";
 import { reportClientError } from "@/utils/report-error";
-import { transcribeRecording } from "@/services/transcription.service";
+import { transcribePieces, transcribeRecording } from "@/services/transcription.service";
+import type { StopPiece } from "@/lib/reading-stops";
 import type { AudioSegment } from "@/lib/pcm-capture";
 import { readyToRecord } from "@/lib/ai-consent";
 import { hapticTap } from "@/lib/native";
@@ -35,7 +36,11 @@ interface RecorderPanelProps {
     durationSeconds: number,
     frames?: CapturedFrame[],
     pauses?: PauseEvent[],
+    /** See measureStops; undefined when the stops couldn't be measured. */
+    stopPieces?: StopPiece[],
   ) => void;
+  /** Surprise reading: also find where the reader stopped. */
+  measureStops?: boolean;
   disabled?: boolean;
   /** App only: the parts of the answer, lit one after another as the time
    *  goes by (e.g. idea → example → closing). */
@@ -76,6 +81,7 @@ interface FailedTake {
   live: string;
   pauses?: PauseEvent[];
   frames?: CapturedFrame[];
+  measureStops?: boolean;
 }
 
 /** Turns a take's audio into text: the sample capture first, then the
@@ -84,7 +90,9 @@ interface FailedTake {
 async function transcribeTake(
   take: FailedTake,
   language: SpeechLanguage,
-): Promise<{ text: string | null; serverFailed: boolean }> {
+): Promise<{ text: string | null; serverFailed: boolean; stopPieces?: StopPiece[] }> {
+  // Alongside the main transcription, so the wait is hardly any longer.
+  const pieces = take.measureStops ? transcribePieces(take.segments, language) : null;
   let text: string | null = null;
   let attempted = false;
   let anyAnswer = false;
@@ -93,13 +101,15 @@ async function transcribeTake(
     text = await transcribeRecording(take.segments, language);
     if (text !== null) anyAnswer = true;
   }
+  const fromSegments = Boolean(text?.trim());
   if (!text?.trim() && take.backup && take.segments[0]?.blob !== take.backup.blob) {
     attempted = true;
     const fromBackup = await transcribeRecording([take.backup], language);
     if (fromBackup !== null) anyAnswer = true;
     if (fromBackup?.trim()) text = fromBackup;
   }
-  return { text, serverFailed: attempted && !anyAnswer };
+  const stopPieces = fromSegments ? ((await pieces) ?? undefined) : undefined;
+  return { text, serverFailed: attempted && !anyAnswer, stopPieces };
 }
 
 function pickTranscript(server: string | null, live: string): string {
@@ -154,6 +164,7 @@ export function RecorderPanel({
   levelRef,
   liveChunkRef,
   autoStart = false,
+  measureStops = false,
 }: RecorderPanelProps) {
   const d = useDict();
   const native = useNativeApp();
@@ -338,6 +349,7 @@ export function RecorderPanel({
         live: latestTranscriptRef.current,
         pauses: recorder.pauses ?? undefined,
         frames: framesRef.current,
+        measureStops,
       };
       if (take.segments.length || take.backup) setTranscribing(true);
       const result = await transcribeTake(take, language);
@@ -360,7 +372,10 @@ export function RecorderPanel({
         recorder.reset();
         return;
       }
-      onFinish(transcript, elapsed, take.frames, take.pauses);
+      // Stops only count against the text that came from this same audio,
+      // never against the browser's live one.
+      const stopPieces = transcript === result.text ? result.stopPieces : undefined;
+      onFinish(transcript, elapsed, take.frames, take.pauses, stopPieces);
     }, STOP_GRACE_MS);
     return () => {
       cancelled = true;
@@ -393,7 +408,8 @@ export function RecorderPanel({
     setCanRetry(false);
     setEmptyTake(false);
     setFailure(null);
-    onFinish(transcript, take.elapsed, take.frames, take.pauses);
+    const stopPieces = transcript === result.text ? result.stopPieces : undefined;
+    onFinish(transcript, take.elapsed, take.frames, take.pauses, stopPieces);
   }
 
   const retryButton = emptyTake && !recorder.error && canRetry && (

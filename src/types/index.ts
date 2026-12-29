@@ -3,7 +3,10 @@
  * Every feature (recording, analysis, history, profile) builds on these.
  */
 
+import type { ReadingStops } from "@/lib/reading-stops";
+
 /** Practice modes — extensible for future verticals. */
+
 export type PracticeMode =
   | "presentation"
   | "startup-pitch"
@@ -279,6 +282,9 @@ export interface ChallengeEvaluation {
     accuracy: number; // 0–100, share of the text's words read
     /** The source text split into words, each flagged as read or missed. */
     words: { text: string; read: boolean }[];
+    /** Stops at the punctuation (lib/reading-stops); absent in results
+     *  from before it was measured. */
+    stops?: ReadingStops;
   };
 }
 
