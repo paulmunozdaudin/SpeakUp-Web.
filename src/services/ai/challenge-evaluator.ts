@@ -15,7 +15,7 @@ import {
   SCORE_SCALE,
   strictAverage,
 } from "@/services/analysis/engine";
-import { judgeStops, matchWords, plainWords, stopsCap, type StopPiece } from "@/lib/reading-stops";
+import { judgeStops, matchWords, plainWords, scoreWithStops, type StopPiece } from "@/lib/reading-stops";
 import { en, es, fr } from "@/lib/i18n/translations";
 
 const DICTS = { en, es, fr };
@@ -423,16 +423,6 @@ export async function evaluateChallenge(
     measured.pauses = { score: blanksScore(input.blanks), feedback: fb.blanks(input.blanks) };
     measured.blanks = measured.pauses;
   }
-  // Every stop read straight through lowers "pauses" by its share (and caps
-  // the total below, see stopsCap). No new text on screen: the stock "you
-  // kept the flow" line would praise them, so it is left out.
-  if (stops?.measured) {
-    const stopsScore = clamp(100 - (skippedStops / stops.expected) * 100);
-    measured.pauses = {
-      score: Math.min(stopsScore, measured.pauses?.score ?? 100),
-      feedback: skippedStops === 0 || input.blanks ? (measured.pauses?.feedback ?? "") : "",
-    };
-  }
   measured.fillers = {
     score: fillersScore(fillerPerMinute),
     feedback: fb.fillers(fillerTotal, fillerPerMinute, topFillers),
@@ -456,7 +446,7 @@ export async function evaluateChallenge(
       : "",
     // No count and no places: the model must not give them away.
     skippedStops
-      ? "- stops at punctuation: the reader ran straight past places where the text asks for a pause. NEVER praise their pauses anywhere (summary, strengths, tips); in the pauses feedback, tell them to pause briefly at each comma and a little longer at each period. Never say how many or which ones."
+      ? "- stops at punctuation: the reader ran straight past places where the text asks for a pause. NEVER praise their pauses anywhere (summary, strengths, tips). The 'pauses' dimension is only about long blanks, as usual. Never say how many places or which ones."
       : "",
   ]
     .filter(Boolean)
@@ -498,16 +488,15 @@ export async function evaluateChallenge(
   });
   if (llm?.offTopic === true) cap = Math.min(cap, OFF_TOPIC_CAP);
   if (reading) cap = Math.min(cap, reading.accuracy + 15);
-  if (stops) cap = Math.min(cap, stopsCap(stops));
   // "Look at me" is about the eyes: barely looking can't score well.
   if (input.eyeContact && input.eyeContact.percent < 30) cap = Math.min(cap, 45);
   else if (input.eyeContact && input.eyeContact.percent < 50) cap = Math.min(cap, 65);
-  const score = clamp(
-    Math.min(
-      cap,
-      strictAverage(dimensions.map((d) => ({ score: d.score, weight: weights[d.key] ?? 1 / dimensions.length }))),
-    ),
+  const beforeStops = Math.min(
+    cap,
+    strictAverage(dimensions.map((d) => ({ score: d.score, weight: weights[d.key] ?? 1 / dimensions.length }))),
   );
+  // The stops come off the total, not off any dimension.
+  const score = clamp(stops ? scoreWithStops(beforeStops, stops) : beforeStops);
 
   const evaluation: ChallengeEvaluation = {
     type,
