@@ -27,6 +27,7 @@ import type { ChallengeDimension, ChallengeEvaluation } from "@/types";
 import { Card, CardTitle } from "@/components/ui/card";
 import { MetricCard } from "./metric-card";
 import { useDict } from "@/lib/i18n";
+import { splitStopMark } from "@/lib/reading-stops";
 import { cn } from "@/utils/cn";
 
 const DIMENSION_ICONS: Record<ChallengeDimension, LucideIcon> = {
@@ -161,17 +162,29 @@ export function ChallengeResult({ evaluation }: { evaluation: ChallengeEvaluatio
           <CardTitle>{r.readingTitle}</CardTitle>
           <p className="mt-1 text-xs text-muted">{r.readingLegend}</p>
           <p className="mt-4 text-[15px] leading-relaxed">
-            {evaluation.reading.words.map((word, index) => (
-              <span key={index}>
-                <span
-                  className={cn(
-                    !word.read && "rounded bg-danger/10 px-0.5 text-danger line-through",
-                  )}
-                >
-                  {word.text}
-                </span>{" "}
-              </span>
-            ))}
+            {evaluation.reading.words.map((word, index) => {
+              // A stop that wasn't made: its sign goes in an amber box.
+              const stop = evaluation.reading?.stops?.skipped.includes(index) ? splitStopMark(word.text) : null;
+              return (
+                <span key={index}>
+                  <span
+                    className={cn(
+                      !word.read && "rounded bg-danger/10 px-0.5 text-danger line-through",
+                    )}
+                  >
+                    {stop ? stop.before : word.text}
+                  </span>
+                  {stop && (
+                    <>
+                      <span className="mx-0.5 rounded-md border border-warning bg-warning/15 px-[0.45em] font-bold">
+                        {stop.mark}
+                      </span>
+                      {stop.after}
+                    </>
+                  )}{" "}
+                </span>
+              );
+            })}
           </p>
         </Card>
       )}

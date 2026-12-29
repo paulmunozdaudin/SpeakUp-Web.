@@ -157,6 +157,12 @@ export function matchWords(source: string[], spoken: string[]): (number | undefi
 /** A word ending in . , ; : ? ! (closing quotes may follow). */
 const STOP_MARK = /[.,;:?!…]["'»”’)\]\s]*$/;
 
+/** A word with such a mark → what goes before it, the sign, what closes it. */
+export function splitStopMark(token: string): { before: string; mark: string; after: string } {
+  const [, before = token, mark = "", after = ""] = token.match(/^(.*?)([.,;:?!…])(["'»”’)\]]*)$/) ?? [];
+  return { before, mark, after };
+}
+
 /**
  * Which punctuation marks were read straight through. `tokens` is the text
  * split on spaces and `read` says which of them were detected at all. A mark
