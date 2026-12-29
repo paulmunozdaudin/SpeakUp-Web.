@@ -20,6 +20,17 @@ const FRAME_SECONDS = 0.01;
 const MIN_VOICE_RMS = 0.008;
 /** The voice has to be this many times louder than the background. */
 const MIN_VOICE_TO_NOISE = 8;
+/* The long pauses are where to hear whether something else is filling the
+ * silences (another voice, a TV, an echo): short ones would then be missed
+ * and boxed as skipped. All levels are relative to the voice. */
+const LONG_PAUSE_SECONDS = 0.26;
+const LONG_PAUSE_LEVEL = 0.3;
+/** Another voice: this share of those pauses has sound at this level… */
+const BACKGROUND_LEVEL = 0.09;
+const MAX_BACKGROUND_SHARE = 0.12;
+/** …and echo: the voice takes longer than this to die away to this one. */
+const ECHO_LEVEL = 0.03;
+const MAX_ECHO_SECONDS = 0.09;
 
 export interface SilencePiece {
   /** Sample range in the audio given. */
@@ -45,10 +56,37 @@ export interface ReadingStops {
   skipped: number[];
 }
 
+/** Whether the long pauses are not quiet enough to trust the short ones. */
+function pausesAreFilled(rms: Float64Array, voice: number, noise: number): boolean {
+  const background = Math.max(noise * 3, voice * BACKGROUND_LEVEL);
+  const faded = Math.max(noise * 2, voice * ECHO_LEVEL);
+  const long = Math.round(LONG_PAUSE_SECONDS / FRAME_SECONDS);
+  let heard = 0;
+  let total = 0;
+  const fades: number[] = [];
+  for (let f = 0; f < rms.length; f++) {
+    if (rms[f] >= voice * LONG_PAUSE_LEVEL) continue;
+    let end = f + 1;
+    while (end < rms.length && rms[end] < voice * LONG_PAUSE_LEVEL) end++;
+    if (f > 0 && end < rms.length && end - f >= long) {
+      // Without its edges, where the words die away and start.
+      for (let k = f + 3; k < end - 2; k++, total++) if (rms[k] >= background) heard++;
+      let k = f;
+      while (k < end && rms[k] >= faded) k++;
+      fades.push(k - f);
+    }
+    f = end;
+  }
+  if (!total) return false;
+  fades.sort((a, b) => a - b);
+  const fade = fades[Math.floor(fades.length / 2)] * FRAME_SECONDS;
+  return heard / total > MAX_BACKGROUND_SHARE || fade > MAX_ECHO_SECONDS + 1e-9;
+}
+
 /**
  * Cuts a take at the middle of each silence (and where pause was pressed).
- * Null when silences can't be told apart from the rest: too much noise, or
- * too quiet. `breaks` are sample positions where the recording was paused.
+ * Null when silences can't be told apart from the rest: too much noise,
+ * another voice or echo behind, or too quiet. `breaks` are sample positions where the recording was paused.
  */
 export function splitAtSilences(samples: Int16Array, rate: number, breaks: number[] = []): SilencePiece[] | null {
   const size = Math.round(rate * FRAME_SECONDS);
@@ -67,6 +105,7 @@ export function splitAtSilences(samples: Int16Array, rate: number, breaks: numbe
   const noise = Math.max(sorted[Math.floor(count * 0.05)], 0.0001);
   const voice = sorted[Math.floor(count * 0.9)];
   if (voice < MIN_VOICE_RMS || voice / noise < MIN_VOICE_TO_NOISE) return null;
+  if (pausesAreFilled(rms, voice, noise)) return null;
   const threshold = Math.min(voice * 0.25, Math.max(noise * 3, voice * 0.06));
 
   // Runs of quiet frames, joined across clicks.

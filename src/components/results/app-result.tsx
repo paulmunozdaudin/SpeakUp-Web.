@@ -65,7 +65,11 @@ export function AppResult({
   const ranked = evaluation
     ? bars
     : METRIC_KEYS.map((key) => ({ label: d.metrics[key], score: analysis.metrics[key].score }));
-  const best = ranked.reduce((top, item) => (item.score > top.score ? item : top));
+  // With stops skipped, "pauses" is never the strong point.
+  const praise = evaluation?.reading?.stops?.skipped.length
+    ? ranked.filter((item) => item.label !== d.challenges.dimensions.pauses)
+    : ranked;
+  const best = praise.reduce((top, item) => (item.score > top.score ? item : top));
   const worst = ranked.reduce((low, item) => (item.score < low.score ? item : low));
   const tip = evaluation?.nextTip ?? analysis.recommendations[0];
 

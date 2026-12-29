@@ -15,7 +15,11 @@ const PIECE_CONCURRENCY = 5;
 /** Keep in sync with MAX_STOP_PIECES in /api/analyze. */
 const MAX_PIECES = 150;
 
-async function transcribeOne(segment: AudioSegment, language: SpeechLanguage): Promise<string | null> {
+async function transcribeOne(
+  segment: AudioSegment,
+  language: SpeechLanguage,
+  signal?: AbortSignal,
+): Promise<string | null> {
   const { blob, speechSeconds, seconds } = segment;
   if (blob.size === 0) return null;
   if (blob.size > MAX_UPLOAD_BYTES) {
@@ -23,7 +27,7 @@ async function transcribeOne(segment: AudioSegment, language: SpeechLanguage): P
     return null;
   }
   // One retry: a dropped connection on one segment shouldn't lose a take.
-  for (let tryNumber = 0; tryNumber < 2; tryNumber++) {
+  for (let tryNumber = 0; tryNumber < 2 && !signal?.aborted; tryNumber++) {
     try {
       const response = await fetch(`/api/transcribe?lang=${language}`, {
         method: "POST",
@@ -33,6 +37,7 @@ async function transcribeOne(segment: AudioSegment, language: SpeechLanguage): P
           ...(await aiHeaders()),
         },
         body: blob,
+        signal,
       });
       const body = (await response.json().catch(() => null)) as
         | { transcript?: string; attempts?: unknown }
@@ -44,7 +49,8 @@ async function transcribeOne(segment: AudioSegment, language: SpeechLanguage): P
       );
       if (response.status === 400 || response.status === 413) return null;
     } catch (e) {
-      reportClientError("transcription", e instanceof Error ? e.message : String(e));
+      // Given up on purpose: nothing to report.
+      if (!signal?.aborted) reportClientError("transcription", e instanceof Error ? e.message : String(e));
     }
   }
   return null;
@@ -55,13 +61,14 @@ async function transcribeAll(
   segments: AudioSegment[],
   language: SpeechLanguage,
   concurrency: number,
+  signal?: AbortSignal,
 ): Promise<(string | null)[]> {
   const results: (string | null)[] = new Array(segments.length).fill(null);
   let next = 0;
   async function worker() {
     while (next < segments.length) {
       const index = next++;
-      results[index] = await transcribeOne(segments[index], language);
+      results[index] = await transcribeOne(segments[index], language, signal);
     }
   }
   await Promise.all(Array.from({ length: Math.min(concurrency, segments.length) }, worker));
@@ -72,11 +79,12 @@ async function transcribeAll(
  * Surprise reading: cuts our own WAV recording at its silences and
  * transcribes each piece, to know between which words the reader stopped.
  * Null when it can't be measured: not our WAV (backup recorder), noise, or
- * a piece that failed. Never throws.
+ * a piece that failed or that `signal` gave up on. Never throws.
  */
 export async function transcribePieces(
   segments: AudioSegment[],
   language: SpeechLanguage,
+  signal?: AbortSignal,
 ): Promise<StopPiece[] | null> {
   try {
     if (segments.length === 0 || segments.some((s) => s.blob.type !== "audio/wav")) return null;
@@ -100,6 +108,7 @@ export async function transcribePieces(
       })),
       language,
       PIECE_CONCURRENCY,
+      signal,
     );
     if (texts.includes(null)) return null;
     return pieces.map(({ afterBreak }, i) => ({ text: texts[i] as string, ...(afterBreak ? { afterBreak } : {}) }));

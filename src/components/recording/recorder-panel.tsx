@@ -64,6 +64,9 @@ interface RecorderPanelProps {
 /** Grace period after Stop, so the recognizer's last async result lands
  *  before we read the final transcript and hand off to analysis. */
 const STOP_GRACE_MS = 500;
+/** How long the pieces between silences may still take once the text is in;
+ *  after that the result goes on with the stops unmeasured. */
+const PIECES_GRACE_MS = 8000;
 /** How much each bar of the level meter reacts: highest in the middle. */
 const LEVEL_SHAPE = [0.45, 0.65, 0.85, 1, 1.1, 1, 0.85, 0.65, 0.45];
 
@@ -92,7 +95,8 @@ async function transcribeTake(
   language: SpeechLanguage,
 ): Promise<{ text: string | null; serverFailed: boolean; stopPieces?: StopPiece[] }> {
   // Alongside the main transcription, so the wait is hardly any longer.
-  const pieces = take.measureStops ? transcribePieces(take.segments, language) : null;
+  const giveUp = new AbortController();
+  const pieces = take.measureStops ? transcribePieces(take.segments, language, giveUp.signal) : null;
   let text: string | null = null;
   let attempted = false;
   let anyAnswer = false;
@@ -108,7 +112,14 @@ async function transcribeTake(
     if (fromBackup !== null) anyAnswer = true;
     if (fromBackup?.trim()) text = fromBackup;
   }
-  const stopPieces = fromSegments ? ((await pieces) ?? undefined) : undefined;
+  let stopPieces: StopPiece[] | undefined;
+  if (pieces && fromSegments) {
+    const timer = setTimeout(() => giveUp.abort(), PIECES_GRACE_MS);
+    // The race, too: a request still getting its headers ready can't be aborted.
+    const late = new Promise<null>((resolve) => giveUp.signal.addEventListener("abort", () => resolve(null)));
+    stopPieces = (await Promise.race([pieces, late])) ?? undefined;
+    clearTimeout(timer);
+  } else giveUp.abort();
   return { text, serverFailed: attempted && !anyAnswer, stopPieces };
 }
 

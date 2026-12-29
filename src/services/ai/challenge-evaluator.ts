@@ -527,10 +527,12 @@ export async function evaluateChallenge(
   };
   const dict = DICTS[language];
   const sorted = [...dimensions].sort((a, b) => b.score - a.score);
-  const best = dict.challenges.dimensions[sorted[0].key];
+  // With stops skipped, "pauses" is never the strong point.
+  const top = sorted.find((d) => !(skippedStops && d.key === "pauses")) ?? sorted[0];
+  const best = dict.challenges.dimensions[top.key];
   const worstDim = sorted[sorted.length - 1];
   const worst =
-    worstDim.score < sorted[0].score ? dict.challenges.dimensions[worstDim.key] : null;
+    worstDim.score < top.score ? dict.challenges.dimensions[worstDim.key] : null;
   const fallbackSummary = SUMMARY[language](score, dict.challenges.types[type].name, best, worst);
   return { evaluation, summary: llm?.summary ?? fallbackSummary };
 }
