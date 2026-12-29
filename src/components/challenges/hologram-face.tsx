@@ -19,7 +19,7 @@ export interface HologramShape {
   /** How much the jaw narrows towards the chin (0 square … 1 pointed). */
   jaw: number;
   nose: number;
-  hair: "none" | "receding" | "bob" | "short" | "side" | "curly" | "long";
+  hair: "none" | "receding" | "bob" | "short" | "side" | "slick" | "curly" | "long";
   beard: boolean;
   /** Bigger, rounder eyes (friendlier) vs. narrower ones (stern). */
   eyeOpen: number;
@@ -46,6 +46,10 @@ export interface CartoonColors {
   /** Lipstick; without it the lips are a darker skin tone. */
   lips?: string;
 }
+
+/** The stereotype each one plays up: props, gestures and how they take it
+ *  when you look away. */
+export type CartoonTrait = "severe" | "shark" | "recruiter" | "nerd" | "fan" | "sceptic" | "sleeper" | "phone";
 
 export interface HologramState {
   /** 0–1: how much of the speaker's attention it has right now. */
@@ -74,6 +78,7 @@ export interface HologramLook {
   lashes?: boolean;
   /** A day-old beard: a soft shadow on the jaw. */
   stubble?: boolean;
+  trait?: CartoonTrait;
   shape?: HologramShape;
   colors?: CartoonColors;
 }
@@ -177,6 +182,17 @@ function frontHairPath(ctx: Ctx, hair: HologramShape["hair"]): boolean {
       ctx.lineTo(-18.5, -4);
       ctx.closePath();
       return true;
+    case "slick":
+      // Gelled back, tall and glossy.
+      ctx.moveTo(-21, -1);
+      ctx.bezierCurveTo(-25, -20, -17, -32, -1, -32);
+      ctx.bezierCurveTo(18, -33, 26, -20, 21, -1);
+      ctx.lineTo(19, -6);
+      ctx.bezierCurveTo(18, -15, 12, -18.5, 6, -17);
+      ctx.quadraticCurveTo(2, -20, 0, -20);
+      ctx.bezierCurveTo(-11, -19.5, -17, -15, -19, -5);
+      ctx.closePath();
+      return true;
     case "side":
       // A neat side parting, swept to the right.
       ctx.moveTo(-21, -1);
@@ -251,6 +267,13 @@ function hairShine(ctx: Ctx, hair: HologramShape["hair"], color: string) {
       ctx.bezierCurveTo(2, -23.5, 11, -22, 16, -15);
       ctx.moveTo(-2, -19.5);
       ctx.quadraticCurveTo(7, -19.5, 12, -14);
+      break;
+    case "slick":
+      // Comb lines.
+      for (const [a, b] of [[-15, -22], [-8, -27], [0, -29]]) {
+        ctx.moveTo(a, b + 3);
+        ctx.bezierCurveTo(a + 4, b - 3, a + 14, b - 3, a + 19, b + 5);
+      }
       break;
     case "long":
       ctx.moveTo(-5, -22);
@@ -465,6 +488,263 @@ function drawMouth(ctx: Ctx, mx: number, my: number, mood: number, open: number,
   ctx.stroke();
 }
 
+/* ── Each one's props: what makes the caricature. They are part of how
+      the character behaves, and only react to the measured attention. ── */
+
+/** A hand, as a fist with its thumb; `up` raises the thumb. */
+function hand(ctx: Ctx, x: number, y: number, skin: string, up: boolean) {
+  ctx.fillStyle = skin;
+  ctx.beginPath();
+  ctx.roundRect(x - 5.5, y - 4.5, 11, 10, 4.5);
+  ctx.fill();
+  ctx.beginPath();
+  if (up) ctx.roundRect(x - 4, y - 13.5, 5, 12, 2.5);
+  else ctx.roundRect(x - 7.5, y - 3, 6, 4.4, 2.2);
+  ctx.fill();
+  ctx.strokeStyle = shade(skin, -0.25);
+  ctx.lineWidth = 0.6;
+  for (const dy of [-1.2, 1.4]) {
+    ctx.beginPath();
+    ctx.moveTo(x - 1, y + dy);
+    ctx.lineTo(x + 5, y + dy);
+    ctx.stroke();
+  }
+}
+
+function sleeve(ctx: Ctx, x1: number, y1: number, x2: number, y2: number, color: string) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 11;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+}
+
+function sheet(ctx: Ctx, x: number, y: number, w: number, h: number, angle: number, back: string, fn: () => void) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.fillStyle = back;
+  ctx.beginPath();
+  ctx.roundRect(-w / 2, -h / 2, w, h, 2);
+  ctx.fill();
+  fn();
+  ctx.restore();
+}
+
+function lines(ctx: Ctx, x: number, y: number, w: number, n: number, gap: number) {
+  ctx.strokeStyle = "#9aa0b4";
+  ctx.lineWidth = 0.9;
+  for (let i = 0; i < n; i++) {
+    ctx.beginPath();
+    ctx.moveTo(x, y + i * gap);
+    ctx.lineTo(x + w - (i % 3) * 2, y + i * gap);
+    ctx.stroke();
+  }
+}
+
+function drawProps(ctx: Ctx, trait: CartoonTrait, c: CartoonColors, away: number, t: number, still: boolean) {
+  const wave = still ? 0 : Math.sin(t * 9);
+  ctx.lineCap = "round";
+  switch (trait) {
+    case "severe": {
+      // The clipboard full of red crosses; he writes when you look away.
+      sheet(ctx, 79, 86, 23, 29, -0.14, "#7a4b2b", () => {
+        ctx.fillStyle = "#fbfaf5";
+        ctx.fillRect(-9.5, -11.5, 19, 25);
+        ctx.fillStyle = "#c8ccd8";
+        ctx.fillRect(-4, -16, 8, 4);
+        lines(ctx, -3.5, -7, 11, 5, 4.4);
+        ctx.strokeStyle = "#dc2626";
+        ctx.lineWidth = 1.1;
+        for (const y of [-7, 1.8, 10.6]) {
+          ctx.beginPath();
+          ctx.moveTo(-8, y - 1.6);
+          ctx.lineTo(-5, y + 1.4);
+          ctx.moveTo(-5, y - 1.6);
+          ctx.lineTo(-8, y + 1.4);
+          ctx.stroke();
+        }
+      });
+      const px = 66 + away * wave * 2.2;
+      const py = 91 - away * 3;
+      ctx.strokeStyle = "#dc2626";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(px - 1, py + 2);
+      ctx.lineTo(px + 9, py - 12);
+      ctx.stroke();
+      hand(ctx, px, py, c.skin, false);
+      break;
+    }
+    case "shark": {
+      // The big gold watch, raised higher the more you lose him.
+      const up = away * 9;
+      sleeve(ctx, 97, 108, 82, 90 - up, shade(c.clothes, -0.12));
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 11;
+      ctx.lineCap = "butt";
+      ctx.beginPath();
+      ctx.moveTo(81, 89 - up);
+      ctx.lineTo(77.5, 85 - up);
+      ctx.stroke();
+      hand(ctx, 73, 79 - up, c.skin, false);
+      ctx.beginPath();
+      ctx.arc(79.5, 87 - up, 6.6, 0, Math.PI * 2);
+      ctx.fillStyle = "#f2b92f";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(79.5, 87 - up, 4.6, 0, Math.PI * 2);
+      ctx.fillStyle = "#fffdf4";
+      ctx.fill();
+      ctx.strokeStyle = LINE;
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(79.5, 83.8 - up);
+      ctx.lineTo(79.5, 87 - up);
+      ctx.lineTo(82, 88.4 - up);
+      ctx.stroke();
+      break;
+    }
+    case "recruiter": {
+      // The lanyard badge and your CV in hand.
+      ctx.strokeStyle = "#f43f5e";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(43, 77.5);
+      ctx.lineTo(61, 88);
+      ctx.moveTo(57, 77.5);
+      ctx.lineTo(65, 88);
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.roundRect(56, 87, 15, 12, 2);
+      ctx.fill();
+      ctx.fillStyle = "#f43f5e";
+      ctx.fillRect(56, 87, 15, 3);
+      ctx.fillStyle = "#475569";
+      ctx.beginPath();
+      ctx.arc(60, 94, 2, 0, Math.PI * 2);
+      ctx.fill();
+      lines(ctx, 63.5, 93, 6, 2, 2.8);
+      sheet(ctx, 22, 87, 21, 27, -0.2, "#ffffff", () => {
+        ctx.fillStyle = "#1e293b";
+        ctx.font = "800 6px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("CV", 0, -6.5);
+        lines(ctx, -7, -2.5, 14, 4, 3.8);
+      });
+      hand(ctx, 28, 97, c.skin, false);
+      break;
+    }
+    case "nerd": {
+      // Bow tie, notebook and a pencil always ready.
+      ctx.fillStyle = "#e11d48";
+      for (const s of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(50, 81);
+        ctx.lineTo(50 + s * 9, 76.5);
+        ctx.lineTo(50 + s * 9, 85.5);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(50, 81, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+      sheet(ctx, 24, 92, 24, 19, 0.12, "#10b981", () => {
+        ctx.fillStyle = "#fbfaf5";
+        ctx.fillRect(-9, -7.5, 19, 16);
+        lines(ctx, -6.5, -3.5, 14, 3, 3.8);
+      });
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(34, 90);
+      ctx.lineTo(42, 78);
+      ctx.stroke();
+      hand(ctx, 35, 91, c.skin, false);
+      break;
+    }
+    case "fan": {
+      // Thumbs up and sparkles while you look; they vanish when you don't.
+      ctx.save();
+      ctx.globalAlpha = 1 - away;
+      const lift = still ? 0 : Math.abs(Math.sin(t * 4)) * 2;
+      sleeve(ctx, 92, 106, 80, 89 - lift, c.clothes);
+      hand(ctx, 78, 84 - lift, c.skin, true);
+      ctx.fillStyle = "#fde047";
+      for (const [x, y, r] of [[14, 22, 4.5], [86, 16, 3.6], [88, 44, 2.6], [11, 52, 2.8]]) {
+        const k = r * (still ? 1 : 0.75 + 0.25 * Math.sin(t * 6 + x));
+        ctx.beginPath();
+        ctx.moveTo(x, y - k);
+        ctx.quadraticCurveTo(x, y, x + k, y);
+        ctx.quadraticCurveTo(x, y, x, y + k);
+        ctx.quadraticCurveTo(x, y, x - k, y);
+        ctx.quadraticCurveTo(x, y, x, y - k);
+        ctx.fill();
+      }
+      ctx.restore();
+      break;
+    }
+    case "sceptic": {
+      // Arms crossed.
+      sleeve(ctx, 18, 101, 66, 91, shade(c.clothes, -0.12));
+      sleeve(ctx, 82, 101, 34, 93, shade(c.clothes, -0.04));
+      hand(ctx, 31, 92, c.skin, false);
+      hand(ctx, 68, 90, c.skin, false);
+      break;
+    }
+    case "sleeper": {
+      // Bed hair; asleep when you stop looking.
+      ctx.fillStyle = c.hair;
+      for (const [x, y, dx] of [[38, 15, -7], [48, 12, 1], [60, 16, 8]]) {
+        ctx.beginPath();
+        ctx.moveTo(x - 4, y + 4);
+        ctx.quadraticCurveTo(x, y - 4, x + dx, y - 8);
+        ctx.quadraticCurveTo(x + 3, y - 1, x + 5, y + 4);
+        ctx.fill();
+      }
+      if (away > 0.05) {
+        ctx.save();
+        ctx.globalAlpha = away;
+        ctx.fillStyle = "#e0e7ff";
+        ctx.textAlign = "center";
+        const drift = still ? 0 : (t * 5) % 5;
+        ([[74, 24, 9], [82, 17, 12], [90, 11, 15]] as const).forEach(([x, y, size]) => {
+          ctx.font = `800 ${size}px sans-serif`;
+          ctx.fillText("Z", x, y - drift + 3);
+        });
+        ctx.restore();
+      }
+      break;
+    }
+    case "phone": {
+      // Out comes the phone the moment you look away.
+      if (away < 0.05) break;
+      ctx.save();
+      ctx.globalAlpha = away;
+      ctx.translate(0, (1 - away) * 14);
+      const glow = ctx.createRadialGradient(72, 66, 2, 72, 66, 24);
+      glow.addColorStop(0, "rgba(125, 211, 252, 0.65)");
+      glow.addColorStop(1, "rgba(125, 211, 252, 0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(48, 42, 48, 48);
+      sleeve(ctx, 92, 106, 78, 82, c.clothes);
+      sheet(ctx, 73, 68, 15, 25, -0.18, "#111827", () => {
+        ctx.fillStyle = "#7dd3fc";
+        ctx.fillRect(-6, -10.5, 12, 20);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(-4, -7, 8, 2);
+        ctx.fillRect(-4, -3, 6, 2);
+      });
+      hand(ctx, 77, 80, c.skin, false);
+      ctx.restore();
+      break;
+    }
+  }
+}
+
 /* ── Shoulders and clothes, on the 100 × 100 grid. ──────────────────── */
 
 function drawBody(ctx: Ctx, look: HologramLook, shape: HologramShape, c: CartoonColors, hx: number, bob: number) {
@@ -500,6 +780,29 @@ function drawBody(ctx: Ctx, look: HologramLook, shape: HologramShape, c: Cartoon
   g.addColorStop(1, shade(c.clothes, -0.22));
   ctx.fillStyle = g;
   ctx.fill();
+  if (look.trait === "shark") {
+    // Pinstripes and a pocket square.
+    ctx.save();
+    ctx.clip();
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+    ctx.lineWidth = 0.5;
+    for (let x = 14; x < 90; x += 4.2) {
+      ctx.beginPath();
+      ctx.moveTo(x, top);
+      ctx.lineTo(x, 101);
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.fillStyle = "#f2b92f";
+    ctx.beginPath();
+    ctx.moveTo(24, 91);
+    ctx.lineTo(27, 86);
+    ctx.lineTo(29.5, 89.5);
+    ctx.lineTo(32, 85.5);
+    ctx.lineTo(33.5, 91);
+    ctx.closePath();
+    ctx.fill();
+  }
   // Where the arms start.
   ctx.strokeStyle = alpha(shade(c.clothes, -0.5), 0.35);
   ctx.lineWidth = 1;
@@ -666,6 +969,16 @@ export function HologramFace({
       const mood = cur.mood;
       const bob = reduceMotion ? 0 : Math.sin(t * 1.6) * 0.45;
       const yaw = Math.max(-0.5, Math.min(0.5, cur.yaw));
+      const trait = look.trait;
+      // 0 while you have them, 1 once they've lost you.
+      const away = Math.max(0, Math.min(1, (0.62 - att) / 0.35));
+      // The keen ones grin far too much; the examiner never does.
+      const faceMood =
+        trait === "severe"
+          ? Math.min(mood, 0.05)
+          : (trait === "recruiter" || trait === "fan") && mood > 0
+            ? Math.min(1, mood + 0.45)
+            : mood;
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -823,7 +1136,28 @@ export function HologramFace({
         ctx.fill();
 
         const my = shape.beard ? 13.6 : 12.6;
-        drawMouth(ctx, yaw * 1.6, my, mood, cur.mouth, lips, lipstick);
+        if (trait === "shark" && cur.mouth < 0.05 && mood > -0.2) {
+          // A one-sided grin full of teeth.
+          ctx.beginPath();
+          ctx.moveTo(-6, my);
+          ctx.quadraticCurveTo(1, my + 0.5, 8, my - 3.6);
+          ctx.quadraticCurveTo(6, my + 5.5, -1, my + 4.6);
+          ctx.quadraticCurveTo(-4.5, my + 3.6, -6, my);
+          ctx.closePath();
+          ctx.fillStyle = "#ffffff";
+          ctx.fill();
+          ctx.strokeStyle = MOUTH;
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        } else if (trait === "sleeper" && away > 0.5) {
+          // Mouth open, fast asleep.
+          ctx.beginPath();
+          ctx.ellipse(0, my + 1, 2.6, 3.2, 0, 0, Math.PI * 2);
+          ctx.fillStyle = MOUTH;
+          ctx.fill();
+        } else {
+          drawMouth(ctx, yaw * 1.6, my, faceMood, cur.mouth, lips, lipstick);
+        }
         if (shape.beard) {
           // Moustache over the mouth.
           ctx.beginPath();
@@ -838,15 +1172,17 @@ export function HologramFace({
         }
 
         // Eyes: without the speaker's attention the lids drop.
-        const lid = blinking ? 1 : Math.min(0.72, Math.max(0, (1 - att) * 0.55 + (shape.eyeOpen < 0.9 ? 0.16 : 0)));
+        let lid = blinking ? 1 : Math.min(0.72, Math.max(0, (1 - att) * 0.55 + (shape.eyeOpen < 0.9 ? 0.16 : 0)));
+        if (trait === "sleeper") lid = away > 0.5 ? 1 : Math.max(lid, 0.4);
+        const onPhone = trait === "phone" && away > 0.3;
         for (const s of [-1, 1]) {
           const rx = 4.3 * (1 - Math.max(0, -s * yaw) * 0.3);
           const ry = 4.9 * Math.min(1.15, shape.eyeOpen + 0.12);
           drawEye(ctx, s * gap, eyeY, rx, ry, s, {
             iris: c.iris,
             lid,
-            gx: cur.gx,
-            gy: cur.gy,
+            gx: onPhone ? 1 : cur.gx,
+            gy: onPhone ? -1 : cur.gy,
             yaw,
             lashes: !!look.lashes,
             lidColor: shade(c.skin, -0.05),
@@ -858,18 +1194,22 @@ export function HologramFace({
         const stern = shape.eyeOpen < 0.9 ? 1 : 0;
         for (const s of [-1, 1]) {
           const base = eyeY - 8.4 - Math.max(0, mood) * 1.1;
-          const inner = base + Math.max(0, -mood) * 2.6 + stern * 1.3;
-          const outer = base - (mood > 0 ? 0.6 : 0) + stern * 0.2;
-          drawBrow(ctx, s * gap, s, inner, outer, browColor, stern || shape.beard ? 2.6 : 2);
+          // One eyebrow up: the doubter, and the shark sizing you up.
+          const raise = s === 1 ? (trait === "sceptic" ? 4.2 : trait === "shark" ? 2.8 : 0) : 0;
+          const inner = base + Math.max(0, -mood) * 2.6 + stern * 1.3 - raise;
+          const outer = base - (mood > 0 ? 0.6 : 0) + stern * 0.2 - raise;
+          drawBrow(ctx, s * gap, s, inner, outer, browColor, trait === "severe" ? 4.4 : stern || shape.beard ? 2.6 : 2);
         }
 
         if (look.accessory === "glasses") {
           const round = look.frames === "round";
-          ctx.strokeStyle = round ? "#5b4636" : "#16121f";
-          ctx.lineWidth = round ? 1.2 : 1.7;
+          // Caricature sizes for the examiner and the nerd.
+          const lens = trait === "severe" || trait === "nerd" ? 7.8 : 6.2;
+          ctx.strokeStyle = trait === "nerd" || !round ? "#16121f" : "#5b4636";
+          ctx.lineWidth = trait === "severe" || trait === "nerd" ? 2.2 : round ? 1.2 : 1.7;
           for (const s of [-1, 1]) {
             ctx.beginPath();
-            if (round) ctx.arc(s * gap, eyeY, 6.2, 0, Math.PI * 2);
+            if (round) ctx.arc(s * gap, eyeY, lens, 0, Math.PI * 2);
             else ctx.roundRect(s * gap - 6.3, eyeY - 5.6, 12.6, 10.8, 3.2);
             ctx.fillStyle = "rgba(255, 255, 255, 0.1)";
             ctx.fill();
@@ -884,13 +1224,13 @@ export function HologramFace({
             ctx.stroke();
             ctx.restore();
             ctx.beginPath();
-            ctx.moveTo(s * (gap + 6.2), eyeY - 1.5);
+            ctx.moveTo(s * (gap + lens), eyeY - 1.5);
             ctx.lineTo(s * 20 - fx, eyeY - 0.5);
             ctx.stroke();
           }
           ctx.beginPath();
-          ctx.moveTo(-gap + 6.2, eyeY - 1);
-          ctx.quadraticCurveTo(0, eyeY - 3.2, gap - 6.2, eyeY - 1);
+          ctx.moveTo(-gap + lens, eyeY - 1);
+          ctx.quadraticCurveTo(0, eyeY - 3.2, gap - lens, eyeY - 1);
           ctx.stroke();
         }
       });
@@ -937,6 +1277,8 @@ export function HologramFace({
         });
       }
 
+      if (trait) drawProps(ctx, trait, c, away, t, !!reduceMotion);
+
       // Without the speaker's attention it fades into the dark.
       if (att < 0.95) {
         ctx.globalCompositeOperation = "source-atop";
@@ -950,7 +1292,7 @@ export function HologramFace({
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [size, look.hue, look.accessory, look.frames, look.lashes, look.stubble, JSON.stringify(look.shape ?? null), JSON.stringify(look.colors ?? null)]);
+  }, [size, look.hue, look.accessory, look.frames, look.lashes, look.stubble, look.trait, JSON.stringify(look.shape ?? null), JSON.stringify(look.colors ?? null)]);
 
   return <canvas ref={canvasRef} style={{ width: size, height: size }} aria-hidden className="block" />;
 }

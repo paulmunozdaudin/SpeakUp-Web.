@@ -33,17 +33,19 @@ export const CHARACTER_LOOKS: Record<CharacterId, CharacterLook> = {
     hue: 205,
     accessory: "glasses",
     frames: "round",
+    trait: "severe",
     shape: shape({ width: 0.95, height: 1.08, jaw: 0.25, nose: 1.15, hair: "receding", beard: true, eyeOpen: 0.75, clothes: "cardigan" }),
     colors: { skin: "#f1c6a6", hair: "#b8bcc6", clothes: "#8a5a3c", iris: "#4b6b8a" },
     moodLooking: 0.05,
     moodAway: -0.9,
   },
-  // A man in a suit: square jaw, side parting, a little stubble, gold tie.
+  // The business shark: huge jaw, gelled hair, pinstripes and a gold watch.
   investor: {
     hue: 42,
     accessory: "tie",
     stubble: true,
-    shape: shape({ width: 1, height: 1.03, jaw: 0.2, nose: 1.05, hair: "side", eyeOpen: 0.95, clothes: "blazer" }),
+    trait: "shark",
+    shape: shape({ width: 1.04, height: 1.03, jaw: 0, nose: 1.15, hair: "slick", eyeOpen: 0.9, clothes: "blazer" }),
     colors: { skin: "#d9a074", hair: "#2a1b14", clothes: "#27345f", iris: "#5b3a1f" },
     moodLooking: 0.35,
     moodAway: -0.7,
@@ -52,6 +54,7 @@ export const CHARACTER_LOOKS: Record<CharacterId, CharacterLook> = {
   recruiter: {
     hue: 165,
     accessory: "headset",
+    trait: "recruiter",
     shape: shape({ width: 1.06, height: 0.97, jaw: 0.4, nose: 0.95, hair: "short", eyeOpen: 1.15, clothes: "tee" }),
     colors: { skin: "#f3cfa6", hair: "#7a4a24", clothes: "#14b8a6", iris: "#3f6212" },
     moodLooking: 0.5,
@@ -62,11 +65,11 @@ export const CHARACTER_LOOKS: Record<CharacterId, CharacterLook> = {
 
 /** The five people in the audience: the first three in front, two behind. */
 export const AUDIENCE_LOOKS: HologramLook[] = [
-  { hue: 280, span: 30, accessory: "none", shape: shape({ width: 1.02, hair: "curly", jaw: 0.4, clothes: "sweater" }), colors: { skin: "#8d5a3b", hair: "#1f140e", clothes: "#8b5cf6", iris: "#3b2414" } },
-  { hue: 250, span: 50, accessory: "earrings", lashes: true, shape: shape({ width: 0.94, height: 1.02, hair: "long", jaw: 0.75, nose: 0.8, clothes: "tee" }), colors: { skin: "#f6d0b8", hair: "#e0a43c", clothes: "#e5488f", iris: "#2f6fd6", lips: "#cf4a63" } },
-  { hue: 215, span: 30, accessory: "glasses", lashes: true, shape: shape({ width: 0.97, hair: "bob", jaw: 0.6, nose: 0.85, clothes: "sweater" }), colors: { skin: "#c98d60", hair: "#20181c", clothes: "#3478e5", iris: "#3b2414", lips: "#a8455a" } },
-  { hue: 190, accessory: "none", shape: shape({ width: 1.04, hair: "short", jaw: 0.3, clothes: "sweater" }), colors: { skin: "#f3c9a5", hair: "#b4532a", clothes: "#1f9d6b", iris: "#3f6212" } },
-  { hue: 265, accessory: "earrings", lashes: true, shape: shape({ width: 0.95, hair: "long", jaw: 0.65, nose: 0.85, clothes: "tee" }), colors: { skin: "#a86f48", hair: "#1b1210", clothes: "#e8772e", iris: "#3b2414", lips: "#8f3a48" } },
+  { hue: 280, span: 30, accessory: "glasses", frames: "round", trait: "nerd", shape: shape({ width: 1.02, hair: "curly", jaw: 0.4, clothes: "sweater" }), colors: { skin: "#8d5a3b", hair: "#1f140e", clothes: "#8b5cf6", iris: "#3b2414" } },
+  { hue: 250, span: 50, accessory: "earrings", lashes: true, trait: "fan", shape: shape({ width: 0.94, height: 1.02, hair: "long", jaw: 0.75, nose: 0.8, clothes: "tee" }), colors: { skin: "#f6d0b8", hair: "#e0a43c", clothes: "#e5488f", iris: "#2f6fd6", lips: "#cf4a63" } },
+  { hue: 215, span: 30, accessory: "glasses", lashes: true, trait: "sceptic", shape: shape({ width: 0.97, hair: "bob", jaw: 0.6, nose: 0.85, clothes: "sweater" }), colors: { skin: "#c98d60", hair: "#20181c", clothes: "#3478e5", iris: "#3b2414", lips: "#a8455a" } },
+  { hue: 190, accessory: "none", trait: "sleeper", shape: shape({ width: 1.04, hair: "short", jaw: 0.3, clothes: "sweater" }), colors: { skin: "#f3c9a5", hair: "#b4532a", clothes: "#1f9d6b", iris: "#3f6212" } },
+  { hue: 265, accessory: "earrings", lashes: true, trait: "phone", shape: shape({ width: 0.95, hair: "long", jaw: 0.65, nose: 0.85, clothes: "tee" }), colors: { skin: "#a86f48", hair: "#1b1210", clothes: "#e8772e", iris: "#3b2414", lips: "#8f3a48" } },
 ];
 
 export interface CharacterCopy {
