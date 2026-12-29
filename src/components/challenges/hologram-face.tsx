@@ -511,9 +511,9 @@ function hand(ctx: Ctx, x: number, y: number, skin: string, up: boolean) {
   }
 }
 
-function sleeve(ctx: Ctx, x1: number, y1: number, x2: number, y2: number, color: string) {
+function sleeve(ctx: Ctx, x1: number, y1: number, x2: number, y2: number, color: string, width = 11) {
   ctx.strokeStyle = color;
-  ctx.lineWidth = 11;
+  ctx.lineWidth = width;
   ctx.lineCap = "round";
   ctx.beginPath();
   ctx.moveTo(x1, y1);
@@ -579,28 +579,30 @@ function drawProps(ctx: Ctx, trait: CartoonTrait, c: CartoonColors, away: number
       break;
     }
     case "shark": {
-      // A huge luxury gold watch (no brand), raised higher the more you
-      // lose him.
+      // A luxury gold watch (no brand), raised higher the more you lose him.
       const up = away * 8;
       sleeve(ctx, 97, 108, 81, 89 - up, shade(c.clothes, -0.12));
+      // The bare wrist, then the white cuff over the end of the sleeve.
+      sleeve(ctx, 76, 83 - up, 70, 75 - up, c.skin, 9);
       ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 11;
+      ctx.lineWidth = 11.4;
       ctx.lineCap = "butt";
       ctx.beginPath();
-      ctx.moveTo(80, 88 - up);
-      ctx.lineTo(74, 81 - up);
+      ctx.moveTo(81, 89 - up);
+      ctx.lineTo(77, 84.3 - up);
       ctx.stroke();
       hand(ctx, 69, 73.5 - up, c.skin, false);
 
       ctx.save();
-      ctx.translate(77, 85 - up);
+      ctx.translate(73.8, 80.4 - up);
       ctx.rotate(-0.7);
-      // The bracelet: rows of links across the wrist.
-      for (const y of [-12.5, -9.6, 7, 9.9]) {
+      ctx.scale(0.52, 0.52);
+      // The bracelet: three rows of links round the wrist.
+      for (const x of [-11.6, 8.4]) {
         for (let i = 0; i < 3; i++) {
           ctx.fillStyle = i === 1 ? "#ffe08a" : "#d99a1c";
           ctx.beginPath();
-          ctx.roundRect(-6 + i * 4, y, 3.8, 2.7, 0.8);
+          ctx.roundRect(x, -5.6 + i * 3.8, 3.4, 3.6, 0.8);
           ctx.fill();
         }
       }
