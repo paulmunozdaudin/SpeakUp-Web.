@@ -6,7 +6,7 @@
  * and getting the answer to our server, also after being offline.
  */
 
-import type { PracticeMode, PracticeSession } from "@/types";
+import type { ChallengeType, PracticeMode, PracticeSession } from "@/types";
 
 /** Shorter practices don't count for either question. */
 const MIN_SECONDS = 50;
@@ -37,13 +37,18 @@ function write(key: string, value: string): void {
 
 /** The result on screen right now, if its practice was just made. */
 let freshResult: string | null = null;
+/** What kind of practice the question is about. */
+export interface AskedPractice {
+  mode: PracticeMode;
+  challengeType?: ChallengeType;
+}
 /** The practice still to be asked about. */
-let toAsk: PracticeMode | null = null;
+let toAsk: AskedPractice | null = null;
 
 /** A just-finished practice is on the result screen. */
 export function noteFreshResult(session: PracticeSession): void {
   freshResult = `/results/${session.id}`;
-  if (session.durationSeconds >= MIN_SECONDS) toAsk = session.mode;
+  if (session.durationSeconds >= MIN_SECONDS) toAsk = { mode: session.mode, challengeType: session.analysis.challenge?.type };
 }
 
 /** Left `path`: whether that was the result of a practice just made. */
@@ -54,7 +59,7 @@ export function leftFreshResult(path: string): boolean {
 }
 
 /** The practice to ask about now; once a day at most. */
-export function practiceToAsk(): PracticeMode | null {
+export function practiceToAsk(): AskedPractice | null {
   return read(DAY_KEY) === new Date().toDateString() ? null : toAsk;
 }
 
@@ -84,6 +89,7 @@ export interface Feedback {
   vote: "up" | "down" | number;
   text?: string;
   mode?: PracticeMode;
+  challengeType?: ChallengeType;
   locale: string;
   createdAt: string;
 }

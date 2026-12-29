@@ -13,10 +13,10 @@ import {
   markAppAsked,
   practiceAsked,
   practiceToAsk,
+  type AskedPractice,
 } from "@/lib/feedback";
 import { isNativeApp } from "@/lib/native";
 import { listSessions } from "@/services/sessions.service";
-import type { PracticeMode } from "@/types";
 import { FeedbackSheet } from "./feedback-sheet";
 
 /** Time away after which coming back counts as opening the app again. */
@@ -30,7 +30,7 @@ const NOT_AFTER_RESULT = ["/", "/challenges/play", "/practice", "/interview", "/
 const otherWindow = () => document.querySelector('[role="dialog"]') !== null;
 const askingToMeasure = () => analyticsAvailable() && getAnalyticsConsent() === null;
 
-type Open = { type: "practice" | "app"; mode?: PracticeMode; path: string };
+type Open = { type: "practice" | "app"; practice?: AskedPractice; path: string };
 
 /**
  * Mounted once in the root layout, only does something in the apps: asks
@@ -90,10 +90,10 @@ export function FeedbackPrompts() {
     if (!isNativeApp() || NOT_AFTER_RESULT.includes(pathname)) return;
     // Once the screen is there, with whatever window it brings.
     const timer = window.setTimeout(() => {
-      const mode = practiceToAsk();
-      if (!mode || askingToMeasure() || otherWindow()) return;
+      const practice = practiceToAsk();
+      if (!practice || askingToMeasure() || otherWindow()) return;
       practiceAsked();
-      setOpen({ type: "practice", mode, path: pathname });
+      setOpen({ type: "practice", practice, path: pathname });
     }, 500);
     return () => window.clearTimeout(timer);
   }, [pathname]);
@@ -105,7 +105,7 @@ export function FeedbackPrompts() {
     setOpen({ type: "app", path: "/home" });
   }, []);
 
-  if (open) return <FeedbackSheet type={open.type} mode={open.mode} onClose={close} />;
+  if (open) return <FeedbackSheet type={open.type} practice={open.practice} onClose={close} />;
   return opening ? <WhenHomeIsReady onReady={showApp} /> : null;
 }
 
