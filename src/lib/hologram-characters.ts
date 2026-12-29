@@ -32,17 +32,19 @@ export const CHARACTER_LOOKS: Record<CharacterId, CharacterLook> = {
   examiner: {
     hue: 205,
     accessory: "glasses",
+    frames: "round",
     shape: shape({ width: 0.95, height: 1.08, jaw: 0.25, nose: 1.15, hair: "receding", beard: true, eyeOpen: 0.75, clothes: "cardigan" }),
     colors: { skin: "#f1c6a6", hair: "#b8bcc6", clothes: "#8a5a3c", iris: "#4b6b8a" },
     moodLooking: 0.05,
     moodAway: -0.9,
   },
-  // A woman: oval face, a bob with a swept fringe, earrings and necklace, blazer.
+  // A man in a suit: square jaw, side parting, a little stubble, gold tie.
   investor: {
     hue: 42,
-    accessory: "earrings",
-    shape: shape({ width: 0.9, height: 1.02, jaw: 0.75, nose: 0.8, hair: "bob", eyeOpen: 0.95, clothes: "blazer" }),
-    colors: { skin: "#d9a074", hair: "#2a1b14", clothes: "#1e3a8a", iris: "#5b3a1f" },
+    accessory: "tie",
+    stubble: true,
+    shape: shape({ width: 1, height: 1.03, jaw: 0.2, nose: 1.05, hair: "side", eyeOpen: 0.95, clothes: "blazer" }),
+    colors: { skin: "#d9a074", hair: "#2a1b14", clothes: "#27345f", iris: "#5b3a1f" },
     moodLooking: 0.35,
     moodAway: -0.7,
   },
@@ -60,9 +62,9 @@ export const CHARACTER_LOOKS: Record<CharacterId, CharacterLook> = {
 
 /** The three people in the audience, each different. */
 export const AUDIENCE_LOOKS: HologramLook[] = [
-  { hue: 280, span: 30, accessory: "none", shape: shape({ width: 1.02, hair: "curly", jaw: 0.45, clothes: "sweater" }), colors: { skin: "#8d5a3b", hair: "#1c120d", clothes: "#a855f7", iris: "#3b2414" } },
-  { hue: 250, span: 50, accessory: "earrings", shape: shape({ width: 0.92, height: 1.02, hair: "long", jaw: 0.7, nose: 0.85, clothes: "tee" }), colors: { skin: "#f6d3bd", hair: "#e3b04b", clothes: "#ec4899", iris: "#2563eb" } },
-  { hue: 215, span: 30, accessory: "glasses", shape: shape({ width: 1.0, hair: "short", jaw: 0.35, clothes: "sweater" }), colors: { skin: "#c68a5c", hair: "#18181b", clothes: "#3b82f6", iris: "#3b2414" } },
+  { hue: 280, span: 30, accessory: "none", shape: shape({ width: 1.02, hair: "curly", jaw: 0.4, clothes: "sweater" }), colors: { skin: "#8d5a3b", hair: "#1f140e", clothes: "#8b5cf6", iris: "#3b2414" } },
+  { hue: 250, span: 50, accessory: "earrings", lashes: true, shape: shape({ width: 0.94, height: 1.02, hair: "long", jaw: 0.75, nose: 0.8, clothes: "tee" }), colors: { skin: "#f6d0b8", hair: "#e0a43c", clothes: "#e5488f", iris: "#2f6fd6", lips: "#cf4a63" } },
+  { hue: 215, span: 30, accessory: "glasses", lashes: true, shape: shape({ width: 0.97, hair: "bob", jaw: 0.6, nose: 0.85, clothes: "sweater" }), colors: { skin: "#c98d60", hair: "#20181c", clothes: "#3478e5", iris: "#3b2414", lips: "#a8455a" } },
 ];
 
 export interface CharacterCopy {
@@ -79,7 +81,7 @@ export interface CharacterCopy {
   hurry?: string;
   /** recruiter: the questions it asks during the take. */
   questions?: string[];
-  /** investor: the ring becomes how convinced she is. */
+  /** investor: the ring becomes how convinced he is. */
   meter?: {
     label: string;
     low: string;
@@ -130,8 +132,8 @@ const es: Copy = {
     },
   },
   investor: {
-    name: "La inversora",
-    tagline: "Impaciente. Si no la enganchas, mira el reloj.",
+    name: "El inversor",
+    tagline: "Impaciente. Si no le enganchas, mira el reloj.",
     topics: [
       "Véndeme tu idea de negocio en un minuto",
       "¿Por qué debería invertir en ti?",
@@ -140,16 +142,16 @@ const es: Copy = {
       "¿Por qué tu proyecto va a funcionar?",
       "Véndeme algo que tengas a mano ahora mismo",
     ],
-    looking: "Te escucha. Mírala y convéncela",
-    away: "Se está distrayendo. Vuelve a mirarla",
-    bored: "Está mirando el reloj: engánchala",
+    looking: "Te escucha. Mírale y convéncele",
+    away: "Se está distrayendo. Vuelve a mirarle",
+    bored: "Está mirando el reloj: engánchale",
     hurry: "Quedan 15 segundos: cierra con fuerza",
     meter: {
-      label: "Convencida",
-      low: "Aún no le convence. Mírala y háblale",
+      label: "Convencido",
+      low: "Aún no le convence. Mírale y háblale",
       mid: "Le empieza a interesar",
-      high: "La estás convenciendo",
-      won: "¡La tienes convencida!",
+      high: "Le estás convenciendo",
+      won: "¡Le tienes convencido!",
       reacts: "Te dice",
     },
   },
@@ -220,7 +222,7 @@ const en: Copy = {
   },
   investor: {
     name: "The investor",
-    tagline: "Impatient. If you don't hook her, she checks her watch.",
+    tagline: "Impatient. If you don't hook him, he checks his watch.",
     topics: [
       "Sell me your business idea in one minute",
       "Why should I invest in you?",
@@ -229,17 +231,17 @@ const en: Copy = {
       "Why will your project work?",
       "Sell me something you have at hand right now",
     ],
-    looking: "She's listening. Look at her and convince her",
-    away: "She's getting distracted. Look back at her",
-    bored: "She's checking her watch: hook her",
+    looking: "He's listening. Look at him and convince him",
+    away: "He's getting distracted. Look back at him",
+    bored: "He's checking his watch: hook him",
     hurry: "15 seconds left: finish strong",
     meter: {
       label: "Convinced",
-      low: "Not convinced yet. Look at her and talk",
-      mid: "She's getting interested",
-      high: "You're convincing her",
-      won: "You've convinced her!",
-      reacts: "She says",
+      low: "Not convinced yet. Look at him and talk",
+      mid: "He's getting interested",
+      high: "You're convincing him",
+      won: "You've convinced him!",
+      reacts: "He says",
     },
   },
   recruiter: {
@@ -308,8 +310,8 @@ const fr: Copy = {
     },
   },
   investor: {
-    name: "L'investisseuse",
-    tagline: "Impatiente. Si tu ne l'accroches pas, elle regarde sa montre.",
+    name: "L'investisseur",
+    tagline: "Impatient. Si tu ne l'accroches pas, il regarde sa montre.",
     topics: [
       "Vends-moi ton idée de business en une minute",
       "Pourquoi devrais-je investir en toi ?",
@@ -318,17 +320,17 @@ const fr: Copy = {
       "Pourquoi ton projet va marcher ?",
       "Vends-moi un objet que tu as sous la main",
     ],
-    looking: "Elle t'écoute. Regarde-la et convaincs-la",
-    away: "Elle se déconcentre. Regarde-la à nouveau",
-    bored: "Elle regarde sa montre : accroche-la",
+    looking: "Il t'écoute. Regarde-le et convaincs-le",
+    away: "Il se déconcentre. Regarde-le à nouveau",
+    bored: "Il regarde sa montre : accroche-le",
     hurry: "Plus que 15 secondes : termine en force",
     meter: {
-      label: "Convaincue",
-      low: "Pas encore convaincue. Regarde-la et parle-lui",
-      mid: "Elle commence à s'intéresser",
-      high: "Tu es en train de la convaincre",
-      won: "Tu l'as convaincue !",
-      reacts: "Elle te dit",
+      label: "Convaincu",
+      low: "Pas encore convaincu. Regarde-le et parle-lui",
+      mid: "Il commence à s'intéresser",
+      high: "Tu es en train de le convaincre",
+      won: "Tu l'as convaincu !",
+      reacts: "Il te dit",
     },
   },
   recruiter: {

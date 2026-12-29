@@ -32,8 +32,8 @@ const QUESTION_SHOWN_MS = 5500;
 const BORED_BELOW = 0.6;
 const HURRY_AT = 45;
 /** How convinced the investor gets, in points per second: up while you
- *  talk to her with your eyes on her, a little while you pause looking at
- *  her, down when you look away or go quiet for long. */
+ *  talk to him with your eyes on him, a little while you pause looking at
+ *  him, down when you look away or go quiet for long. */
 const CONVINCE_TALKING = 6.5;
 const CONVINCE_PAUSING = 1.5;
 const UNCONVINCE_SILENT = 2;
@@ -372,7 +372,7 @@ export function HologramStage({
             ? EyeOff
             : ScanFace;
   const ring = size + 34;
-  // The investor's ring is how convinced she is; everyone else's, eye contact.
+  // The investor's ring is how convinced he is; everyone else's, eye contact.
   const ringValue = hasMeter ? shownConvinced / 100 : connection;
   const barColor = hasMeter
     ? shownConvinced >= 65
