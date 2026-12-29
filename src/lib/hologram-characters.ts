@@ -33,6 +33,7 @@ export const CHARACTER_LOOKS: Record<CharacterId, CharacterLook> = {
     hue: 205,
     accessory: "glasses",
     shape: shape({ width: 0.95, height: 1.08, jaw: 0.25, nose: 1.15, hair: "receding", beard: true, eyeOpen: 0.75, clothes: "cardigan" }),
+    colors: { skin: "#f1c6a6", hair: "#b8bcc6", clothes: "#8a5a3c", iris: "#4b6b8a" },
     moodLooking: 0.05,
     moodAway: -0.9,
   },
@@ -41,6 +42,7 @@ export const CHARACTER_LOOKS: Record<CharacterId, CharacterLook> = {
     hue: 42,
     accessory: "earrings",
     shape: shape({ width: 0.9, height: 1.02, jaw: 0.75, nose: 0.8, hair: "bob", eyeOpen: 0.95, clothes: "blazer" }),
+    colors: { skin: "#d9a074", hair: "#2a1b14", clothes: "#1e3a8a", iris: "#5b3a1f" },
     moodLooking: 0.35,
     moodAway: -0.7,
   },
@@ -49,6 +51,7 @@ export const CHARACTER_LOOKS: Record<CharacterId, CharacterLook> = {
     hue: 165,
     accessory: "headset",
     shape: shape({ width: 1.06, height: 0.97, jaw: 0.4, nose: 0.95, hair: "short", eyeOpen: 1.15, clothes: "tee" }),
+    colors: { skin: "#f3cfa6", hair: "#7a4a24", clothes: "#14b8a6", iris: "#3f6212" },
     moodLooking: 0.5,
     moodAway: -0.5,
   },
@@ -57,9 +60,9 @@ export const CHARACTER_LOOKS: Record<CharacterId, CharacterLook> = {
 
 /** The three people in the audience, each different. */
 export const AUDIENCE_LOOKS: HologramLook[] = [
-  { hue: 280, span: 30, accessory: "none", shape: shape({ width: 1.02, hair: "curly", jaw: 0.45, clothes: "sweater" }) },
-  { hue: 250, span: 50, accessory: "earrings", shape: shape({ width: 0.92, height: 1.02, hair: "long", jaw: 0.7, nose: 0.85, clothes: "tee" }) },
-  { hue: 215, span: 30, accessory: "glasses", shape: shape({ width: 1.0, hair: "short", jaw: 0.35, clothes: "sweater" }) },
+  { hue: 280, span: 30, accessory: "none", shape: shape({ width: 1.02, hair: "curly", jaw: 0.45, clothes: "sweater" }), colors: { skin: "#8d5a3b", hair: "#1c120d", clothes: "#a855f7", iris: "#3b2414" } },
+  { hue: 250, span: 50, accessory: "earrings", shape: shape({ width: 0.92, height: 1.02, hair: "long", jaw: 0.7, nose: 0.85, clothes: "tee" }), colors: { skin: "#f6d3bd", hair: "#e3b04b", clothes: "#ec4899", iris: "#2563eb" } },
+  { hue: 215, span: 30, accessory: "glasses", shape: shape({ width: 1.0, hair: "short", jaw: 0.35, clothes: "sweater" }), colors: { skin: "#c68a5c", hair: "#18181b", clothes: "#3b82f6", iris: "#3b2414" } },
 ];
 
 export interface CharacterCopy {

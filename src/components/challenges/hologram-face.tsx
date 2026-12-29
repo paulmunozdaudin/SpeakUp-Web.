@@ -3,26 +3,14 @@
 import { useEffect, useRef } from "react";
 
 /**
- * The "Look at me" hologram: a face made of points of light, drawn on a
- * canvas in pseudo-3D. It breathes, blinks and turns its head towards the
- * speaker; with their attention it glows, without it it dims and glitches.
- * Deliberately abstract — a hologram, not a person.
+ * The "Look at me" character: a cartoon face drawn on a canvas. It
+ * breathes, blinks and turns its head towards the speaker; with their
+ * attention it smiles and is lit, without it its eyelids drop, it frowns
+ * and fades a little. It reacts only to what the stage measures.
  */
 
-interface Point {
-  x: number;
-  y: number;
-  z: number;
-  /** Extra brightness for features (eyes, brows, lips). */
-  b: number;
-  row: number;
-  /** Hue shift (hair and clothes read apart from the skin) and opacity. */
-  h: number;
-  a: number;
-}
-
-/** What makes each character's hologram its own: the shape of the face,
- *  the hair, facial hair and what they wear. */
+/** What makes each character its own: the shape of the face, the hair,
+ *  facial hair and what they wear. */
 export interface HologramShape {
   /** Head width and height (1 = average). */
   width: number;
@@ -48,173 +36,12 @@ export const DEFAULT_SHAPE: HologramShape = {
   clothes: "sweater",
 };
 
-const gauss = (dx: number, dy: number, sx: number, sy: number) => Math.exp(-((dx * dx) / sx + (dy * dy) / sy));
-/** Deterministic noise, so the hair has the same texture every frame. */
-const hash = (n: number) => {
-  const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-  return v - Math.floor(v);
-};
-const rowOf = (y: number) => Math.round(((1.1 - y) / 3.1) * 80);
-
-/** Built once: the head, hair, neck and shoulders as points. */
-function buildFace(shape: HologramShape): { surface: Point[]; eyes: { x: number; y: number; z: number }[] } {
-  const surface: Point[] = [];
-  const W = 0.74 * shape.width;
-  const Hh = 1.1 * shape.height;
-  /** Head half-width at height y (and its depth factor). */
-  const headWidth = (y: number) => {
-    let w = W * Math.sqrt(Math.max(0, 1 - (y / Hh) ** 2));
-    const chinStart = -0.35 * shape.height;
-    if (y < chinStart) {
-      const k = Math.max(0, (y - -Hh) / (chinStart - -Hh));
-      w *= 1 - shape.jaw * 0.55 * (1 - k);
-    }
-    return w;
-  };
-
-  // Face and skull.
-  const ROWS = 58;
-  for (let r = 0; r < ROWS; r++) {
-    const y = (Hh - 0.02) - (r / (ROWS - 1)) * (2 * Hh - 0.04);
-    const w = headWidth(y);
-    if (w < 0.04) continue;
-    const cols = Math.max(6, Math.round(w * 62));
-    for (let c = 0; c <= cols; c++) {
-      const theta = (-0.62 + (c / cols) * 1.24) * Math.PI; // ±112°
-      const x = Math.sin(theta) * w;
-      let z = Math.cos(theta) * w * 0.86;
-      let b = 0;
-      if (z > 0) {
-        z += 0.21 * shape.nose * gauss(x, y + 0.06, 0.006 * shape.nose, 0.05) * (y > -0.3 && y < 0.2 ? 1 : 0.3);
-        z -= 0.07 * gauss(Math.abs(x) - 0.27, y - 0.13, 0.014, 0.007);
-        const brow = gauss(Math.abs(x) - 0.27, y - 0.27, 0.02, 0.0012);
-        z += 0.035 * brow;
-        b += brow * 0.9;
-        const lips = gauss(x, y + 0.44, 0.022, 0.0016);
-        z += 0.05 * lips;
-        b += lips * 0.7;
-        z += 0.03 * gauss(Math.abs(x) - 0.38, y + 0.12, 0.02, 0.02);
-        z += 0.04 * gauss(x, y + 0.82 * shape.height, 0.03, 0.01);
-      }
-      surface.push({ x, y, z, b, row: rowOf(y), h: 0, a: 1 });
-    }
-  }
-
-  // Ears.
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 40; i++) {
-      const a = (i / 40) * Math.PI * 2;
-      const y = 0.05 + Math.sin(a) * 0.17;
-      const x = side * (headWidth(0.05) + 0.03 + Math.max(0, Math.cos(a)) * 0.05);
-      surface.push({ x, y, z: -0.02 + Math.cos(a) * 0.05, b: 0.3, row: rowOf(y), h: 0, a: 0.9 });
-    }
-  }
-
-  // Hair: points on a shell just outside the skull, where the style says.
-  const hairAt = (x: number, y: number, z: number): boolean => {
-    const front = z > 0.15;
-    switch (shape.hair) {
-      case "none":
-        return false;
-      case "receding": // sides and back only, above the ears
-        return y > -0.05 && y < 0.62 && (Math.abs(x) > 0.5 || z < -0.1);
-      case "short":
-        return y > 0.5 || (!front && y > 0.05);
-      case "bob":
-        return y > 0.42 || (!front && y > -0.62) || (Math.abs(x) > 0.55 && y > -0.62);
-      case "long":
-        return y > 0.45 || (!front && y > -1.3) || (Math.abs(x) > 0.58 && y > -1.3);
-      case "curly":
-        return y > 0.4 || (!front && y > 0.0);
-    }
-  };
-  if (shape.hair !== "none") {
-    // Scattered (not on a grid) so it reads as hair, not stripes.
-    const N = shape.hair === "long" ? 6000 : shape.hair === "bob" ? 5200 : 3400;
-    for (let i = 0; i < N; i++) {
-      const y = Hh + 0.14 - hash(i * 2 + 1) * (shape.hair === "long" ? 2.45 : 1.9);
-      const theta = hash(i * 5 + 3) * Math.PI * 2;
-      const base = Math.max(headWidth(Math.min(y, Hh - 0.02)), y < -0.3 ? 0.6 : 0.2);
-      const n = hash(i * 7 + 11);
-      const volume =
-        shape.hair === "curly"
-          ? 0.09 + 0.14 * Math.abs(Math.sin(theta * 6 + y * 10)) * n
-          : shape.hair === "short"
-            ? 0.04 + n * 0.06
-            : 0.06 + n * 0.06;
-      // Above the ears the hair follows the round skull, a little out.
-      const top = Hh + volume;
-      const r = y > 0 ? (W + volume) * Math.sqrt(Math.max(0, 1 - (y / top) ** 2)) : base + volume;
-      if (y > top) continue;
-      const x = Math.sin(theta) * r;
-      const z = Math.cos(theta) * r * 0.9;
-      if (!hairAt(x, y, z)) continue;
-      // Hair below the chin falls behind the shoulders, not over the face.
-      if (y < -0.4 && Math.abs(x) < 0.52 && z > -0.1) continue;
-      surface.push({ x, y, z, b: 0.1, row: rowOf(y), h: 28, a: 0.8 });
-    }
-    if (shape.hair === "bob") {
-      // A side-swept fringe across the forehead: a band, not a line.
-      for (let i = 0; i < 520; i++) {
-        const u = hash(i * 3 + 7);
-        const x = -0.6 + u * 1.0;
-        const y = 0.76 - u * 0.26 + (hash(i * 13) - 0.5) * 0.14;
-        const zf = Math.sqrt(Math.max(0, headWidth(y) ** 2 - x * x)) * 0.86;
-        surface.push({ x, y, z: zf + 0.05 + hash(i * 17) * 0.05, b: 0.15, row: rowOf(y), h: 28, a: 0.85 });
-      }
-    }
-    if (shape.hair === "short") {
-      // A quiff at the front.
-      for (let i = 0; i < 260; i++) {
-        const x = (hash(i * 3) - 0.5) * 0.85;
-        const y = 0.74 + hash(i * 7) * 0.26;
-        const zf = Math.sqrt(Math.max(0, headWidth(Math.min(y, Hh - 0.05)) ** 2 - x * x)) * 0.86;
-        surface.push({ x, y, z: zf + 0.06 + hash(i * 11) * 0.1, b: 0.2, row: rowOf(y), h: 28, a: 0.9 });
-      }
-    }
-  }
-
-  // Beard: points just off the jaw and around the mouth.
-  if (shape.beard) {
-    for (let i = 0; i < 900; i++) {
-      const y = -0.25 - hash(i * 5) * (Hh - 0.25);
-      const w = headWidth(y);
-      const theta = (hash(i * 13) - 0.5) * 1.5;
-      const x = Math.sin(theta) * w;
-      if (Math.abs(x) < 0.17 && y > -0.52 && y < -0.38) continue; // keep the mouth clear
-      const z = Math.cos(theta) * w * 0.86 + 0.06 + hash(i * 17) * 0.04;
-      surface.push({ x, y, z, b: 0.2, row: rowOf(y), h: 28, a: 0.9 });
-    }
-  }
-
-  // Neck.
-  for (let r = 0; r < 12; r++) {
-    const y = -0.9 - r * 0.045;
-    for (let c = 0; c < 22; c++) {
-      const theta = (-0.5 + c / 21) * Math.PI;
-      surface.push({ x: Math.sin(theta) * 0.3, y, z: Math.cos(theta) * 0.27 - 0.05, b: 0, row: rowOf(y), h: 0, a: 0.75 });
-    }
-  }
-
-  // Shoulders and chest: the top of an ellipsoid, a little dimmer.
-  const clothesHue = { cardigan: -40, blazer: 50, tee: 70, sweater: 35 }[shape.clothes];
-  for (let r = 0; r < 18; r++) {
-    const t = r / 17;
-    const y = -1.3 - t * 0.65;
-    const k = Math.sqrt(Math.max(0, 1 - ((y + 2.05) / 0.78) ** 2));
-    const w = 1.5 * k;
-    const cols = Math.round(w * 40);
-    for (let c = 0; c <= cols; c++) {
-      const theta = (-0.55 + (c / cols) * 1.1) * Math.PI;
-      const x = Math.sin(theta) * w;
-      const z = Math.cos(theta) * 0.62 * k - 0.05;
-      if (Math.abs(x) < 0.3 && y > -1.42) continue; // the neckline
-      surface.push({ x, y, z, b: 0, row: rowOf(y), h: clothesHue, a: 0.6 });
-    }
-  }
-
-  const eyeZ = 0.62;
-  return { surface, eyes: [{ x: -0.27, y: 0.13, z: eyeZ }, { x: 0.27, y: 0.13, z: eyeZ }] };
+/** The character's colours, as #rrggbb. */
+export interface CartoonColors {
+  skin: string;
+  hair: string;
+  clothes: string;
+  iris: string;
 }
 
 export interface HologramState {
@@ -233,15 +60,281 @@ export interface HologramState {
 }
 
 export interface HologramLook {
-  /** Base hue (HSL degrees). */
+  /** Base hue (HSL degrees): the light behind it and the name above it. */
   hue: number;
-  /** How far the colour shifts from the edges to the front (degrees). */
+  /** Kept for older looks; no longer used in the drawing. */
   span?: number;
   accessory: "none" | "glasses" | "headset" | "tie" | "earrings";
   shape?: HologramShape;
+  colors?: CartoonColors;
 }
 
-const DEFAULT_LOOK: HologramLook = { hue: 250, span: 60, accessory: "none" };
+const DEFAULT_LOOK: HologramLook = { hue: 250, accessory: "none" };
+
+const INK = "#1d1530";
+
+/** Mixes a #rrggbb colour towards black (f < 0) or white (f > 0). */
+function shade(hex: string, f: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const mix = (c: number) => Math.round(f < 0 ? c * (1 + f) : c + (255 - c) * f);
+  const r = mix((n >> 16) & 255);
+  const g = mix((n >> 8) & 255);
+  const b = mix(n & 255);
+  return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
+}
+
+function defaultColors(hue: number): CartoonColors {
+  return { skin: "#f2c29b", hair: "#3b2a20", clothes: hslHex(hue, 0.5, 0.5), iris: hslHex(hue, 0.55, 0.38) };
+}
+
+function hslHex(h: number, s: number, l: number): string {
+  const k = (n: number) => (n + h / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = (n: number) => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)))));
+  return `#${((1 << 24) | (f(0) << 16) | (f(8) << 8) | f(4)).toString(16).slice(1)}`;
+}
+
+interface Pose {
+  /** Head centre and the offset of the features as it turns. */
+  hx: number;
+  hy: number;
+  fx: number;
+  fy: number;
+  yaw: number;
+  hw: number;
+  hh: number;
+}
+
+/** The outline of the head: an oval whose jaw narrows to the chin. */
+function headPath(ctx: CanvasRenderingContext2D, p: Pose, shape: HologramShape, grow = 0) {
+  ctx.beginPath();
+  const N = 72;
+  for (let i = 0; i <= N; i++) {
+    const a = (i / N) * Math.PI * 2;
+    const y = -Math.cos(a) * (p.hh + grow);
+    let x = Math.sin(a) * (p.hw + grow);
+    const chinStart = p.hh * 0.2;
+    if (y > chinStart) {
+      const k = (y - chinStart) / (p.hh - chinStart);
+      x *= 1 - shape.jaw * 0.42 * Math.pow(Math.min(1, k), 1.6);
+    }
+    if (i === 0) ctx.moveTo(p.hx + x, p.hy + y);
+    else ctx.lineTo(p.hx + x, p.hy + y);
+  }
+  ctx.closePath();
+}
+
+function fillStroke(ctx: CanvasRenderingContext2D, fill: string, line = 1.3) {
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = line;
+  ctx.stroke();
+}
+
+/** The top of the hair: the skull a little bigger, down to a hairline. */
+function hairCap(ctx: CanvasRenderingContext2D, p: Pose, sideY: number, frontY: number, volume: number) {
+  const x0 = p.hx + p.fx * 0.35;
+  const w = p.hw + volume;
+  const top = p.hy - p.hh - volume;
+  ctx.beginPath();
+  ctx.moveTo(x0 - w, p.hy + sideY);
+  ctx.bezierCurveTo(x0 - w - 1, top + p.hh * 0.35, x0 - w * 0.55, top, x0, top);
+  ctx.bezierCurveTo(x0 + w * 0.55, top, x0 + w + 1, top + p.hh * 0.35, x0 + w, p.hy + sideY);
+  // The hairline across the forehead, following the turn of the head.
+  const fx = p.hx + p.fx * 0.6;
+  ctx.quadraticCurveTo(fx + w * 0.55, p.hy + frontY - 1, fx, p.hy + frontY);
+  ctx.quadraticCurveTo(fx - w * 0.55, p.hy + frontY - 1, x0 - w, p.hy + sideY);
+  ctx.closePath();
+}
+
+function drawBackHair(ctx: CanvasRenderingContext2D, p: Pose, shape: HologramShape, c: CartoonColors) {
+  const x0 = p.hx + p.fx * 0.2;
+  if (shape.hair === "long") {
+    ctx.beginPath();
+    ctx.roundRect(x0 - p.hw - 4, p.hy - p.hh - 2, (p.hw + 4) * 2, p.hh + 50, [18, 18, 8, 8]);
+    fillStroke(ctx, shade(c.hair, -0.15));
+  } else if (shape.hair === "bob") {
+    ctx.beginPath();
+    ctx.roundRect(x0 - p.hw - 4.5, p.hy - p.hh - 3, (p.hw + 4.5) * 2, p.hh + 26, [20, 20, 7, 7]);
+    fillStroke(ctx, shade(c.hair, -0.15));
+  } else if (shape.hair === "curly") {
+    ctx.fillStyle = shade(c.hair, -0.1);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.2;
+    for (let i = 0; i <= 12; i++) {
+      const a = (-0.62 + (i / 12) * 1.24) * Math.PI;
+      const x = x0 + Math.sin(a) * (p.hw + 3);
+      const y = p.hy - 4 - Math.cos(a) * (p.hh + 1);
+      ctx.beginPath();
+      ctx.arc(x, y, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+}
+
+function drawFrontHair(ctx: CanvasRenderingContext2D, p: Pose, shape: HologramShape, c: CartoonColors) {
+  const hair = c.hair;
+  switch (shape.hair) {
+    case "none":
+      return;
+    case "receding":
+      // Tufts over the ears, nothing on top.
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(p.hx + side * (p.hw - 0.5) - p.yaw * 2, p.hy - 6, 3.6, 8, side * 0.15, 0, Math.PI * 2);
+        fillStroke(ctx, hair, 1.1);
+      }
+      return;
+    case "short":
+      hairCap(ctx, p, -4, -p.hh * 0.62, 1.6);
+      fillStroke(ctx, hair);
+      // A quiff at the front.
+      ctx.beginPath();
+      ctx.ellipse(p.hx + p.fx * 0.5 + 3, p.hy - p.hh - 0.5, 9, 4.6, -0.25, 0, Math.PI * 2);
+      fillStroke(ctx, hair);
+      ctx.beginPath();
+      ctx.ellipse(p.hx + p.fx * 0.5 + 3, p.hy - p.hh + 2.5, 8.2, 3, -0.25, 0, Math.PI * 2);
+      ctx.fillStyle = hair;
+      ctx.fill();
+      return;
+    case "curly":
+      hairCap(ctx, p, -5, -p.hh * 0.55, 2.5);
+      fillStroke(ctx, hair);
+      ctx.fillStyle = hair;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.1;
+      for (let i = 0; i <= 6; i++) {
+        const u = i / 6 - 0.5;
+        const x = p.hx + p.fx * 0.6 + u * p.hw * 1.7;
+        const y = p.hy - p.hh * 0.55 - Math.cos(u * Math.PI) * 3;
+        ctx.beginPath();
+        ctx.arc(x, y, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      return;
+    case "bob":
+    case "long": {
+      hairCap(ctx, p, -2, -p.hh * 0.5, 2);
+      fillStroke(ctx, hair);
+      // Side curtains framing the face.
+      const down = shape.hair === "long" ? 30 : 20;
+      for (const side of [-1, 1]) {
+        const x = p.hx + side * (p.hw + 0.5) + p.fx * 0.25;
+        ctx.beginPath();
+        ctx.moveTo(x - side * 4.5, p.hy - 6);
+        ctx.quadraticCurveTo(x - side * 3.5, p.hy + down * 0.6, x + side * 1, p.hy + down);
+        ctx.lineTo(x + side * 4.5, p.hy + down - 1);
+        ctx.lineTo(x + side * 4, p.hy - 8);
+        ctx.closePath();
+        fillStroke(ctx, hair, 1.1);
+      }
+      if (shape.hair === "bob") {
+        // A side-swept fringe.
+        const fx = p.hx + p.fx * 0.6;
+        ctx.beginPath();
+        ctx.moveTo(fx - p.hw - 1.5, p.hy - 6);
+        ctx.quadraticCurveTo(fx - p.hw * 0.3, p.hy - p.hh * 0.3, fx + p.hw * 0.95, p.hy - p.hh * 0.42);
+        ctx.quadraticCurveTo(fx + p.hw * 0.6, p.hy - p.hh - 3, fx - p.hw * 0.2, p.hy - p.hh - 2);
+        ctx.quadraticCurveTo(fx - p.hw - 3, p.hy - p.hh * 0.7, fx - p.hw - 1.5, p.hy - 6);
+        ctx.closePath();
+        fillStroke(ctx, hair);
+      } else {
+        // A centre parting.
+        ctx.beginPath();
+        ctx.moveTo(p.hx + p.fx * 0.5, p.hy - p.hh - 1.5);
+        ctx.quadraticCurveTo(p.hx + p.fx * 0.6 - 2, p.hy - p.hh * 0.75, p.hx + p.fx * 0.6, p.hy - p.hh * 0.52);
+        ctx.strokeStyle = shade(hair, -0.4);
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+      return;
+    }
+  }
+}
+
+function drawBody(ctx: CanvasRenderingContext2D, look: HologramLook, shape: HologramShape, c: CartoonColors, bob: number) {
+  const top = 77 + bob;
+  // Neck first: the clothes cover its bottom.
+  ctx.beginPath();
+  ctx.moveTo(43.5, 58 + bob);
+  ctx.lineTo(43.5, top + 4);
+  ctx.lineTo(56.5, top + 4);
+  ctx.lineTo(56.5, 58 + bob);
+  ctx.closePath();
+  fillStroke(ctx, shade(c.skin, -0.12), 1.2);
+
+  // Shoulders.
+  ctx.beginPath();
+  ctx.moveTo(10, 104);
+  ctx.bezierCurveTo(10, 86 + bob, 22, top + 1, 38, top);
+  ctx.lineTo(62, top);
+  ctx.bezierCurveTo(78, top + 1, 90, 86 + bob, 90, 104);
+  ctx.closePath();
+  fillStroke(ctx, c.clothes, 1.4);
+
+  const v = shape.clothes === "cardigan" || shape.clothes === "blazer";
+  if (v) {
+    // A shirt in a V opening.
+    ctx.beginPath();
+    ctx.moveTo(41, top);
+    ctx.lineTo(59, top);
+    ctx.lineTo(50, top + 17);
+    ctx.closePath();
+    fillStroke(ctx, "#f8fafc", 1.1);
+    // Lapels.
+    ctx.fillStyle = shade(c.clothes, -0.22);
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(50 + side * 9, top);
+      ctx.lineTo(50 + side * 14, top + 3);
+      ctx.lineTo(50 + side * (shape.clothes === "blazer" ? 8 : 4), top + 19);
+      ctx.lineTo(50 + side * 1.5, top + 17);
+      ctx.closePath();
+      fillStroke(ctx, shade(c.clothes, -0.18), 1.1);
+    }
+  }
+  // Neckline skin, then the collar.
+  ctx.beginPath();
+  ctx.moveTo(43.5, top - 1);
+  ctx.quadraticCurveTo(50, top + (v ? 9 : 6), 56.5, top - 1);
+  ctx.closePath();
+  ctx.fillStyle = shade(c.skin, -0.12);
+  ctx.fill();
+  if (look.accessory === "tie" || shape.clothes === "cardigan") {
+    ctx.beginPath();
+    ctx.moveTo(48.3, top + 4);
+    ctx.lineTo(51.7, top + 4);
+    ctx.lineTo(52.6, top + 15);
+    ctx.lineTo(50, top + 18.5);
+    ctx.lineTo(47.4, top + 15);
+    ctx.closePath();
+    fillStroke(ctx, "#b91c1c", 1);
+  }
+  if (!v) {
+    ctx.beginPath();
+    ctx.moveTo(42, top - 0.5);
+    ctx.quadraticCurveTo(50, top + (shape.clothes === "tee" ? 8 : 7), 58, top - 0.5);
+    ctx.strokeStyle = shape.clothes === "sweater" ? shade(c.clothes, -0.3) : INK;
+    ctx.lineWidth = shape.clothes === "sweater" ? 2.6 : 1.2;
+    ctx.stroke();
+  }
+  if (look.accessory === "earrings") {
+    // A fine necklace.
+    ctx.beginPath();
+    ctx.moveTo(44, top - 0.5);
+    ctx.quadraticCurveTo(50, top + 7.5, 56, top - 0.5);
+    ctx.strokeStyle = "#eab308";
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(50, top + 4, 1.3, 0, Math.PI * 2);
+    ctx.fillStyle = "#facc15";
+    ctx.fill();
+  }
+}
 
 export function HologramFace({
   state,
@@ -264,33 +357,26 @@ export function HologramFace({
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
     canvas.width = size * dpr;
     canvas.height = size * dpr;
-    ctx.scale(dpr, dpr);
 
     const shape = look.shape ?? DEFAULT_SHAPE;
-    const { surface, eyes } = buildFace(shape);
+    const colors = look.colors ?? defaultColors(look.hue);
+    const H = look.hue;
     // Smoothed values, eased towards the targets every frame.
     const cur = { attention: 0.6, mood: 0, yaw: 0, pitch: 0, gx: 0, gy: 0, mouth: 0 };
-    const H = look.hue;
-    // The default violet-to-cyan sweeps a wide range; the others stay
-    // close to their own colour.
-    const span = look.span ?? 22;
-    const eyeHue = span > 40 ? H - 60 : H;
     let blinkUntil = 0;
     let nextBlink = performance.now() + 2500;
-    let frame = 0;
     let raf = 0;
     const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
     const draw = (now: number) => {
-      frame++;
       const t = now / 1000;
       const goal = target.current;
       const ease = (a: number, b: number, k: number) => a + (b - a) * k;
       cur.attention = ease(cur.attention, goal.attention, 0.06);
-      cur.mood = ease(cur.mood, goal.mood, 0.05);
+      cur.mood = ease(cur.mood, goal.mood, 0.06);
       cur.gx = ease(cur.gx, goal.gazeX ?? 0, 0.08);
       cur.gy = ease(cur.gy, goal.gazeY ?? 0, 0.08);
       const mouthGoal = goal.talking && !reduceMotion ? 0.5 + 0.5 * Math.sin(t * 15) : 0;
@@ -300,192 +386,282 @@ export function HologramFace({
       cur.yaw = ease(cur.yaw, goal.lookX * 0.45 + drift, 0.07);
       cur.pitch = ease(cur.pitch, -goal.lookY * 0.25 + (reduceMotion ? 0 : Math.sin(t * 0.45) * 0.03), 0.07);
       if (now > nextBlink) {
-        blinkUntil = now + 130;
+        blinkUntil = now + 140;
         nextBlink = now + 2600 + Math.random() * 3200;
       }
       const blinking = now < blinkUntil;
       const att = cur.attention;
-      const breathe = reduceMotion ? 1 : 1 + Math.sin(t * 1.6) * 0.008;
+      const mood = cur.mood;
+      const bob = reduceMotion ? 0 : Math.sin(t * 1.6) * 0.45;
 
-      ctx.clearRect(0, 0, size, size);
-      const cx = size / 2;
-      // The head sits high: neck and shoulders below it.
-      const cy = size * 0.41;
-      const R = size * 0.295 * breathe;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      // Everything below is drawn on a 100 × 100 grid.
+      ctx.setTransform((dpr * size) / 100, 0, 0, (dpr * size) / 100, 0, 0);
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
 
-      // Glow behind the head.
-      const glow = ctx.createRadialGradient(cx, cy, R * 0.1, cx, cy, R * 1.5);
-      glow.addColorStop(0, `hsla(${H}, 85%, 60%, ${0.22 * att + 0.04})`);
-      glow.addColorStop(1, `hsla(${H}, 85%, 60%, 0)`);
+      // A soft light behind it, brighter with the speaker's attention.
+      const glow = ctx.createRadialGradient(50, 42, 4, 50, 42, 50);
+      glow.addColorStop(0, `hsla(${H}, 85%, 62%, ${0.28 * att + 0.06})`);
+      glow.addColorStop(1, `hsla(${H}, 85%, 62%, 0)`);
       ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, size, size);
+      ctx.fillRect(0, 0, 100, 100);
 
-      const cosY = Math.cos(cur.yaw);
-      const sinY = Math.sin(cur.yaw);
-      const cosP = Math.cos(cur.pitch);
-      const sinP = Math.sin(cur.pitch);
-      const project = (x: number, y: number, z: number) => {
-        const x1 = x * cosY + z * sinY;
-        const z1 = -x * sinY + z * cosY;
-        const y1 = y * cosP - z1 * sinP;
-        const z2 = y * sinP + z1 * cosP;
-        const s = 3 / (3 - z2);
-        return { sx: cx + x1 * s * R, sy: cy - y1 * s * R, z: z2 };
+      const yaw = Math.max(-0.5, Math.min(0.5, cur.yaw));
+      const p: Pose = {
+        hx: 50 + yaw * 2.5,
+        hy: 37 + bob * 0.6,
+        fx: yaw * 7,
+        fy: cur.pitch * 10,
+        yaw,
+        hw: 20.5 * shape.width,
+        hh: 24 * shape.height,
       };
+      const ink = INK;
 
-      // Interference when attention is lost: rows slide sideways.
-      const glitch = Math.max(0, 0.55 - att) * 2;
-      const glitchRows = new Map<number, number>();
-      if (glitch > 0 && !reduceMotion) {
-        const n = Math.round(glitch * 6);
-        for (let i = 0; i < n; i++) {
-          if (Math.random() < 0.5) glitchRows.set(Math.floor(Math.random() * 80), (Math.random() - 0.5) * 26 * glitch);
-        }
-      }
-      const scan = ((t * 0.45) % 1.4) - 0.2; // a scan band sweeping down
+      drawBackHair(ctx, p, shape, colors);
+      drawBody(ctx, look, shape, colors, bob * 0.3);
 
-      ctx.globalCompositeOperation = "lighter";
-      for (const p of surface) {
-        const { sx, sy, z } = project(p.x, p.y, p.z);
-        if (z < -0.15) continue; // the back of the head stays hidden
-        const depth = Math.max(0, Math.min(1, (z + 0.15) / 0.95));
-        const band = Math.exp(-(((1 - (p.y + 1) / 2.1) - scan) ** 2) / 0.004);
-        const flicker = reduceMotion ? 1 : 0.85 + Math.random() * 0.15;
-        const a = (0.16 + depth * 0.62 + p.b * 0.45 + band * 0.5) * (0.25 + att * 0.75) * flicker * p.a;
-        const hue = H + 5 - depth * span - band * 20 + p.h;
-        ctx.fillStyle = `hsla(${hue}, 95%, ${62 + band * 20}%, ${Math.min(1, a)})`;
-        const off = glitchRows.get(p.row) ?? 0;
-        const d = 1.3 + depth * 1.1 + p.b;
-        ctx.fillRect(sx + off - d / 2, sy - d / 2, d, d);
-      }
-
-      // Lips: a soft curve whose corners follow the mood; a second one
-      // opens below it while it talks.
-      ctx.strokeStyle = `hsla(${H}, 90%, 82%, ${0.35 + att * 0.5})`;
-      ctx.lineWidth = 1.6;
-      for (const open of cur.mouth > 0.04 ? [0, cur.mouth] : [0]) {
+      // Ears: the one it turns away from shows more.
+      for (const side of [-1, 1]) {
+        const narrow = Math.max(0.35, 1 - Math.max(0, yaw * side) * 1.3);
         ctx.beginPath();
-        for (let i = 0; i <= 16; i++) {
-          const u = i / 16 - 0.5;
-          const y = -0.45 + cur.mood * 0.05 * (u * u * 4 - 1) - open * 0.07 * (1 - u * u * 4);
-          const { sx, sy } = project(u * 0.3, y + cur.mood * 0.02, 0.65 - Math.abs(u) * 0.12);
-          if (i === 0) ctx.moveTo(sx, sy);
-          else ctx.lineTo(sx, sy);
-        }
-        ctx.stroke();
-      }
-
-      // Accessories, drawn as lines of light in the same 3D space.
-      const line = (pts: [number, number, number][], close = false) => {
-        ctx.beginPath();
-        pts.forEach(([x, y, z], i) => {
-          const { sx, sy } = project(x, y, z);
-          if (i === 0) ctx.moveTo(sx, sy);
-          else ctx.lineTo(sx, sy);
-        });
-        if (close) ctx.closePath();
-        ctx.stroke();
-      };
-      ctx.strokeStyle = `hsla(${H}, 95%, 75%, ${0.4 + att * 0.55})`;
-      ctx.lineWidth = 2;
-      if (look.accessory === "glasses") {
-        for (const side of [-1, 1]) {
-          const x0 = side * 0.27;
-          line(
-            [
-              [x0 - 0.15, 0.22, 0.66], [x0 + 0.15, 0.22, 0.66], [x0 + 0.14, 0.04, 0.66],
-              [x0 - 0.14, 0.04, 0.66],
-            ],
-            true,
-          );
-          line([[side * 0.42, 0.18, 0.6], [side * 0.68, 0.2, 0.15]]);
-        }
-        line([[-0.12, 0.17, 0.7], [0, 0.2, 0.76], [0.12, 0.17, 0.7]]);
-      } else if (look.accessory === "headset") {
-        const arc: [number, number, number][] = [];
-        for (let i = 0; i <= 20; i++) {
-          const a = Math.PI * (i / 20);
-          arc.push([Math.cos(a) * 0.8, 0.05 + Math.sin(a) * 1.05, 0.05]);
-        }
-        line(arc);
-        line([[-0.8, 0.12, 0.05], [-0.8, -0.12, 0.05]]);
-        line([[-0.78, -0.05, 0.12], [-0.6, -0.32, 0.42], [-0.3, -0.46, 0.62]]);
-        const { sx, sy } = project(-0.28, -0.46, 0.63);
-        ctx.beginPath();
-        ctx.arc(sx, sy, R * 0.035, 0, Math.PI * 2);
-        ctx.stroke();
-      } else if (look.accessory === "earrings") {
-        for (const side of [-1, 1]) {
-          const { sx, sy } = project(side * (0.74 * shape.width + 0.05), -0.16, 0.02);
+        ctx.ellipse(p.hx + side * (p.hw + 0.5) - yaw * 2, p.hy + 3, 4.2 * narrow, 5.8, 0, 0, Math.PI * 2);
+        fillStroke(ctx, colors.skin, 1.2);
+        if (look.accessory === "earrings") {
           ctx.beginPath();
-          ctx.arc(sx, sy + R * 0.05, R * 0.05, 0, Math.PI * 2);
+          ctx.arc(p.hx + side * (p.hw + 0.5) - yaw * 2, p.hy + 10.5, 1.6, 0, Math.PI * 2);
+          ctx.fillStyle = "#facc15";
+          ctx.fill();
+          ctx.strokeStyle = "#a16207";
+          ctx.lineWidth = 0.7;
           ctx.stroke();
         }
       }
-      // What they wear, at the neckline.
-      if (look.accessory === "tie") {
-        line([[-0.07, -1.38, 0.47], [0.07, -1.38, 0.47], [0.05, -1.45, 0.48], [-0.05, -1.45, 0.48]], true);
-        line([[-0.05, -1.45, 0.48], [-0.11, -1.78, 0.5], [0, -1.9, 0.5], [0.11, -1.78, 0.5], [0.05, -1.45, 0.48]]);
-      }
-      if (shape.clothes === "cardigan" || shape.clothes === "blazer") {
-        // A V opening with lapels.
-        for (const side of [-1, 1]) {
-          line([[side * 0.32, -1.32, 0.36], [side * 0.08, -1.95, 0.52]]);
-          if (shape.clothes === "blazer") line([[side * 0.24, -1.5, 0.44], [side * 0.36, -1.56, 0.44], [side * 0.18, -1.68, 0.48]]);
-        }
-      } else {
-        // A round collar.
-        const collar: [number, number, number][] = [];
-        for (let i = 0; i <= 16; i++) {
-          const a = Math.PI * (i / 16);
-          collar.push([Math.cos(a) * 0.32, -1.36 - Math.sin(a) * (shape.clothes === "tee" ? 0.12 : 0.07), 0.3 + Math.sin(a) * 0.12]);
-        }
-        line(collar);
-      }
-      if (look.accessory === "earrings") {
-        // …and a fine necklace.
-        const chain: [number, number, number][] = [];
-        for (let i = 0; i <= 16; i++) {
-          const a = Math.PI * (i / 16);
-          chain.push([Math.cos(a) * 0.24, -1.12 - Math.sin(a) * 0.2, 0.26 + Math.sin(a) * 0.08]);
-        }
-        line(chain);
-      }
 
-      // Eyes: bright irises looking straight at the speaker.
-      for (const e of eyes) {
-        const { sx, sy } = project(e.x, e.y, e.z);
-        const r = R * 0.075;
-        ctx.strokeStyle = `hsla(${eyeHue}, 92%, 70%, ${0.45 + att * 0.55})`;
-        ctx.lineWidth = 1.6;
+      // The head, with a shadow on the side turned away.
+      headPath(ctx, p, shape);
+      ctx.fillStyle = colors.skin;
+      ctx.fill();
+      ctx.save();
+      headPath(ctx, p, shape);
+      ctx.clip();
+      ctx.beginPath();
+      ctx.ellipse(p.hx - (yaw >= 0 ? 1 : -1) * (p.hw + 8), p.hy + 2, 12, p.hh + 6, 0, 0, Math.PI * 2);
+      ctx.fillStyle = shade(colors.skin, -0.1);
+      ctx.fill();
+      ctx.restore();
+      headPath(ctx, p, shape);
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      const fx = p.hx + p.fx;
+      const fy = p.hy + p.fy;
+      const eyeGap = 8.6 * shape.width;
+
+      // Cheeks.
+      ctx.fillStyle = `rgba(244, 114, 128, ${0.18 + Math.max(0, mood) * 0.2})`;
+      for (const side of [-1, 1]) {
         ctx.beginPath();
-        ctx.ellipse(sx, sy, r * 1.9, blinking ? r * 0.12 : r * 0.9 * shape.eyeOpen, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        if (!blinking) {
-          const ix = sx + cur.gx * r * 0.9;
-          const iy = sy - cur.gy * r * 0.45;
-          const iris = ctx.createRadialGradient(ix, iy, 0, ix, iy, r * 0.85);
-          iris.addColorStop(0, `rgba(255, 255, 255, ${0.6 + att * 0.4})`);
-          iris.addColorStop(0.35, `hsla(${eyeHue}, 92%, 70%, ${0.55 + att * 0.45})`);
-          iris.addColorStop(1, `hsla(${H}, 85%, 60%, 0)`);
-          ctx.fillStyle = iris;
-          ctx.beginPath();
-          ctx.arc(ix, iy, r * 0.85, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        ctx.ellipse(fx + side * (eyeGap + 2.5), fy + 9.5, 3.6, 2.2, 0, 0, Math.PI * 2);
+        ctx.fill();
       }
-      ctx.globalCompositeOperation = "source-over";
 
-      // Scanlines over everything.
-      ctx.fillStyle = "rgba(0, 0, 0, 0.18)";
-      for (let y = (frame % 4); y < size; y += 4) ctx.fillRect(0, y, size, 1);
+      // Beard, clipped to the face, with room above it for the nose.
+      if (shape.beard) {
+        ctx.save();
+        headPath(ctx, p, shape, 1.2);
+        ctx.clip();
+        ctx.beginPath();
+        ctx.moveTo(p.hx - p.hw - 3, fy + 3);
+        ctx.lineTo(fx - p.hw * 0.62, fy + 10);
+        ctx.quadraticCurveTo(fx, fy + 9, fx + p.hw * 0.62, fy + 10);
+        ctx.lineTo(p.hx + p.hw + 3, fy + 3);
+        ctx.lineTo(p.hx + p.hw + 3, p.hy + p.hh + 6);
+        ctx.lineTo(p.hx - p.hw - 3, p.hy + p.hh + 6);
+        ctx.closePath();
+        ctx.fillStyle = colors.hair;
+        ctx.fill();
+        ctx.restore();
+        headPath(ctx, p, shape, 1.2);
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      }
+
+      // Nose.
+      const nz = shape.nose;
+      ctx.beginPath();
+      ctx.moveTo(fx + yaw * 2 - 0.4 * nz, fy + 3);
+      ctx.quadraticCurveTo(fx + yaw * 4 + 2.4 * nz, fy + 8 * Math.min(1.2, nz), fx + yaw * 3 - 1.2 * nz, fy + 8.6 * Math.min(1.2, nz));
+      ctx.strokeStyle = shade(colors.skin, -0.45);
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Mouth: the corners follow the mood; it opens while it talks.
+      const mx = fx + yaw * 1.5;
+      const my = fy + 14;
+      const mw = 6.5;
+      if (cur.mouth > 0.05) {
+        const open = 1.2 + cur.mouth * 3.8;
+        ctx.beginPath();
+        ctx.moveTo(mx - mw * 0.75, my);
+        ctx.quadraticCurveTo(mx, my - 1 + mood, mx + mw * 0.75, my);
+        ctx.quadraticCurveTo(mx, my + open * 1.6, mx - mw * 0.75, my);
+        ctx.closePath();
+        fillStroke(ctx, "#6b1d2a", 1.1);
+        ctx.save();
+        ctx.clip();
+        ctx.beginPath();
+        ctx.ellipse(mx, my + open * 1.1, mw * 0.4, open * 0.5, 0, 0, Math.PI * 2);
+        ctx.fillStyle = "#f87171";
+        ctx.fill();
+        ctx.restore();
+      } else if (mood > 0.3) {
+        // A happy, open smile.
+        ctx.beginPath();
+        ctx.moveTo(mx - mw, my - 1);
+        ctx.quadraticCurveTo(mx, my + mood * 7, mx + mw, my - 1);
+        ctx.quadraticCurveTo(mx, my + 0.6, mx - mw, my - 1);
+        ctx.closePath();
+        fillStroke(ctx, "#ffffff", 1.2);
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(mx - mw * 0.85, my - mood * 1.6);
+        ctx.quadraticCurveTo(mx, my + mood * 5, mx + mw * 0.85, my - mood * 1.6);
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      // Eyes: big and round, looking straight at the speaker. Without
+      // their attention the lids drop.
+      const lid = blinking ? 1 : Math.min(0.75, Math.max(0, (1 - att) * 0.55 + (shape.eyeOpen < 0.9 ? 0.18 : 0)));
+      for (const side of [-1, 1]) {
+        const ex = fx + side * eyeGap;
+        const ey = fy - 1;
+        const rx = 4.6 * (1 - Math.max(0, -side * yaw) * 0.35);
+        const ry = 5.2 * Math.min(1.2, shape.eyeOpen + 0.1);
+        if (lid >= 0.98) {
+          ctx.beginPath();
+          ctx.moveTo(ex - rx, ey + 0.5);
+          ctx.quadraticCurveTo(ex, ey + 2.6, ex + rx, ey + 0.5);
+          ctx.strokeStyle = ink;
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          continue;
+        }
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(ex, ey, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.clip();
+        const ix = ex + cur.gx * rx * 0.45 + yaw * 1.2;
+        const iy = ey - cur.gy * ry * 0.4 + 0.6;
+        ctx.beginPath();
+        ctx.arc(ix, iy, 3.1, 0, Math.PI * 2);
+        ctx.fillStyle = colors.iris;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(ix, iy, 1.7, 0, Math.PI * 2);
+        ctx.fillStyle = "#0b0712";
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(ix - 1.1, iy - 1.2, 0.95, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        if (lid > 0.02) {
+          ctx.fillStyle = shade(colors.skin, -0.06);
+          ctx.fillRect(ex - rx - 1, ey - ry - 1, rx * 2 + 2, ry * 2 * lid + 1);
+          ctx.beginPath();
+          ctx.moveTo(ex - rx - 1, ey - ry + ry * 2 * lid);
+          ctx.lineTo(ex + rx + 1, ey - ry + ry * 2 * lid);
+          ctx.strokeStyle = ink;
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+        ctx.restore();
+        ctx.beginPath();
+        ctx.ellipse(ex, ey, rx, ry, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+      }
+
+      // Eyebrows: frowning, they come down in the middle.
+      const stern = shape.eyeOpen < 0.9 ? 1 : 0;
+      ctx.strokeStyle = shape.hair === "none" ? shade(colors.skin, -0.5) : shade(colors.hair, -0.1);
+      ctx.lineWidth = 2.1;
+      for (const side of [-1, 1]) {
+        const ex = fx + side * eyeGap;
+        const base = fy - 9 - Math.max(0, mood) * 1.2;
+        const inner = base + Math.max(0, -mood) * 2.4 + stern * 1.2;
+        const outer = base - Math.max(0, -mood) * 0.4 - (mood > 0 ? 0.6 : 0);
+        ctx.beginPath();
+        ctx.moveTo(ex - side * 3.6, inner);
+        ctx.quadraticCurveTo(ex, Math.min(inner, outer) - 1.4, ex + side * 4.2, outer);
+        ctx.stroke();
+      }
+
+      drawFrontHair(ctx, p, shape, colors);
+
+      if (look.accessory === "glasses") {
+        ctx.strokeStyle = "#111827";
+        ctx.lineWidth = 1.5;
+        for (const side of [-1, 1]) {
+          const ex = fx + side * eyeGap;
+          ctx.beginPath();
+          ctx.roundRect(ex - 6.4, fy - 7, 12.8, 11.8, 4);
+          ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(ex + side * 6.4, fy - 4);
+          ctx.lineTo(p.hx + side * (p.hw - 0.5) - yaw * 2, p.hy - 2);
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.moveTo(fx - eyeGap + 6.4, fy - 2.5);
+        ctx.quadraticCurveTo(fx, fy - 4.5, fx + eyeGap - 6.4, fy - 2.5);
+        ctx.stroke();
+      } else if (look.accessory === "headset") {
+        ctx.strokeStyle = "#1f2937";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.ellipse(p.hx + p.fx * 0.2, p.hy + 2, p.hw + 3, p.hh + 4.5, 0, Math.PI * 1.02, Math.PI * 1.98);
+        ctx.stroke();
+        const cupX = p.hx - p.hw - 2 - yaw * 2;
+        ctx.beginPath();
+        ctx.roundRect(cupX - 3, p.hy - 2, 6, 10, 2.5);
+        fillStroke(ctx, "#374151", 1.1);
+        ctx.beginPath();
+        ctx.moveTo(cupX + 1, p.hy + 7);
+        ctx.quadraticCurveTo(cupX + 4, fy + 17, mx - mw - 1, my + 1.5);
+        ctx.strokeStyle = "#1f2937";
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(mx - mw - 1, my + 1.5, 1.6, 0, Math.PI * 2);
+        fillStroke(ctx, "#4b5563", 0.8);
+      }
+
+      // Without the speaker's attention it fades into the dark.
+      if (att < 0.95) {
+        ctx.globalCompositeOperation = "source-atop";
+        ctx.fillStyle = `rgba(8, 6, 20, ${(1 - att) * 0.42})`;
+        ctx.fillRect(0, 0, 100, 100);
+        ctx.globalCompositeOperation = "source-over";
+      }
 
       raf = requestAnimationFrame(draw);
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [size, look.hue, look.accessory, JSON.stringify(look.shape ?? null)]);
+  }, [size, look.hue, look.accessory, JSON.stringify(look.shape ?? null), JSON.stringify(look.colors ?? null)]);
 
   return <canvas ref={canvasRef} style={{ width: size, height: size }} aria-hidden className="block" />;
 }
