@@ -109,6 +109,19 @@ export function splitAtSilences(samples: Int16Array, rate: number, breaks: numbe
   return pieces;
 }
 
+/**
+ * The highest total a reading can get for its stops. Running through it all
+ * is 60 at most: 80 % or more of the marks skipped, and also when only 3 or
+ * fewer were made (breathing now and then; never more than half the marks).
+ * From there it rises evenly to 100 with every mark respected.
+ */
+export function stopsCap({ measured, expected, skipped }: ReadingStops): number {
+  if (!measured || skipped.length === 0) return 100;
+  const runOn = Math.min(Math.max(3, expected * 0.2), expected / 2);
+  const made = expected - skipped.length;
+  return 60 + (40 * Math.max(0, made - runOn)) / (expected - runOn);
+}
+
 /** Text as comparable words: lower case, no accents, no punctuation. */
 export function plainWords(text: string): string[] {
   return text

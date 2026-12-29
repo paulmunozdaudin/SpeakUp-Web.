@@ -15,7 +15,7 @@ import {
   SCORE_SCALE,
   strictAverage,
 } from "@/services/analysis/engine";
-import { judgeStops, matchWords, plainWords, type StopPiece } from "@/lib/reading-stops";
+import { judgeStops, matchWords, plainWords, stopsCap, type StopPiece } from "@/lib/reading-stops";
 import { en, es, fr } from "@/lib/i18n/translations";
 
 const DICTS = { en, es, fr };
@@ -423,10 +423,9 @@ export async function evaluateChallenge(
     measured.pauses = { score: blanksScore(input.blanks), feedback: fb.blanks(input.blanks) };
     measured.blanks = measured.pauses;
   }
-  // Every stop read straight through lowers "pauses" by its share, down to
-  // 0 with none made — which alone keeps the total at 56 or less. No new
-  // text on screen: the stock "you kept the flow" line would praise them,
-  // so it is left out.
+  // Every stop read straight through lowers "pauses" by its share (and caps
+  // the total below, see stopsCap). No new text on screen: the stock "you
+  // kept the flow" line would praise them, so it is left out.
   if (stops?.measured) {
     const stopsScore = clamp(100 - (skippedStops / stops.expected) * 100);
     measured.pauses = {
@@ -499,6 +498,7 @@ export async function evaluateChallenge(
   });
   if (llm?.offTopic === true) cap = Math.min(cap, OFF_TOPIC_CAP);
   if (reading) cap = Math.min(cap, reading.accuracy + 15);
+  if (stops) cap = Math.min(cap, stopsCap(stops));
   // "Look at me" is about the eyes: barely looking can't score well.
   if (input.eyeContact && input.eyeContact.percent < 30) cap = Math.min(cap, 45);
   else if (input.eyeContact && input.eyeContact.percent < 50) cap = Math.min(cap, 65);
