@@ -161,17 +161,6 @@ export function stopsCap({ measured, expected, skipped }: ReadingStops): number 
   return 60 + (40 * Math.max(0, made - runOn)) / (expected - runOn);
 }
 
-/** Points off for reading through every mark; each one costs its share. */
-const ALL_SKIPPED_PENALTY = 40;
-
-/** The total once the stops count: what it would be without them, less the
- *  share for each mark skipped, and never above stopsCap. */
-export function scoreWithStops(score: number, stops: ReadingStops): number {
-  if (!stops.measured) return score;
-  const penalty = (ALL_SKIPPED_PENALTY * stops.skipped.length) / stops.expected;
-  return Math.min(score - penalty, stopsCap(stops));
-}
-
 /** Text as comparable words: lower case, no accents, no punctuation. */
 export function plainWords(text: string): string[] {
   return text

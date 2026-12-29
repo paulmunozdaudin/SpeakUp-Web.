@@ -15,7 +15,7 @@ import {
   SCORE_SCALE,
   strictAverage,
 } from "@/services/analysis/engine";
-import { judgeStops, matchWords, plainWords, scoreWithStops, type StopPiece } from "@/lib/reading-stops";
+import { judgeStops, matchWords, plainWords, stopsCap, type StopPiece } from "@/lib/reading-stops";
 import { en, es, fr } from "@/lib/i18n/translations";
 
 const DICTS = { en, es, fr };
@@ -488,15 +488,17 @@ export async function evaluateChallenge(
   });
   if (llm?.offTopic === true) cap = Math.min(cap, OFF_TOPIC_CAP);
   if (reading) cap = Math.min(cap, reading.accuracy + 15);
+  // Stops only cap the total: nothing is taken off a take already below it.
+  if (stops) cap = Math.min(cap, stopsCap(stops));
   // "Look at me" is about the eyes: barely looking can't score well.
   if (input.eyeContact && input.eyeContact.percent < 30) cap = Math.min(cap, 45);
   else if (input.eyeContact && input.eyeContact.percent < 50) cap = Math.min(cap, 65);
-  const beforeStops = Math.min(
-    cap,
-    strictAverage(dimensions.map((d) => ({ score: d.score, weight: weights[d.key] ?? 1 / dimensions.length }))),
+  const score = clamp(
+    Math.min(
+      cap,
+      strictAverage(dimensions.map((d) => ({ score: d.score, weight: weights[d.key] ?? 1 / dimensions.length }))),
+    ),
   );
-  // The stops come off the total, not off any dimension.
-  const score = clamp(stops ? scoreWithStops(beforeStops, stops) : beforeStops);
 
   const evaluation: ChallengeEvaluation = {
     type,
