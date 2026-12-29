@@ -60,11 +60,13 @@ export const CHARACTER_LOOKS: Record<CharacterId, CharacterLook> = {
   audience: { hue: 250, span: 60, accessory: "none", moodLooking: 0.6, moodAway: -0.6 },
 };
 
-/** The three people in the audience, each different. */
+/** The five people in the audience: the first three in front, two behind. */
 export const AUDIENCE_LOOKS: HologramLook[] = [
   { hue: 280, span: 30, accessory: "none", shape: shape({ width: 1.02, hair: "curly", jaw: 0.4, clothes: "sweater" }), colors: { skin: "#8d5a3b", hair: "#1f140e", clothes: "#8b5cf6", iris: "#3b2414" } },
   { hue: 250, span: 50, accessory: "earrings", lashes: true, shape: shape({ width: 0.94, height: 1.02, hair: "long", jaw: 0.75, nose: 0.8, clothes: "tee" }), colors: { skin: "#f6d0b8", hair: "#e0a43c", clothes: "#e5488f", iris: "#2f6fd6", lips: "#cf4a63" } },
   { hue: 215, span: 30, accessory: "glasses", lashes: true, shape: shape({ width: 0.97, hair: "bob", jaw: 0.6, nose: 0.85, clothes: "sweater" }), colors: { skin: "#c98d60", hair: "#20181c", clothes: "#3478e5", iris: "#3b2414", lips: "#a8455a" } },
+  { hue: 190, accessory: "none", shape: shape({ width: 1.04, hair: "short", jaw: 0.3, clothes: "sweater" }), colors: { skin: "#f3c9a5", hair: "#b4532a", clothes: "#1f9d6b", iris: "#3f6212" } },
+  { hue: 265, accessory: "earrings", lashes: true, shape: shape({ width: 0.95, hair: "long", jaw: 0.65, nose: 0.85, clothes: "tee" }), colors: { skin: "#a86f48", hair: "#1b1210", clothes: "#e8772e", iris: "#3b2414", lips: "#8f3a48" } },
 ];
 
 export interface CharacterCopy {

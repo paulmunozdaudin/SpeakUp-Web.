@@ -8,7 +8,7 @@ import type { SpeechLanguage } from "@/types";
 import type { AudioSegment } from "@/lib/pcm-capture";
 import { transcribeRecording } from "@/services/transcription.service";
 import { useGazeTracker } from "@/hooks/use-gaze-tracker";
-import { HologramFace } from "./hologram-face";
+import { HologramFace, type HologramState } from "./hologram-face";
 import { AUDIENCE_LOOKS, CHARACTER_COPY, CHARACTER_LOOKS, type CharacterId } from "@/lib/hologram-characters";
 import { cn } from "@/utils/cn";
 
@@ -103,6 +103,27 @@ const COPY = {
     privacy: "La caméra sert uniquement sur ton téléphone à savoir où tu regardes. Rien n'est enregistré ni envoyé.",
   },
 } as const;
+
+/** The audience: three people in front and two behind, looking over their
+ *  shoulders. The back row is drawn first, a little darker. */
+export function AudienceRows({ state, size }: { state: HologramState; size: number }) {
+  const face = (index: number, scale: number, turn: number) => (
+    <HologramFace state={{ ...state, lookX: state.lookX + turn }} size={Math.round(size * scale)} look={AUDIENCE_LOOKS[index]} />
+  );
+  return (
+    <div className="relative w-full" style={{ height: size }}>
+      <div className="absolute inset-x-0 top-0 flex justify-center brightness-[0.72]" style={{ gap: Math.round(size * 0.05) }}>
+        {face(3, 0.52, 0.2)}
+        {face(4, 0.52, -0.2)}
+      </div>
+      <div className="absolute inset-x-0 bottom-0 flex items-end justify-center">
+        <div className="-mr-6">{face(0, 0.55, 0.35)}</div>
+        <div className="relative z-10">{face(1, 0.72, 0)}</div>
+        <div className="-ml-6">{face(2, 0.55, -0.35)}</div>
+      </div>
+    </div>
+  );
+}
 
 /**
  * "Look at me": the hologram under the camera, the live connection ring
@@ -398,18 +419,7 @@ export function HologramStage({
         {who.name}
       </p>
       {character === "audience" ? (
-        // Three faces: the audience in a row, the middle one in front.
-        <div className="relative flex items-end justify-center" style={{ height: size * 0.82 }}>
-          <div className="-mr-6 opacity-80">
-            <HologramFace state={{ ...faceState, lookX: faceState.lookX + 0.35 }} size={Math.round(size * 0.55)} look={AUDIENCE_LOOKS[0]} />
-          </div>
-          <div className="relative z-10">
-            <HologramFace state={faceState} size={Math.round(size * 0.78)} look={AUDIENCE_LOOKS[1]} />
-          </div>
-          <div className="-ml-6 opacity-80">
-            <HologramFace state={{ ...faceState, lookX: faceState.lookX - 0.35 }} size={Math.round(size * 0.55)} look={AUDIENCE_LOOKS[2]} />
-          </div>
-        </div>
+        <AudienceRows state={faceState} size={size} />
       ) : (
         <div className="relative" style={{ width: ring, height: ring }}>
           <svg width={ring} height={ring} className="absolute inset-0 -rotate-90" aria-hidden>

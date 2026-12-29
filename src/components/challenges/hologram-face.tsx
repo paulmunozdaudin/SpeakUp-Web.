@@ -676,7 +676,7 @@ export function HologramFace({
       ctx.lineCap = "round";
 
       // A soft light behind it, brighter with the speaker's attention.
-      const glow = ctx.createRadialGradient(50, 42, 4, 50, 42, 52);
+      const glow = ctx.createRadialGradient(50, 42, 4, 50, 42, 41);
       glow.addColorStop(0, `hsla(${H}, 85%, 62%, ${0.3 * att + 0.07})`);
       glow.addColorStop(1, `hsla(${H}, 85%, 62%, 0)`);
       ctx.fillStyle = glow;
