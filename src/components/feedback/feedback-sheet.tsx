@@ -4,10 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Check, Star, ThumbsDown, ThumbsUp, X } from "lucide-react";
 import { logEvent } from "@/lib/analytics";
-import { sendFeedback, type Feedback } from "@/lib/feedback";
+import { sendFeedback, type AskedPractice, type Feedback } from "@/lib/feedback";
 import { useDict, useLocale } from "@/lib/i18n";
 import { hapticTap } from "@/lib/native";
-import type { PracticeMode } from "@/types";
+import { practiceKind } from "@/lib/practice-tracking";
 import { cn } from "@/utils/cn";
 
 const THANKS_MS = 2000;
@@ -47,11 +47,11 @@ function useVisibleArea() {
  *  more and "Send" come out then. */
 export function FeedbackSheet({
   type,
-  mode,
+  practice,
   onClose,
 }: {
   type: Feedback["type"];
-  mode?: PracticeMode;
+  practice?: AskedPractice;
   onClose: () => void;
 }) {
   const f = useDict().feedback;
@@ -64,6 +64,9 @@ export function FeedbackSheet({
   const field = useRef<HTMLTextAreaElement>(null);
   const area = useVisibleArea();
 
+  // The same names and values as the practice events.
+  const [kind] = useState(() => practice && practiceKind(practice.mode, practice.challengeType));
+
   // Analytics: once per window, with the vote it ends with, never the text.
   const counted = useRef<Vote | null>(null);
   useEffect(() => {
@@ -73,7 +76,7 @@ export function FeedbackSheet({
       if (done || value === null) return;
       done = true;
       if (typeof value === "number") logEvent("app_feedback", { stars: value });
-      else logEvent("practice_feedback", { vote: value });
+      else if (kind) logEvent("practice_feedback", { vote: value, ...kind });
     };
     const leaving = () => document.visibilityState === "hidden" && count();
     document.addEventListener("visibilitychange", leaving);
@@ -81,7 +84,7 @@ export function FeedbackSheet({
       document.removeEventListener("visibilitychange", leaving);
       count();
     };
-  }, []);
+  }, [kind]);
 
   // As tall as what is written.
   useEffect(() => {
@@ -98,7 +101,7 @@ export function FeedbackSheet({
   }, [sent, onClose]);
 
   function save(value: Vote, written?: string) {
-    sendFeedback({ ...first, type, mode, locale, vote: value, text: written });
+    sendFeedback({ ...first, type, ...practice, locale, vote: value, text: written });
   }
 
   function choose(value: Vote) {

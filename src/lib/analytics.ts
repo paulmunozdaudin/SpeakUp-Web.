@@ -89,7 +89,7 @@ export interface AnalyticsEvents {
   streak_extend: { streak_days: number };
   share: { method: "system"; content_type: "result" | "app" };
   /** The thumb after a practice. Never what they write (components/feedback). */
-  practice_feedback: { vote: "up" | "down" };
+  practice_feedback: PracticeKind & { vote: "up" | "down" };
   /** The stars for the app, 1 to 5. */
   app_feedback: { stars: number };
   /** Opened the app from one of its reminders. "daily": the one to practise,
