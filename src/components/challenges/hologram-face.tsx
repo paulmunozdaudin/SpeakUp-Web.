@@ -579,32 +579,86 @@ function drawProps(ctx: Ctx, trait: CartoonTrait, c: CartoonColors, away: number
       break;
     }
     case "shark": {
-      // The big gold watch, raised higher the more you lose him.
-      const up = away * 9;
-      sleeve(ctx, 97, 108, 82, 90 - up, shade(c.clothes, -0.12));
+      // A huge luxury gold watch (no brand), raised higher the more you
+      // lose him.
+      const up = away * 8;
+      sleeve(ctx, 97, 108, 81, 89 - up, shade(c.clothes, -0.12));
       ctx.strokeStyle = "#ffffff";
       ctx.lineWidth = 11;
       ctx.lineCap = "butt";
       ctx.beginPath();
-      ctx.moveTo(81, 89 - up);
-      ctx.lineTo(77.5, 85 - up);
+      ctx.moveTo(80, 88 - up);
+      ctx.lineTo(74, 81 - up);
       ctx.stroke();
-      hand(ctx, 73, 79 - up, c.skin, false);
+      hand(ctx, 69, 73.5 - up, c.skin, false);
+
+      ctx.save();
+      ctx.translate(77, 85 - up);
+      ctx.rotate(-0.7);
+      // The bracelet: rows of links across the wrist.
+      for (const y of [-12.5, -9.6, 7, 9.9]) {
+        for (let i = 0; i < 3; i++) {
+          ctx.fillStyle = i === 1 ? "#ffe08a" : "#d99a1c";
+          ctx.beginPath();
+          ctx.roundRect(-6 + i * 4, y, 3.8, 2.7, 0.8);
+          ctx.fill();
+        }
+      }
+      // Winding crown, case, fluted bezel and a dark dial.
+      ctx.fillStyle = "#d99a1c";
       ctx.beginPath();
-      ctx.arc(79.5, 87 - up, 6.6, 0, Math.PI * 2);
-      ctx.fillStyle = "#f2b92f";
+      ctx.roundRect(8.4, -2, 3.4, 4, 1);
       ctx.fill();
+      const gold = ctx.createLinearGradient(-9, -9, 9, 9);
+      gold.addColorStop(0, "#fff0b3");
+      gold.addColorStop(0.5, "#f2b92f");
+      gold.addColorStop(1, "#b7790f");
+      ctx.fillStyle = gold;
       ctx.beginPath();
-      ctx.arc(79.5, 87 - up, 4.6, 0, Math.PI * 2);
-      ctx.fillStyle = "#fffdf4";
+      ctx.arc(0, 0, 9.6, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = LINE;
-      ctx.lineWidth = 0.9;
+      ctx.strokeStyle = "#8a5a0a";
+      ctx.lineWidth = 0.45;
+      for (let i = 0; i < 30; i++) {
+        const t2 = (i / 30) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(t2) * 8, Math.sin(t2) * 8);
+        ctx.lineTo(Math.cos(t2) * 9.4, Math.sin(t2) * 9.4);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#0f3d33";
       ctx.beginPath();
-      ctx.moveTo(79.5, 83.8 - up);
-      ctx.lineTo(79.5, 87 - up);
-      ctx.lineTo(82, 88.4 - up);
+      ctx.arc(0, 0, 7.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.rotate(0.7);
+      ctx.strokeStyle = "#ffe08a";
+      for (let i = 0; i < 12; i++) {
+        const t2 = (i / 12) * Math.PI * 2;
+        ctx.lineWidth = i % 3 === 0 ? 1.1 : 0.6;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(t2) * 5, Math.sin(t2) * 5);
+        ctx.lineTo(Math.cos(t2) * 6.4, Math.sin(t2) * 6.4);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineCap = "round";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, -4.6);
+      ctx.lineTo(0, 0);
+      ctx.lineTo(3.2, 1.8);
       ctx.stroke();
+      // The glint on the glass.
+      ctx.fillStyle = "#ffffff";
+      const k = still ? 3.4 : 2.6 + Math.abs(Math.sin(t * 2.5)) * 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-5, -5 - k);
+      ctx.quadraticCurveTo(-5, -5, -5 + k, -5);
+      ctx.quadraticCurveTo(-5, -5, -5, -5 + k);
+      ctx.quadraticCurveTo(-5, -5, -5 - k, -5);
+      ctx.quadraticCurveTo(-5, -5, -5, -5 - k);
+      ctx.fill();
+      ctx.restore();
       break;
     }
     case "recruiter": {
