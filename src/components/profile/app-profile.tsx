@@ -27,7 +27,7 @@ const ACHIEVEMENTS: LucideIcon[] = [Mic, Flame, Medal, Timer];
 
 /**
  * The profile inside the app: who you are and how far you have come —
- * level, figures, then Premium, the account, the plan and Settings as one
+ * level, figures, then subscribing, the account, the plan and Settings as one
  * list, this week and your achievements. Plain sections, no cards.
  */
 export function AppProfile() {
@@ -114,19 +114,10 @@ export function AppProfile() {
         />
       )}
 
-      {/* Premium, the account and the plan: one list */}
+      {/* Subscribing, the account and the plan: one list */}
       <div className="mt-8 divide-y divide-border border-y border-border">
-        {!premium.loading && (
-          <ListRow
-            href="/premium"
-            icon={Crown}
-            title={premium.isPremium ? d.premium.profileActive : d.premium.profileCta}
-            hint={
-              premium.isPremium
-                ? d.premium.profileActiveHint
-                : premiumHint(d.premium, locale)
-            }
-          />
+        {!premium.loading && !premium.isPremium && (
+          <ListRow href="/premium" icon={Crown} title={d.premium.profileCta} hint={premiumHint(d.premium, locale)} />
         )}
         {!userLoading && !user && <ListRow href="/signup" icon={UserPlus} title={a.guestCta} hint={a.guestHint} />}
         <ListRow

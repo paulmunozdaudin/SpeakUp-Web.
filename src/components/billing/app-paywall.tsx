@@ -97,7 +97,7 @@ function DotRow({ children }: { children: ReactNode }) {
  * by itself. Changing plan moves nothing: the texts that depend on the plan
  * are laid on top of each other, and the tallest one sets the room.
  */
-export function AppPaywall() {
+export function AppPaywall({ onBuying }: { onBuying: (buying: boolean) => void }) {
   const d = useDict();
   const m = d.premium;
   const { locale } = useLocale();
@@ -209,6 +209,7 @@ export function AppPaywall() {
     const trial = chosen.trialDays;
     setMessage(null);
     setBusy(true);
+    onBuying(true);
     logEvent("begin_checkout", { plan });
     const { outcome, reason } = await purchasePlan(plan, trial);
     if (outcome === "purchased") {
@@ -230,6 +231,7 @@ export function AppPaywall() {
       logEvent("purchase_fail", { plan, reason: reason ?? "unknown" });
       setMessage({ text: m.purchaseFailed });
     }
+    onBuying(false);
     setBusy(false);
   }
 

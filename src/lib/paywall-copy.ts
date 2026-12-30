@@ -21,8 +21,6 @@ export interface PaywallCopy {
   /** Same texts for the Android app, where Google Play takes payment. */
   android: { subscription: string; reminderBody: string };
   carouselTitle: string;
-  /** Same heading, for someone who already has Premium. */
-  carouselTitleActive: string;
   slides: {
     analysis: { title: string; strongest: string; strongestValue: string; improve: string; improveValue: string; tip: string };
     challenges: { title: string };
@@ -64,7 +62,6 @@ export interface PaywallCopy {
 
 const es: PaywallCopy = {
   carouselTitle: "Esto es lo que obtendrás:",
-  carouselTitleActive: "Esto es lo que tienes:",
   slides: {
     analysis: {
       title: "Tu análisis completo",
@@ -100,7 +97,7 @@ const es: PaywallCopy = {
     perWeek: "{price}/sem",
     payTrial: { one: "1 día gratis. Después, {charged}.", other: "{n} días gratis. Después, {charged}." },
     pay: "Solo {charged}.",
-    subscription: "Eloq Premium es una suscripción que se renueva sola.",
+    subscription: "Eloq AI es una suscripción que se renueva sola.",
     cancelTrial: { one: "Cancela hoy en {store} y no pagas.", other: "Cancela en {store} 24 h antes y no pagas." },
     cancel: "Cancela cuando quieras en {store}.",
     restore: "Restaurar",
@@ -112,7 +109,6 @@ const es: PaywallCopy = {
 
 const en: PaywallCopy = {
   carouselTitle: "Here's what you get:",
-  carouselTitleActive: "Here's what you have:",
   slides: {
     analysis: {
       title: "Your full analysis",
@@ -148,7 +144,7 @@ const en: PaywallCopy = {
     perWeek: "{price}/wk",
     payTrial: { one: "1 day free. Then {charged}.", other: "{n} days free. Then {charged}." },
     pay: "Just {charged}.",
-    subscription: "Eloq Premium is a subscription that renews itself.",
+    subscription: "Eloq AI is a subscription that renews itself.",
     cancelTrial: { one: "Cancel today in {store} and you don't pay.", other: "Cancel in {store} 24 h before and you don't pay." },
     cancel: "Cancel whenever you want in {store}.",
     restore: "Restore",
@@ -160,7 +156,6 @@ const en: PaywallCopy = {
 
 const fr: PaywallCopy = {
   carouselTitle: "Voici ce que tu obtiens :",
-  carouselTitleActive: "Voici ce que tu as :",
   slides: {
     analysis: {
       title: "Ton analyse complète",
@@ -196,7 +191,7 @@ const fr: PaywallCopy = {
     perWeek: "{price}/sem",
     payTrial: { one: "1 jour gratuit. Ensuite, {charged}.", other: "{n} jours gratuits. Ensuite, {charged}." },
     pay: "Seulement {charged}.",
-    subscription: "Eloq Premium est un abonnement qui se renouvelle seul.",
+    subscription: "Eloq AI est un abonnement qui se renouvelle seul.",
     cancelTrial: { one: "Annule aujourd'hui dans {store} et tu ne paies rien.", other: "Annule dans {store} 24 h avant et tu ne paies rien." },
     cancel: "Annule quand tu veux dans {store}.",
     restore: "Restaurer",

@@ -16,7 +16,7 @@ const CURVE = [44, 49, 47, 55, 58, 63, 61, 69, 72];
  * swiped), each showing a thing Premium gives — drawn like the app shows
  * it, so it reads at a glance.
  */
-export function PremiumCarousel({ className, active = false }: { className?: string; active?: boolean }) {
+export function PremiumCarousel({ className }: { className?: string }) {
   const d = useDict();
   const { locale } = useLocale();
   const p = storeCopy(PAYWALL_COPY[locale]);
@@ -45,7 +45,7 @@ export function PremiumCarousel({ className, active = false }: { className?: str
 
   return (
     <div className={className}>
-      <p className="mb-3 text-center text-[15px] font-medium text-muted">{active ? p.carouselTitleActive : p.carouselTitle}</p>
+      <p className="mb-3 text-center text-[15px] font-medium text-muted">{p.carouselTitle}</p>
       <div
         ref={track}
         onPointerDown={() => (touched.current = true)}

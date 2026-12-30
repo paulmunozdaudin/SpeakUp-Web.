@@ -10,7 +10,7 @@ import type { LegalContent } from "./types";
 export const termsContent: LegalContent = {
   es: {
     title: "Términos de Uso",
-    updated: "Última actualización: 23 de diciembre de 2026",
+    updated: "Última actualización: 30 de diciembre de 2026",
     intro:
       "Al usar Eloq AI aceptas estos términos. Léelos con calma — hemos intentado que sean claros y reflejen lo que el producto realmente hace hoy.",
     sections: [
@@ -51,9 +51,9 @@ export const termsContent: LegalContent = {
       {
         heading: "6. Planes y pagos",
         paragraphs: [
-          `Para usar la app de Eloq hace falta una suscripción, Eloq Premium, que incluye prácticas ilimitadas y se puede pagar por semana, por mes o por año. El plan anual puede incluir unos días de prueba gratis: si no cancelas antes de que termine la prueba, se cobra el plan anual. El precio de cada plan se muestra en la pantalla de Eloq Premium antes de pagar, y el que se aplica es el que aparece en el momento de la contratación (en las apps, el que indica la tienda de tu país).`,
-          "La suscripción se renueva automáticamente al final de cada periodo (semana, mes o año) por el mismo importe hasta que la canceles. Si cancelas, conservas el acceso Premium hasta el final del periodo ya pagado.",
-          "Eloq Premium se contrata solo desde las apps de iPhone y Android. La web eloq-oral.com es informativa: no vende suscripciones ni permite practicar.",
+          `Para usar la app de Eloq hace falta una suscripción, que incluye prácticas ilimitadas y se puede pagar por semana, por mes o por año. El plan anual puede incluir unos días de prueba gratis: si no cancelas antes de que termine la prueba, se cobra el plan anual. El precio de cada plan se muestra en la pantalla de suscripción antes de pagar, y el que se aplica es el que aparece en el momento de la contratación (en las apps, el que indica la tienda de tu país).`,
+          "La suscripción se renueva automáticamente al final de cada periodo (semana, mes o año) por el mismo importe hasta que la canceles. Si cancelas, conservas el acceso hasta el final del periodo ya pagado.",
+          "La suscripción se contrata solo desde las apps de iPhone y Android. La web eloq-oral.com es informativa: no vende suscripciones ni permite practicar.",
           "En la app de iOS, la compra se hace con tu cuenta de Apple: el cobro se carga a tu Apple ID al confirmar la compra y la suscripción se renueva salvo que la canceles al menos 24 horas antes del final del periodo. Se gestiona y se cancela desde los ajustes de tu cuenta de Apple (Ajustes → tu nombre → Suscripciones). Una suscripción comprada en la app queda asociada a tu Apple ID y se puede recuperar con «Restaurar compras».",
           "En la app de Android, la compra se hace con tu cuenta de Google Play: el cobro se carga a tu forma de pago de Google Play al confirmar la compra y la suscripción se renueva automáticamente hasta que la canceles. Se gestiona y se cancela desde Google Play (Perfil → Pagos y suscripciones → Suscripciones). Una suscripción comprada en la app queda asociada a tu cuenta de Google y se puede recuperar con «Restaurar compras».",
           "Podemos cambiar los precios en el futuro; si te afecta como suscriptor activo, te avisaremos con antelación razonable antes de que se aplique en tu siguiente renovación.",
@@ -62,8 +62,8 @@ export const termsContent: LegalContent = {
       {
         heading: "7. Reembolsos y derecho de desistimiento",
         paragraphs: [
-          "Como norma general, no ofrecemos reembolsos por la parte ya transcurrida de un periodo de suscripción ya pagado — puedes cancelar en cualquier momento, pero seguirás teniendo acceso Premium hasta el final de ese periodo.",
-          "Si resides en la Unión Europea, la ley te reconoce un derecho de desistimiento de 14 días en contrataciones a distancia. Para servicios digitales como este, ese derecho se pierde si accedes al contenido Premium inmediatamente tras contratarlo con tu consentimiento expreso — algo que ocurre automáticamente al suscribirte, ya que el acceso se activa al instante. Dicho esto, si nos escribes dentro de los 14 días siguientes a tu primera suscripción y apenas has usado el plan Premium, valoraremos el reembolso de buena fe caso por caso.",
+          "Como norma general, no ofrecemos reembolsos por la parte ya transcurrida de un periodo de suscripción ya pagado — puedes cancelar en cualquier momento, pero seguirás teniendo el acceso hasta el final de ese periodo.",
+          "Si resides en la Unión Europea, la ley te reconoce un derecho de desistimiento de 14 días en contrataciones a distancia. Para servicios digitales como este, ese derecho se pierde si accedes al contenido de pago inmediatamente tras contratarlo con tu consentimiento expreso — algo que ocurre automáticamente al suscribirte, ya que el acceso se activa al instante. Dicho esto, si nos escribes dentro de los 14 días siguientes a tu primera suscripción y apenas has usado el plan Premium, valoraremos el reembolso de buena fe caso por caso.",
           "Para solicitar un reembolso o resolver cualquier duda sobre un cargo, escribe a paulmunozdaudin@gmail.com.",
           "Las compras hechas en la app de iOS las cobra Apple, y su reembolso se solicita a Apple (reportaproblem.apple.com); nosotros no podemos devolver esos importes.",
           "Las compras hechas en la app de Android las cobra Google, y su reembolso se solicita a Google Play según sus políticas de reembolso.",
@@ -109,7 +109,7 @@ export const termsContent: LegalContent = {
   },
   fr: {
     title: "Conditions d'Utilisation",
-    updated: "Dernière mise à jour : 23 décembre 2026",
+    updated: "Dernière mise à jour : 30 décembre 2026",
     intro:
       "En utilisant Eloq AI, tu acceptes ces conditions. Prends un moment pour les lire — nous avons essayé de les garder claires et fidèles à ce que le produit fait réellement aujourd'hui.",
     sections: [
@@ -150,9 +150,9 @@ export const termsContent: LegalContent = {
       {
         heading: "6. Formules et paiement",
         paragraphs: [
-          `Pour utiliser l'app Eloq, il faut un abonnement, Eloq Premium, qui inclut des entraînements illimités et se paie à la semaine, au mois ou à l'année. La formule annuelle peut inclure quelques jours d'essai gratuit : si tu n'annules pas avant la fin de l'essai, la formule annuelle est facturée. Le prix de chaque formule est affiché sur l'écran Eloq Premium avant de payer, et le prix appliqué est celui affiché au moment de la souscription (dans les applications, celui indiqué par la boutique de ton pays).`,
-          "L'abonnement se renouvelle automatiquement à la fin de chaque période (semaine, mois ou année) pour le même montant jusqu'à ce que tu l'annules. Si tu annules, tu conserves l'accès Premium jusqu'à la fin de la période déjà payée.",
-          "Eloq Premium se souscrit uniquement depuis les applications iPhone et Android. Le site eloq-oral.com est informatif : il ne vend pas d'abonnement et ne permet pas de s'entraîner.",
+          `Pour utiliser l'app Eloq, il faut un abonnement, qui inclut des entraînements illimités et se paie à la semaine, au mois ou à l'année. La formule annuelle peut inclure quelques jours d'essai gratuit : si tu n'annules pas avant la fin de l'essai, la formule annuelle est facturée. Le prix de chaque formule est affiché sur l'écran d'abonnement avant de payer, et le prix appliqué est celui affiché au moment de la souscription (dans les applications, celui indiqué par la boutique de ton pays).`,
+          "L'abonnement se renouvelle automatiquement à la fin de chaque période (semaine, mois ou année) pour le même montant jusqu'à ce que tu l'annules. Si tu annules, tu conserves l'accès jusqu'à la fin de la période déjà payée.",
+          "L'abonnement se souscrit uniquement depuis les applications iPhone et Android. Le site eloq-oral.com est informatif : il ne vend pas d'abonnement et ne permet pas de s'entraîner.",
           "Dans l'app iOS, l'achat se fait avec ton compte Apple : le paiement est débité de ton identifiant Apple à la confirmation de l'achat et l'abonnement se renouvelle sauf annulation au moins 24 heures avant la fin de la période. Il se gère et s'annule dans les réglages de ton compte Apple (Réglages → ton nom → Abonnements). Un abonnement acheté dans l'app est lié à ton identifiant Apple et peut être récupéré avec « Restaurer les achats ».",
           "Dans l'app Android, l'achat se fait avec ton compte Google Play : le paiement est débité de ton moyen de paiement Google Play à la confirmation de l'achat et l'abonnement se renouvelle automatiquement jusqu'à ce que tu l'annules. Il se gère et s'annule dans Google Play (Profil → Paiements et abonnements → Abonnements). Un abonnement acheté dans l'app est lié à ton compte Google et peut être récupéré avec « Restaurer les achats ».",
           "Nous pouvons modifier les prix à l'avenir ; si tu es abonné actif, nous te préviendrons avec un délai raisonnable avant que cela s'applique à ton prochain renouvellement.",
@@ -161,8 +161,8 @@ export const termsContent: LegalContent = {
       {
         heading: "7. Remboursements et droit de rétractation",
         paragraphs: [
-          "En règle générale, nous ne remboursons pas la partie déjà écoulée d'une période d'abonnement déjà payée — tu peux annuler à tout moment, mais tu conserveras l'accès Premium jusqu'à la fin de cette période.",
-          "Si tu résides dans l'Union européenne, la loi te reconnaît un droit de rétractation de 14 jours pour les contrats conclus à distance. Pour les services numériques comme celui-ci, ce droit est perdu dès lors que tu accèdes au contenu Premium immédiatement après la souscription avec ton consentement exprès — ce qui se produit automatiquement lors de l'abonnement, puisque l'accès est activé instantanément. Cela dit, si tu nous écris dans les 14 jours suivant ta première souscription et que tu as à peine utilisé le plan Premium, nous étudierons un remboursement de bonne foi, au cas par cas.",
+          "En règle générale, nous ne remboursons pas la partie déjà écoulée d'une période d'abonnement déjà payée — tu peux annuler à tout moment, mais tu conserveras l'accès jusqu'à la fin de cette période.",
+          "Si tu résides dans l'Union européenne, la loi te reconnaît un droit de rétractation de 14 jours pour les contrats conclus à distance. Pour les services numériques comme celui-ci, ce droit est perdu dès lors que tu accèdes au contenu payant immédiatement après la souscription avec ton consentement exprès — ce qui se produit automatiquement lors de l'abonnement, puisque l'accès est activé instantanément. Cela dit, si tu nous écris dans les 14 jours suivant ta première souscription et que tu as à peine utilisé le plan Premium, nous étudierons un remboursement de bonne foi, au cas par cas.",
           "Pour demander un remboursement ou pour toute question sur un prélèvement, écris à paulmunozdaudin@gmail.com.",
           "Les achats effectués dans l'app iOS sont facturés par Apple, et leur remboursement se demande à Apple (reportaproblem.apple.com) ; nous ne pouvons pas rembourser ces montants nous-mêmes.",
           "Les achats effectués dans l'app Android sont facturés par Google, et leur remboursement se demande à Google Play selon ses règles de remboursement.",
@@ -208,7 +208,7 @@ export const termsContent: LegalContent = {
   },
   en: {
     title: "Terms of Use",
-    updated: "Last updated: December 23, 2026",
+    updated: "Last updated: December 30, 2026",
     intro:
       "By using Eloq AI you agree to these terms. Take a moment to read them — we've tried to keep them clear and accurate to what the product actually does today.",
     sections: [
@@ -249,9 +249,9 @@ export const termsContent: LegalContent = {
       {
         heading: "6. Plans and payment",
         paragraphs: [
-          `You need a subscription to use the Eloq app: Eloq Premium, which includes unlimited practices and is paid weekly, monthly or yearly. The yearly plan may include a few free trial days: if you don't cancel before the trial ends, the yearly plan is charged. Each plan's price is shown on the Eloq Premium screen before you pay, and the price that applies is the one shown when you subscribe (in the apps, the one shown by your country's store).`,
-          "The subscription renews automatically at the end of each period (week, month or year) for the same amount until you cancel. If you cancel, you keep Premium access until the end of the period already paid for.",
-          "Eloq Premium can only be bought in the iPhone and Android apps. The eloq-oral.com website is informational: it doesn't sell subscriptions or let you practise.",
+          `You need a subscription to use the Eloq app, which includes unlimited practices and is paid weekly, monthly or yearly. The yearly plan may include a few free trial days: if you don't cancel before the trial ends, the yearly plan is charged. Each plan's price is shown on the subscription screen before you pay, and the price that applies is the one shown when you subscribe (in the apps, the one shown by your country's store).`,
+          "The subscription renews automatically at the end of each period (week, month or year) for the same amount until you cancel. If you cancel, you keep access until the end of the period already paid for.",
+          "The subscription can only be bought in the iPhone and Android apps. The eloq-oral.com website is informational: it doesn't sell subscriptions or let you practise.",
           "In the iOS app, the purchase is made with your Apple account: payment is charged to your Apple ID when you confirm the purchase, and the subscription renews unless it is cancelled at least 24 hours before the end of the period. You manage and cancel it in your Apple account settings (Settings → your name → Subscriptions). A subscription bought in the app is tied to your Apple ID and can be recovered with “Restore purchases”.",
           "In the Android app, the purchase is made with your Google Play account: payment is charged to your Google Play payment method when you confirm the purchase, and the subscription renews automatically until you cancel it. You manage and cancel it in Google Play (Profile → Payments & subscriptions → Subscriptions). A subscription bought in the app is tied to your Google account and can be recovered with “Restore purchases”.",
           "We may change prices in the future; if you're an active subscriber, we'll give you reasonable advance notice before it applies to your next renewal.",
@@ -260,8 +260,8 @@ export const termsContent: LegalContent = {
       {
         heading: "7. Refunds and right of withdrawal",
         paragraphs: [
-          "As a general rule, we don't refund the elapsed portion of an already-paid subscription period — you can cancel anytime, but you'll keep Premium access until the end of that period.",
-          "If you're in the European Union, the law gives you a 14-day right of withdrawal for distance contracts. For digital services like this one, that right is lost once you access the Premium content immediately after subscribing with your express consent — which happens automatically when you subscribe, since access is activated instantly. That said, if you email us within 14 days of your first subscription and have barely used the Premium plan, we'll consider a good-faith refund on a case-by-case basis.",
+          "As a general rule, we don't refund the elapsed portion of an already-paid subscription period — you can cancel anytime, but you'll keep access until the end of that period.",
+          "If you're in the European Union, the law gives you a 14-day right of withdrawal for distance contracts. For digital services like this one, that right is lost once you access the paid content immediately after subscribing with your express consent — which happens automatically when you subscribe, since access is activated instantly. That said, if you email us within 14 days of your first subscription and have barely used the Premium plan, we'll consider a good-faith refund on a case-by-case basis.",
           "To request a refund or ask about a charge, write to paulmunozdaudin@gmail.com.",
           "Purchases made in the iOS app are billed by Apple, and refunds for them are requested from Apple (reportaproblem.apple.com); we cannot refund those ourselves.",
           "Purchases made in the Android app are billed by Google, and refunds for them are requested from Google Play under its refund policies.",

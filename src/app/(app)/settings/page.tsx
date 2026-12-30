@@ -36,6 +36,7 @@ import { useDict, useLocale, type Locale } from "@/lib/i18n";
 import { fill } from "@/lib/challenges";
 import { isAdminEmail } from "@/lib/admin";
 import { premiumHint } from "@/lib/plans";
+import { manageSubscription } from "@/lib/purchases";
 import { ADMIN_PREVIEW_EVENT, adminUsesPremium, setAdminUsesPremium } from "@/lib/admin-preview";
 import {
   AI_CONSENT_CHANGE_EVENT,
@@ -150,7 +151,7 @@ export default function SettingsPage() {
       <div>
         <Link href={locked ? "/premium" : "/profile"} className="-ml-1 inline-flex items-center text-[13px] font-semibold text-muted">
           <ChevronLeft className="h-4.5 w-4.5" />
-          {locked ? d.premium.name : d.profile.title}
+          {locked ? d.premium.back : d.profile.title}
         </Link>
         <h1 className="mt-2 text-[34px] font-bold leading-none tracking-tight">{a.settings}</h1>
       </div>
@@ -176,18 +177,22 @@ export default function SettingsPage() {
             <ChevronRight className="h-4.5 w-4.5 shrink-0 text-muted/60" />
           </Link>
         )}
-        <Link href="/premium" className={ROW}>
-          <RowIcon icon={Crown} color="#eab308" />
-          <span className="flex-1">{d.premium.name}</span>
-          <span className="text-[14.5px] text-muted">
-            {premium.loading
-              ? ""
-              : premium.isPremium
-                ? d.premium.profileActiveHint
-                : premiumHint(d.premium, locale)}
-          </span>
-          <ChevronRight className="h-4.5 w-4.5 shrink-0 text-muted/60" />
-        </Link>
+        {/* Paying on this phone: straight to Apple / Google. With access but
+            no purchase here there is nothing to manage: no row. */}
+        {premium.loading ? null : !premium.isPremium ? (
+          <Link href="/premium" className={ROW}>
+            <RowIcon icon={Crown} color="#eab308" />
+            <span className="flex-1 whitespace-nowrap">{d.premium.profileCta}</span>
+            <span className="min-w-0 hyphens-auto break-words text-[14.5px] [hyphenate-limit-chars:12] text-muted">{premiumHint(d.premium, locale)}</span>
+            <ChevronRight className="h-4.5 w-4.5 shrink-0 text-muted/60" />
+          </Link>
+        ) : premium.source === "device" ? (
+          <button type="button" className={cn(ROW, "cursor-pointer")} onClick={() => void manageSubscription()}>
+            <RowIcon icon={Crown} color="#eab308" />
+            <span className="flex-1">{d.profile.manageSubscription}</span>
+            <ChevronRight className="h-4.5 w-4.5 shrink-0 text-muted/60" />
+          </button>
+        ) : null}
         {/* Founders only: their hand-set Premium is off here by default,
             so they see what a free user sees. */}
         {isAdminEmail(user?.email) && (

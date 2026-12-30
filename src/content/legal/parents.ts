@@ -22,8 +22,8 @@ export const parentsContent: LegalContent = {
       {
         heading: "Cuánto cuesta",
         paragraphs: [
-          "Eloq Premium da acceso a todo: el análisis completo de cada práctica y retos sin límite.",
-          "Hay tres planes: semanal, mensual y anual. El anual es el que sale más barato por semana. El precio de cada uno aparece en la pantalla de Eloq Premium de la app, y puede variar según el país.",
+          "La suscripción a Eloq AI da acceso a todo: el análisis completo de cada práctica y retos sin límite.",
+          "Hay tres planes: semanal, mensual y anual. El anual es el que sale más barato por semana. El precio de cada uno aparece en la pantalla de suscripción de la app, y puede variar según el país.",
           "Si el plan anual tiene una prueba gratis, no se cobra nada hasta que termina, y si se cancela antes no se paga nada. La tienda (Apple o Google Play) muestra siempre el precio exacto y la fecha del primer cobro antes de confirmar.",
         ],
       },
@@ -71,8 +71,8 @@ export const parentsContent: LegalContent = {
       {
         heading: "What it costs",
         paragraphs: [
-          "Eloq Premium unlocks everything: the full analysis of every practice and unlimited challenges.",
-          "There are three plans: weekly, monthly and yearly. The yearly plan is the cheapest per week. Each plan's price is shown on the Eloq Premium screen in the app, and it may vary by country.",
+          "The Eloq AI subscription unlocks everything: the full analysis of every practice and unlimited challenges.",
+          "There are three plans: weekly, monthly and yearly. The yearly plan is the cheapest per week. Each plan's price is shown on the subscription screen in the app, and it may vary by country.",
           "If the yearly plan has a free trial, nothing is charged until it ends, and cancelling before then costs nothing. The store (Apple or Google Play) always shows the exact price and the date of the first charge before you confirm.",
         ],
       },
@@ -120,8 +120,8 @@ export const parentsContent: LegalContent = {
       {
         heading: "Combien ça coûte",
         paragraphs: [
-          "Eloq Premium débloque tout : l'analyse complète de chaque entraînement et des défis illimités.",
-          "Il y a trois formules : hebdomadaire, mensuelle et annuelle. L'annuelle est la moins chère par semaine. Le prix de chacune est affiché sur l'écran Eloq Premium de l'application, et il peut varier selon le pays.",
+          "L'abonnement Eloq AI débloque tout : l'analyse complète de chaque entraînement et des défis illimités.",
+          "Il y a trois formules : hebdomadaire, mensuelle et annuelle. L'annuelle est la moins chère par semaine. Le prix de chacune est affiché sur l'écran d'abonnement de l'application, et il peut varier selon le pays.",
           "Si l'offre annuelle comprend un essai gratuit, rien n'est facturé avant la fin de l'essai, et annuler avant ne coûte rien. La boutique (Apple ou Google Play) affiche toujours le prix exact et la date du premier paiement avant de confirmer.",
         ],
       },

@@ -8,7 +8,7 @@ import type { LegalContent } from "./types";
 export const privacyContent: LegalContent = {
   es: {
     title: "Política de Privacidad",
-    updated: "Última actualización: 27 de diciembre de 2026",
+    updated: "Última actualización: 30 de diciembre de 2026",
     intro:
       "Esta política explica qué datos recoge Eloq AI, para qué los usa, con quién los comparte y qué derechos tienes sobre ellos. La hemos escrito intentando reflejar exactamente cómo funciona el producto hoy — sin florituras legales innecesarias.",
     sections: [
@@ -29,7 +29,7 @@ export const privacyContent: LegalContent = {
           "Cámara en el reto «Mírame»: se usa solo dentro de tu dispositivo para saber hacia dónde miras. La imagen se procesa en el propio móvil o navegador y nunca se graba, se sube ni se envía a nadie, tampoco a nosotros; solo se guarda el porcentaje de tiempo que has mirado al personaje, como parte del resultado del reto.",
           "Si practicas sin haber iniciado sesión, tu historial se guarda únicamente en el almacenamiento local de tu propio navegador. No llega a nuestros servidores de forma permanente.",
           "Opiniones (solo si las das): tu voto y lo que escribas, con la fecha, el idioma y el tipo de práctica, sin tu nombre ni tu email. No escribas datos personales.",
-          "Datos de compra (solo si contratas Eloq Premium): el plan que tienes, si la suscripción está activa, su fecha de fin y el número de la compra. Si aceptas Google Analytics, Google también recibe qué plan se compró y su precio. El pago se hace en las apps de iPhone y Android y lo gestionan Apple (App Store) o Google (Google Play). Nosotros nunca vemos ni almacenamos tus datos de pago (número de tarjeta, etc.).",
+          "Datos de compra (solo si te suscribes): el plan que tienes, si la suscripción está activa, su fecha de fin y el número de la compra. Si aceptas Google Analytics, Google también recibe qué plan se compró y su precio. El pago se hace en las apps de iPhone y Android y lo gestionan Apple (App Store) o Google (Google Play). Nosotros nunca vemos ni almacenamos tus datos de pago (número de tarjeta, etc.).",
           "Datos técnicos básicos: dirección IP y registros de acceso estándar generados por nuestro proveedor de alojamiento (Vercel) al servir la web, con fines de seguridad y disponibilidad.",
           "Avisos de error: si algo falla, recibimos qué ha fallado, en qué pantalla y el tipo de móvil o navegador. No incluyen lo que dices.",
           "Zona aproximada: Google Analytics (solo si lo aceptas) y Vercel deducen tu zona aproximada, como el país, a partir de tu conexión. No usamos el GPS.",
@@ -50,9 +50,9 @@ export const privacyContent: LegalContent = {
         paragraphs: [
           "Google Firebase (base de datos y cuentas): si tienes cuenta, almacena tu perfil, el historial de tus prácticas y el estado de tu suscripción. La base de datos está en la Unión Europea. Los datos de acceso a tu cuenta (email, nombre y contraseña cifrada) los trata Google en Estados Unidos.",
           "Las opiniones que nos das se guardan en Google Firebase, en la Unión Europea, tengas cuenta o no.",
-          "Apple y Google: si contratas Eloq Premium desde la app, el pago se hace con tu cuenta de Apple o de Google Play y se rige por sus condiciones. Para saber si tu suscripción sigue activa, nuestro servidor consulta a Apple o a Google los datos de la compra (plan, fechas y estado) y los guarda en tu cuenta; no recibe tus datos de pago.",
+          "Apple y Google: si te suscribes desde la app, el pago se hace con tu cuenta de Apple o de Google Play y se rige por sus condiciones. Para saber si tu suscripción sigue activa, nuestro servidor consulta a Apple o a Google los datos de la compra (plan, fechas y estado) y los guarda en tu cuenta; no recibe tus datos de pago.",
           "OpenAI: para transcribir y analizar tus prácticas enviamos a la API de OpenAI el audio de tu grabación, el texto de la transcripción y, solo en el modo «Voz + cámara», unos pocos fotogramas fijos. OpenAI puede conservar el texto de la transcripción y los fotogramas hasta 30 días para detectar abusos, o más si la ley le obliga. Según la política de OpenAI para su API, estos datos no se usan para entrenar sus modelos. En las apps de iPhone y Android te pedimos permiso antes de la primera grabación y puedes retirarlo desde los ajustes. Si el servicio de IA no está disponible, el análisis lo realiza un motor propio sin salir de nuestra infraestructura.",
-          "RevenueCat (Estados Unidos): si contratas Eloq Premium, nuestro servidor le envía el comprobante de la compra que dan Apple o Google (plan, fechas, precio y número de compra) para llevar la cuenta de las suscripciones. No le enviamos tu nombre, tu email ni tus prácticas.",
+          "RevenueCat (Estados Unidos): si te suscribes, nuestro servidor le envía el comprobante de la compra que dan Apple o Google (plan, fechas, precio y número de compra) para llevar la cuenta de las suscripciones. No le enviamos tu nombre, tu email ni tus prácticas.",
           "Vercel: nuestro proveedor de alojamiento, que procesa las peticiones técnicas necesarias para servir la web y las estadísticas de uso agregadas.",
           "No vendemos tus datos a terceros. No compartimos tu contenido con fines publicitarios.",
         ],
@@ -83,7 +83,7 @@ export const privacyContent: LegalContent = {
       {
         heading: "8. Menores de edad",
         paragraphs: [
-          "Eloq no está dirigida a menores de 13 años. Si tienes menos de 16 años, necesitas el consentimiento de tu madre, padre o tutor legal para crear una cuenta o contratar Eloq Premium.",
+          "Eloq no está dirigida a menores de 13 años. Si tienes menos de 16 años, necesitas el consentimiento de tu madre, padre o tutor legal para crear una cuenta o suscribirte.",
         ],
       },
       {
@@ -108,7 +108,7 @@ export const privacyContent: LegalContent = {
   },
   fr: {
     title: "Politique de Confidentialité",
-    updated: "Dernière mise à jour : 27 décembre 2026",
+    updated: "Dernière mise à jour : 30 décembre 2026",
     intro:
       "Cette politique explique quelles données Eloq AI collecte, à quoi elles servent, avec qui elles sont partagées et quels droits tu as sur elles. Nous avons essayé de décrire exactement comment le produit fonctionne aujourd'hui, sans fioritures juridiques inutiles.",
     sections: [
@@ -129,7 +129,7 @@ export const privacyContent: LegalContent = {
           "Caméra dans le défi « Regarde-moi » : elle sert uniquement, sur ton appareil, à savoir où tu regardes. L'image est traitée sur le téléphone ou dans le navigateur et n'est jamais enregistrée, envoyée ni transmise à qui que ce soit, y compris à nous ; seul le pourcentage de temps passé à regarder le personnage est conservé, dans le résultat du défi.",
           "Si tu t'entraînes sans être connecté, ton historique est stocké uniquement dans le stockage local de ton propre navigateur. Il n'atteint jamais nos serveurs de façon permanente.",
           "Avis (seulement si tu les donnes) : ton vote et ce que tu écris, avec la date, la langue et le type d'entraînement, sans ton nom ni ton e-mail. N'écris pas de données personnelles.",
-          "Données d'achat (seulement si tu souscris à Eloq Premium) : ton offre, si ton abonnement est actif, sa date de fin et le numéro de l'achat. Si tu acceptes Google Analytics, Google reçoit aussi l'offre achetée et son prix. Le paiement se fait dans les applications iPhone et Android et il est géré par Apple (App Store) ou Google (Google Play). Nous ne voyons ni ne stockons jamais tes données de paiement (numéro de carte, etc.).",
+          "Données d'achat (seulement si tu t'abonnes) : ton offre, si ton abonnement est actif, sa date de fin et le numéro de l'achat. Si tu acceptes Google Analytics, Google reçoit aussi l'offre achetée et son prix. Le paiement se fait dans les applications iPhone et Android et il est géré par Apple (App Store) ou Google (Google Play). Nous ne voyons ni ne stockons jamais tes données de paiement (numéro de carte, etc.).",
           "Données techniques de base : adresse IP et journaux d'accès standard générés par notre hébergeur (Vercel) lors de la mise à disposition du site, à des fins de sécurité et de disponibilité.",
           "Rapports d'erreur : si quelque chose échoue, nous recevons ce qui a échoué, sur quel écran et le type de téléphone ou de navigateur. Ils ne contiennent pas ce que tu dis.",
           "Zone approximative : Google Analytics (seulement si tu l'acceptes) et Vercel déduisent ta zone approximative, comme le pays, à partir de ta connexion. Nous n'utilisons pas le GPS.",
@@ -150,9 +150,9 @@ export const privacyContent: LegalContent = {
         paragraphs: [
           "Google Firebase (base de données et comptes) : si tu as un compte, il stocke ton profil, l'historique de tes entraînements et l'état de ton abonnement. La base de données se trouve dans l'Union européenne. Les données d'accès à ton compte (e-mail, nom et mot de passe chiffré) sont traitées par Google aux États-Unis.",
           "Les avis que tu nous donnes sont conservés dans Google Firebase, dans l'Union européenne, avec ou sans compte.",
-          "Apple et Google : si tu souscris à Eloq Premium depuis l'application, le paiement se fait avec ton compte Apple ou Google Play et suit leurs conditions. Pour savoir si ton abonnement est actif, notre serveur demande à Apple ou à Google les données de l'achat (offre, dates et statut) et les enregistre dans ton compte ; il ne reçoit pas tes données de paiement.",
+          "Apple et Google : si tu t'abonnes depuis l'application, le paiement se fait avec ton compte Apple ou Google Play et suit leurs conditions. Pour savoir si ton abonnement est actif, notre serveur demande à Apple ou à Google les données de l'achat (offre, dates et statut) et les enregistre dans ton compte ; il ne reçoit pas tes données de paiement.",
           "OpenAI : pour transcrire et analyser tes entraînements, nous envoyons à l'API d'OpenAI l'audio de ton enregistrement, le texte de la transcription et, uniquement en mode « Voix + caméra », quelques images fixes. OpenAI peut conserver le texte de la transcription et les images jusqu'à 30 jours pour détecter les abus, ou plus longtemps si la loi l'y oblige. Selon la politique d'OpenAI pour son API, ces données ne sont pas utilisées pour entraîner ses modèles. Dans les applications iPhone et Android, nous te demandons ton accord avant le premier enregistrement et tu peux le retirer dans les réglages. Si le service d'IA est indisponible, l'analyse est réalisée par un moteur propre, sans quitter notre infrastructure.",
-          "RevenueCat (États-Unis) : si tu souscris à Eloq Premium, notre serveur lui envoie le justificatif d'achat fourni par Apple ou Google (offre, dates, prix et numéro d'achat) pour suivre les abonnements. Nous ne lui envoyons ni ton nom, ni ton e-mail, ni tes entraînements.",
+          "RevenueCat (États-Unis) : si tu t'abonnes, notre serveur lui envoie le justificatif d'achat fourni par Apple ou Google (offre, dates, prix et numéro d'achat) pour suivre les abonnements. Nous ne lui envoyons ni ton nom, ni ton e-mail, ni tes entraînements.",
           "Vercel : notre hébergeur, qui traite les requêtes techniques nécessaires pour servir le site et les statistiques d'utilisation agrégées.",
           "Nous ne vendons pas tes données à des tiers. Nous ne partageons pas ton contenu à des fins publicitaires.",
         ],
@@ -183,7 +183,7 @@ export const privacyContent: LegalContent = {
       {
         heading: "8. Mineurs",
         paragraphs: [
-          "Eloq ne s'adresse pas aux enfants de moins de 13 ans. Si tu as moins de 16 ans, tu as besoin du consentement de ton parent ou représentant légal pour créer un compte ou souscrire à Eloq Premium.",
+          "Eloq ne s'adresse pas aux enfants de moins de 13 ans. Si tu as moins de 16 ans, tu as besoin du consentement de ton parent ou représentant légal pour créer un compte ou t'abonner.",
         ],
       },
       {
@@ -208,7 +208,7 @@ export const privacyContent: LegalContent = {
   },
   en: {
     title: "Privacy Policy",
-    updated: "Last updated: December 27, 2026",
+    updated: "Last updated: December 30, 2026",
     intro:
       "This policy explains what data Eloq AI collects, what we use it for, who we share it with, and what rights you have over it. We've tried to describe exactly how the product works today, without unnecessary legal padding.",
     sections: [
@@ -229,7 +229,7 @@ export const privacyContent: LegalContent = {
           "Camera in the \"Look at me\" challenge: it is used only on your device, to tell where you are looking. The image is processed on the phone or in the browser and is never recorded, uploaded or sent to anyone, us included; only the share of time you looked at the character is kept, as part of the challenge result.",
           "If you practice without logging in, your history is stored only in your own browser's local storage. It never reaches our servers permanently.",
           "Feedback (only if you give it): your vote and what you write, with the date, the language and the type of practice, without your name or email. Don't write personal data.",
-          "Purchase data (only if you subscribe to Eloq Premium): your plan, whether the subscription is active, its end date and the purchase number. If you accept Google Analytics, Google also receives which plan was bought and its price. Payment is made in the iPhone and Android apps and handled by Apple (App Store) or Google (Google Play). We never see or store your payment details (card number, etc.).",
+          "Purchase data (only if you subscribe): your plan, whether the subscription is active, its end date and the purchase number. If you accept Google Analytics, Google also receives which plan was bought and its price. Payment is made in the iPhone and Android apps and handled by Apple (App Store) or Google (Google Play). We never see or store your payment details (card number, etc.).",
           "Basic technical data: IP address and standard access logs generated by our hosting provider (Vercel) while serving the site, for security and availability purposes.",
           "Error reports: if something fails, we receive what failed, on which screen and the type of phone or browser. They don't include what you say.",
           "Approximate area: Google Analytics (only if you accept it) and Vercel work out your approximate area, such as the country, from your connection. We don't use GPS.",
@@ -250,9 +250,9 @@ export const privacyContent: LegalContent = {
         paragraphs: [
           "Google Firebase (database and accounts): if you have an account, it stores your profile, your practice history and the state of your subscription. The database is in the European Union. Your sign-in details (email, name and encrypted password) are processed by Google in the United States.",
           "The feedback you give us is stored in Google Firebase, in the European Union, with or without an account.",
-          "Apple and Google: if you subscribe to Eloq Premium in the app, you pay with your Apple or Google Play account under their terms. To know whether your subscription is active, our server asks Apple or Google for the purchase details (plan, dates and status) and saves them in your account; it does not receive your payment details.",
+          "Apple and Google: if you subscribe in the app, you pay with your Apple or Google Play account under their terms. To know whether your subscription is active, our server asks Apple or Google for the purchase details (plan, dates and status) and saves them in your account; it does not receive your payment details.",
           "OpenAI: to transcribe and analyze your practice sessions we send the OpenAI API the audio of your recording, the transcript text and, only in \"Voice + camera\" mode, a few still frames. OpenAI may keep the transcript text and the frames for up to 30 days to detect abuse, or longer if the law requires it. Under OpenAI's API data policy, this data is not used to train their models. In the iPhone and Android apps we ask for your permission before the first recording and you can withdraw it in Settings. If the AI service is unavailable, analysis runs on our own engine without leaving our infrastructure.",
-          "RevenueCat (United States): if you subscribe to Eloq Premium, our server sends it the proof of purchase given by Apple or Google (plan, dates, price and purchase number) to keep track of subscriptions. We don't send it your name, your email or your practices.",
+          "RevenueCat (United States): if you subscribe, our server sends it the proof of purchase given by Apple or Google (plan, dates, price and purchase number) to keep track of subscriptions. We don't send it your name, your email or your practices.",
           "Vercel: our hosting provider, which processes the technical requests needed to serve the site and the aggregate usage statistics.",
           "We do not sell your data to third parties. We do not share your content for advertising purposes.",
         ],
@@ -283,7 +283,7 @@ export const privacyContent: LegalContent = {
       {
         heading: "8. Minors",
         paragraphs: [
-          "Eloq is not directed at children under 13. If you are under 16, you need your parent's or legal guardian's consent to create an account or subscribe to Eloq Premium.",
+          "Eloq is not directed at children under 13. If you are under 16, you need your parent's or legal guardian's consent to create an account or subscribe.",
         ],
       },
       {
