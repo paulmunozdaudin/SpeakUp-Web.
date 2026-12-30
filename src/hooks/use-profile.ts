@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PREMIUM_CHANGE_EVENT } from "@/lib/purchases";
 import { accountIsPro } from "@/services/sessions.service";
 import { useUser } from "./use-user";
 
@@ -27,23 +28,29 @@ export function useProfile(): UseProfileResult {
     if (userLoading || !user) return;
 
     let cancelled = false;
-    accountIsPro(user.id)
-      // Unreachable: shown as free for now, asked again on the next screen.
-      .catch(() => null)
-      .then((pro) => {
-        if (pro === null) {
-          if (!cancelled) setFetched(true);
-          return;
-        }
-        const status: SubscriptionStatus = pro ? "pro" : "free";
-        knownStatus.set(user.id, status);
-        if (cancelled) return;
-        setSubscriptionStatus(status);
-        setFetched(true);
-      });
+    const read = () =>
+      accountIsPro(user.id)
+        // Unreachable: shown as free for now, asked again on the next screen.
+        .catch(() => null)
+        .then((pro) => {
+          if (pro === null) {
+            if (!cancelled) setFetched(true);
+            return;
+          }
+          const status: SubscriptionStatus = pro ? "pro" : "free";
+          knownStatus.set(user.id, status);
+          if (cancelled) return;
+          setSubscriptionStatus(status);
+          setFetched(true);
+        });
+    void read();
+    // Also after each check of the purchases: the server may just have
+    // changed the account, and some screens stay mounted (PaywallGate).
+    window.addEventListener(PREMIUM_CHANGE_EVENT, read);
 
     return () => {
       cancelled = true;
+      window.removeEventListener(PREMIUM_CHANGE_EVENT, read);
     };
   }, [user, userLoading]);
 

@@ -299,10 +299,15 @@ async function queryStoreProducts(): Promise<{ products: StoreProducts; problem:
   return { products: result, problem: missing.length > 0 ? `not returned by the store: ${missing.join(", ")}` : null };
 }
 
+/** Checks of the purchases under way, and purchases or restores under way. */
+let checking = 0;
+let buying = 0;
+
 /** Asks the store what is active right now and updates the cached answer.
  *  On failure the cache is left as it was. */
 export async function syncDevicePremium(): Promise<DevicePremium | null> {
   if (!isNativeApp()) return null;
+  checking++;
   try {
     const { NativePurchases, PURCHASE_TYPE } = await storeKit();
     const { purchases } = await inTurn(() =>
@@ -321,12 +326,30 @@ export async function syncDevicePremium(): Promise<DevicePremium | null> {
     // The server's check with the store decides; the phone's own answer
     // only stands in while the server can't be reached.
     const checked = await verifyWithServer(ours);
-    const value = checked === undefined ? onPhone : checked;
+    // Server unreachable: the phone's answer stands. In the billing grace
+    // period the store still lists the purchase, but with a past date: then
+    // what was saved is kept, with its own deadline.
+    const value = checked === undefined ? (onPhone ?? (ours.length > 0 ? getDevicePremium() : null)) : checked;
     write(value);
     return value;
   } catch {
     return getDevicePremium();
+  } finally {
+    checking--;
   }
+}
+
+const RESUME_EVERY_MS = 60_000;
+let lastResumeCheck = 0;
+
+/** Back from the background: a failed charge may have gone through since,
+ *  or the grace period ended. At most once a minute, never on top of another
+ *  check, and never during a purchase or a restore: on Android asking the
+ *  store again cuts the purchase's connection. */
+export function syncOnResume(): void {
+  if (checking > 0 || buying > 0 || Date.now() - lastResumeCheck < RESUME_EVERY_MS) return;
+  lastResumeCheck = Date.now();
+  void syncDevicePremium();
 }
 
 export type PurchaseOutcome = "purchased" | "cancelled" | "failed";
@@ -378,6 +401,7 @@ async function androidOfferToken(plan: PlanId): Promise<string | null> {
  *  it starts with, if any. */
 export async function purchasePlan(plan: PlanId, trialDays?: number): Promise<{ outcome: PurchaseOutcome; reason?: string }> {
   if (!isNativeApp()) return { outcome: "failed", reason: "not in the app" };
+  buying++;
   try {
     const { NativePurchases, PURCHASE_TYPE } = await storeKit();
     const android = Capacitor.getPlatform() === "android";
@@ -404,6 +428,8 @@ export async function purchasePlan(plan: PlanId, trialDays?: number): Promise<{ 
     console.error("[purchases] purchase failed:", error);
     reportClientError("purchase", `${Capacitor.getPlatform()}: ${plan}: ${reason}`);
     return { outcome: "failed", reason };
+  } finally {
+    buying--;
   }
 }
 
@@ -411,13 +437,18 @@ export async function purchasePlan(plan: PlanId, trialDays?: number): Promise<{ 
  *  subscription was found. */
 export async function restorePurchases(): Promise<boolean> {
   if (!isNativeApp()) return false;
+  buying++;
   try {
-    const { NativePurchases } = await storeKit();
-    await inTurn(() => NativePurchases.restorePurchases());
-  } catch {
-    // Fall through: the sync below still reports what the store knows.
+    try {
+      const { NativePurchases } = await storeKit();
+      await inTurn(() => NativePurchases.restorePurchases());
+    } catch {
+      // Fall through: the sync below still reports what the store knows.
+    }
+    return (await syncDevicePremium()) !== null;
+  } finally {
+    buying--;
   }
-  return (await syncDevicePremium()) !== null;
 }
 
 /** Apple's own screen to change or cancel the subscription. */

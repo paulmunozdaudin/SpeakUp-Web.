@@ -88,9 +88,15 @@ export function NativeBridge() {
           if (path) window.location.href = path;
         },
       );
+      // Back from the background, the purchases are checked again. "resume"
+      // and not "appStateChange", which also fires with system sheets.
+      const back = await App.addListener("resume", () => {
+        void import("@/lib/purchases").then(({ syncOnResume }) => syncOnResume());
+      });
       remove = () => {
         handle.remove();
         tap.remove();
+        back.remove();
       };
     })();
     return () => remove?.();

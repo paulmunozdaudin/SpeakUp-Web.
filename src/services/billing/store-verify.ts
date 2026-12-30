@@ -154,7 +154,12 @@ function appStoreJwt(): string {
 }
 
 interface AppleStatuses {
-  data?: { lastTransactions?: { originalTransactionId?: string; status?: number; signedTransactionInfo?: string }[] }[];
+  data?: { lastTransactions?: {
+    originalTransactionId?: string;
+    status?: number;
+    signedTransactionInfo?: string;
+    signedRenewalInfo?: string;
+  }[] }[];
 }
 
 /** The payload of a JWS that came straight from Apple's own server over
@@ -198,9 +203,15 @@ async function verifyApplePurchase(transactionId: string): Promise<VerifiedPurch
       const info = jwsPayload<AppleTransaction>(entry.signedTransactionInfo);
       if (!info || info.bundleId !== BUNDLE_ID()) continue;
       const plan = info.productId ? planForAppleProduct(info.productId) : null;
-      const expiresAt = info.expiresDate ? new Date(info.expiresDate).toISOString() : null;
+      // In the grace period the paid period is already over: access lasts
+      // until the end of the grace, which only the renewal info says.
+      const grace =
+        entry.status === 4 ? jwsPayload<{ gracePeriodExpiresDate?: number }>(entry.signedRenewalInfo)?.gracePeriodExpiresDate : undefined;
+      const until = entry.status === 4 ? grace : info.expiresDate;
+      const end = until ?? info.expiresDate;
+      const expiresAt = end ? new Date(end).toISOString() : null;
       const active =
-        APPLE_ACCESS.has(entry.status ?? 0) && Boolean(plan) && !info.revocationDate && info.expiresDate !== undefined && info.expiresDate > Date.now();
+        APPLE_ACCESS.has(entry.status ?? 0) && Boolean(plan) && !info.revocationDate && until !== undefined && until > Date.now();
       const candidate: VerifiedPurchase = {
         store: "apple",
         plan,
