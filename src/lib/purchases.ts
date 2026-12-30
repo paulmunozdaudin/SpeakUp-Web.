@@ -98,6 +98,12 @@ export function inFreeTrial(premium: DevicePremium): boolean {
 
 /* ── Checked by our server ───────────────────────────────────────────── */
 
+// Each check takes a ticket, and so does a purchase once the store confirms
+// it: an answer older than the one already applied is dropped, so a slow
+// check never takes away what was just paid.
+let asked = 0;
+let applied = 0;
+
 interface StoreTransaction {
   transactionId: string;
   productIdentifier: string;
@@ -120,7 +126,7 @@ function receiptFor(t: StoreTransaction) {
  * server could not answer: then the store's own answer on this phone
  * stands until the next try.
  */
-async function verifyWithServer(transactions: StoreTransaction[]): Promise<DevicePremium | null | undefined> {
+async function verifyWithServer(transactions: StoreTransaction[], ticket: number): Promise<DevicePremium | null | undefined> {
   // Without Apple's signature there is nothing the server can check.
   if (Capacitor.getPlatform() === "ios" && transactions.some((t) => !t.jwsRepresentation)) return undefined;
   try {
@@ -131,7 +137,7 @@ async function verifyWithServer(transactions: StoreTransaction[]): Promise<Devic
     });
     if (!response.ok) return undefined;
     const body = (await response.json()) as { active?: boolean; plan?: PlanId | null; expiresAt?: string | null; pass?: string | null };
-    savePass(body.active ? (body.pass ?? null) : null);
+    if (ticket >= applied) savePass(body.active ? (body.pass ?? null) : null);
     return body.active && body.plan ? { plan: body.plan, expiresAt: body.expiresAt ?? null } : null;
   } catch {
     return undefined;
@@ -308,6 +314,7 @@ let buying = 0;
 export async function syncDevicePremium(): Promise<DevicePremium | null> {
   if (!isNativeApp()) return null;
   checking++;
+  const ticket = ++asked;
   try {
     const { NativePurchases, PURCHASE_TYPE } = await storeKit();
     const { purchases } = await inTurn(() =>
@@ -325,7 +332,9 @@ export async function syncDevicePremium(): Promise<DevicePremium | null> {
       : null;
     // The server's check with the store decides; the phone's own answer
     // only stands in while the server can't be reached.
-    const checked = await verifyWithServer(ours);
+    const checked = await verifyWithServer(ours, ticket);
+    if (ticket < applied) return getDevicePremium();
+    applied = ticket;
     // Server unreachable: the phone's answer stands. In the billing grace
     // period the store still lists the purchase, but with a past date: then
     // what was saved is kept, with its own deadline.
@@ -414,10 +423,11 @@ export async function purchasePlan(plan: PlanId, trialDays?: number): Promise<{ 
       }),
     );
     countApplePurchase(transaction);
+    const ticket = (applied = ++asked);
     // The server checks the purchase with the store (and saves it on the
     // account when signed in). If it can't be reached right now, the
     // store's own answer unlocks the app and the next opening retries.
-    const checked = await verifyWithServer([transaction]);
+    const checked = await verifyWithServer([transaction], ticket);
     if (trialDays) rememberTrial(plan, trialDays);
     write(checked === undefined || checked === null ? { plan, expiresAt: transaction.expirationDate ?? null } : checked);
     void syncDevicePremium();
