@@ -28,6 +28,28 @@ export interface DevicePremium {
   expiresAt: string | null;
 }
 
+/** Whether this phone's store returned the purchase the last time it
+ *  answered. Premium can also come from the account (bought on another
+ *  phone or on the web) and be cached here the same way, and that one can't
+ *  be managed from this phone. Kept apart so it lasts offline. */
+const HERE_KEY = "eloq-premium-here";
+
+function rememberBoughtHere(here: boolean): void {
+  try {
+    window.localStorage.setItem(HERE_KEY, here ? "1" : "");
+  } catch {
+    // Storage unavailable: no row to manage it from.
+  }
+}
+
+export function boughtOnThisPhone(): boolean {
+  try {
+    return window.localStorage.getItem(HERE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export interface StoreProduct {
   price: number;
   priceString: string;
@@ -312,6 +334,7 @@ export async function syncDevicePremium(): Promise<DevicePremium | null> {
       }),
     );
     const ours = purchases.filter((t) => planForAppleProduct(t.productIdentifier) && !t.revocationDate);
+    rememberBoughtHere(ours.length > 0);
     const active = ours
       .filter((t) => t.isActive !== false)
       .sort((a, b) => (b.expirationDate ?? "").localeCompare(a.expirationDate ?? ""))[0];
@@ -389,6 +412,7 @@ export async function purchasePlan(plan: PlanId, trialDays?: number): Promise<{ 
         ...(android ? { planIdentifier: ANDROID_BASE_PLANS[plan], ...(offerToken ? { offerToken } : {}) } : {}),
       }),
     );
+    rememberBoughtHere(true);
     countApplePurchase(transaction);
     // The server checks the purchase with the store (and saves it on the
     // account when signed in). If it can't be reached right now, the
