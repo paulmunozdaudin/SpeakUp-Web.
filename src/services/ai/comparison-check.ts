@@ -20,45 +20,68 @@ interface Rules {
   likens: RegExp;
   /** Also fine with a capital letter, when they open a sentence. */
   openers: RegExp;
-  /** The speaker, or someone or something of theirs (without accents). */
+  /** "Your", and the only things that can follow it: the ones anyone has.
+   *  Whatever else is theirs (people, work, money troubles) is their life. */
+  your: RegExp;
+  anyones: Set<string>;
+  /** The speaker, people of theirs or what happened to them (without accents). */
   personal: RegExp[];
   /** The same, for what only the accents tell. */
   accented?: RegExp;
 }
 
+const list = (words: string) => new Set(words.trim().split(/\s+/));
+
 const RULES: Record<SpeechLanguage, Rules> = {
   es: {
     likens: /(?<!\p{L})(?:imagina|imagínate|piensa|como|igual que|parecid[oa]s?|parecen?)(?!\p{L})/iu,
     openers: /^(?:imagina|imaginate|piensa|funciona|ocurre|pasa)$/,
+    your: /(?<!\p{L})(?:tus?|tuy[oa]s?)(?!\p{L})(?:\s+propi[oa]s?)?\s*(\p{L}*)/giu,
+    anyones: list(
+      `mano manos cuerpo cabeza cara ojo ojos oido oidos boca nariz lengua dientes brazo brazos pierna piernas pie pies dedo dedos piel pelo
+      espalda estomago pulmones corazon cerebro sangre musculos huesos celulas defensas mente voz sombra peso
+      bolsillo bolsillos mochila ropa zapatos abrigo paraguas reloj movil telefono celular computadora ordenador pantalla dinero
+      lado alrededor turno`,
+    ),
     personal: [
       /\b(?:yo|mi|mis|me|mi[oa]s?|conmigo|nos|nosotr[oa]s|nuestr[oa]s?|vosotr[oa]s|vuestr[oa]s?|os|imaginad|pensad)\b/,
       /\b(?:soy|estoy|voy|tengo|hago|digo|veo|creo|pienso|quiero|puedo|pongo|salgo|vengo|juego|conozco|recuerdo|uso|imagino|cocino|aprendo)\b/,
       /\b(?!(?:extremos|ramos|tramos|gramos|kilogramos|racimos|mismos|ultimos|primos|minimos|maximos|proximos|decimos|animos|optimos|remos|supremos)\b)\p{L}+[aei]mos\b/u,
       // What happened to someone, once: a comparison is in the present.
-      /\b(?:ayer|anoche|fui|fue|fueron|era|eras|eran|estuve|estuvo|tuve|tuvo|hice|hizo|hiciste|dije|dijo|habia|habias|tenia|tenias|vivia|vivias|solias|solia)\b/,
+      /\b(?:ayer|anoche|fui|fue|fueron|era|eras|eran|estuve|estuvo|tuve|tuvo|hice|hizo|hiciste|dije|dijo|habia|tenia|vivia|solia|iba|ibas|iban|diste|has \p{L}+(?:ad|id|t|s|ch)[oa]s?|habias?)\b/u,
+      /(?<!\bse )\bviste\b/,
+      /\b(?:recuerdas?|acuerdas?|acuerdate|aquel(?:la)? (?:vez|dia|verano|noche)|(?:la|aquella) vez que)\b/,
       /\b(?!(?:silaba|guayaba)s?\b)\p{L}{2,}aba[sn]?\b/u,
       /\b(?!(?:paste|baste|gaste|contraste|desgaste|existe|resiste|insiste|consiste|triste|chiste|viste|aliste)\b)\p{L}{2,}[ai]ste\b/u,
-      /\b(?:novi[oa]|marido|espos[oa]|madre|mama|padre|papa|herman[oa]|hij[oa]|ti[oa]|abuel[oa]|abuelit[oa]|sobrin[oa]|cunad[oa]|suegr[oa])s?\b/,
+      /\b(?:novi[oa]|marido|espos[oa]|madre|mama|padre|papa|herman[oa]|hij[oa]|ti[oa]|abuel[oa]|abuelit[oa]|(?:bis)?niet[oa]|sobrin[oa]|cunad[oa]|suegr[oa]|yerno|nuera)s?\b/,
       /(?<!numeros? )\bprim[oa]s?\b/,
       /\b(?:tus?|sus?|el|la|los|las|del|al) (?:jef[ea]|vecin[oa]|amig[oa]|ex)s?\b/,
-      /\btus? (?:profesor(?:a|es|as)?|companer[oa]s?|pareja|medico|medica|familia|equipo|gente|casa|piso|departamento|cuarto|habitacion|trabajo|oficina|empresa|barrio|pueblo|ciudad|pais|escuela|colegio|instituto|clase|universidad|infancia|vida|boda|viaje|vacaciones|perr[oa]|gat[oa]|hobby|carrera)\b/,
       /^(?!.*\b(?:imagina|piensa|si)\b).*\b(?:vives|trabajas|estudias|entrenas)\b/,
       /\bde (?:pequen|nin)[oa]s?\b/,
       // Another meaning in much of Latin America.
       /\bcog(?:er|es?|en|erl[oa]s?|iendo)\b/,
     ],
-    accented: /(?<!\p{L})(?!(?:café|té|bebé|puré|qué|porqué|chimpancé|así|aquí|ahí|allí|sí|colibrí|bisturí|paté|canapé|después)(?!\p{L}))(?:\p{L}{2,}[éíó]|\p{L}+[áé]is)(?!\p{L})/iu,
+    // "Vivías", "salías"; "podrías" and "tuberías" are fine.
+    accented: /(?<!\p{L})(?:querías|(?!(?:días|mediodías|energías|frías|vías|vacías|mayorías|alegrías|guías|crías|compañías|fotografías|minorías)(?!\p{L}))(?!\p{L}*(?:[aeiou]|[dbr])rías(?!\p{L}))\p{L}+ías)(?!\p{L})|(?<!\p{L})(?!(?:café|té|bebé|puré|qué|porqué|chimpancé|así|aquí|ahí|allí|sí|colibrí|bisturí|paté|canapé|después)(?!\p{L}))(?:\p{L}{2,}[éíó]|\p{L}+[áé]is)(?!\p{L})/iu,
   },
   en: {
     likens: /\b(?:imagine|picture|think of|like|as if|just as|same way)\b/i,
     openers: /^(?:imagine|picture|think)$/,
+    your: /\byour(?:s|self)?\b(?:\s+own)?\s*(\p{L}*)/giu,
+    anyones: list(
+      `hand hands body head face eye eyes ear ears mouth nose tongue teeth arm arms leg legs foot feet finger fingers skin hair back stomach lungs
+      heart brain blood muscles bones cells mind voice shadow weight pocket pockets backpack clothes shoes coat umbrella watch phone computer
+      screen money side turn`,
+    ),
     personal: [
       /\b(?:i|i'm|i've|i'll|i'd|my|me|mine|myself|we|we're|we've|we'll|us|our|ours|let's)\b/,
       /\b(?:yesterday|was|did|went|last (?:night|week|year|summer))\b/,
-      /\byou (?:were|had|lived|worked|moved|grew|learned|played|bought|used to)\b/,
-      /\b(?:boyfriend|girlfriend|husband|wife|mother|mom|mum|father|dad|brother|sister|son|daughter|uncle|aunt|cousin|nephew|niece|grandma|grandpa|grandmother|grandfather)s?\b/,
+      /\byou(?: (?:just|first|once|never|always|ever|already|only|almost|finally|\p{L}+ly))? (?!(?:need|feed|bleed|speed|breed|seed|exceed|proceed|succeed)\b)\p{L}+ed\b/u,
+      /\byou(?: (?:just|first|once|never|always|ever|already|only|almost|finally|\p{L}+ly))? (?:were|had|did|got|went|saw|made|took|gave|came|said|told|found|left|felt|kept|knew|thought|bought|brought|taught|caught|built|broke|chose|drove|ate|fell|flew|forgot|grew|heard|held|lost|met|paid|ran|rode|sang|sat|sent|slept|sold|spent|spoke|stood|swam|threw|understood|woke|won|wore|wrote|began|drank|drew|fought|lent|learnt|became|quit)\b/u,
+      /\byou've\b|\byou have (?:been|had|seen|done|gone|\p{L}+ed)\b/u,
+      /\b(?:remember|that time|the time you|the day you)\b/,
+      /\b(?:boyfriend|girlfriend|husband|wife|mother|mom|mum|father|dad|brother|sister|son|daughter|uncle|aunt|cousin|nephew|niece|grandma|grandpa|(?:grand|step)(?:mother|father|son|daughter|child|children|parent)|fiancee?)s?\b/,
       /\b(?:your|his|her|the) (?:boss|neighbou?r|friend|ex)(?:e?s)?\b/,
-      /\byour (?:teacher|classmate|colleague|partner|doctor|family|team|house|home|flat|apartment|room|bedroom|job|office|company|neighbou?rhood|town|city|country|school|class|university|college|childhood|life|wedding|trip|holidays?|vacation|dog|cat|hobby)\b/,
       /^(?!.*\b(?:imagine|picture|think|if)\b).*\byou (?:live|work|study|train)\b/,
       /\bas a (?:kid|child)\b/,
     ],
@@ -66,16 +89,25 @@ const RULES: Record<SpeechLanguage, Rules> = {
   fr: {
     likens: /(?<!\p{L})(?:imagine|pense|comme|pareil|ressemblent?|même façon)(?!\p{L})/iu,
     openers: /^(?:imagine|pense)$/,
+    your: /(?<!\p{L})(?:ton|ta|tes|tiens?|tiennes?)(?!\p{L})(?:\s+propres?)?\s*(\p{L}*)/giu,
+    anyones: list(
+      `main mains corps tete visage oeil yeux oreille oreilles bouche nez langue dents bras jambe jambes pied pieds doigt doigts peau cheveux
+      dos ventre estomac poumons coeur cerveau sang muscles os cellules defenses esprit voix ombre poids
+      poche poches sac vetements chaussures manteau parapluie montre telephone portable ordinateur ecran argent tour`,
+    ),
     personal: [
       /\b(?:je|moi|mon|ma|mes|me|mien|mienne|nous|notre|nos|vous|votre|vos|imaginez|pensez)\b|\b[jm]'/,
       /\b(?:hier|l'an dernier)\b/,
-      /\bquand tu (?:etais|avais|vivais|jouais)\b/,
-      /\b(?:petit ami|petite amie|copain|copine|mari|mere|maman|pere|papa|frere|soeur|oncle|tante|cousine?|neveu|niece|mamie|papi)s?\b/,
+      /(?<!\bsi )(?<!\bimagine que )\btu (?:(?:ne|te|y|en|le|la|les) |[ntl]')*(?!(?:fais|sais|connais|reconnais|parais|disparais|apparais|plais|tais|nais)\b)\p{L}*[^r\s]ais\b/u,
+      /\b(?:tu|t') ?(?:es|etais) (?:\p{L}+ )?(?:ne|nee|alle|tombe|parti|venu|devenu|sorti|rentre|arrive|reste|monte|descendu|marie|divorce)e?\b/u,
+      /\b(?:souviens|rappelles?|la fois ou|le jour ou tu|cet ete la)\b/,
+      /\b(?:petit ami|petite amie|copain|copine|mari|mere|maman|pere|papa|frere|soeur|oncle|tante|cousine?|neveu|niece|mamie|papi|petit fils|petits fils|petite fille|gendre|belle fille|epou(?:x|se)|fiancee?)s?\b/,
       /\b(?:ton|ta|tes|son|sa|ses|le|la|les|du|au) (?:chef|cheffe|patronne|voisine?|amie?|ex)s?\b/,
-      /\b(?:ton|ta|tes) (?:fils|fille|femme|patron|prof|professeure?|camarade|collegue|medecin|famille|equipe|maison|appartement|chambre|travail|bureau|entreprise|quartier|village|ville|pays|ecole|college|lycee|classe|universite|enfance|vie|mariage|voyage|vacances|chien|chienne|chat|chatte)s?\b/,
       /\bchez (?:toi|moi|nous)\b/,
       /^(?!.*\b(?:imagine|pense|si)\b).*\btu (?:vis|habites|travailles|etudies)\b/,
     ],
+    // "Tu as perdu", "tu avais oublié"; "tu as un seau" is fine.
+    accented: /(?<!\p{L})(?:tu |t['’])(?:as|avais)(?: (?:déjà|toujours|jamais|bien|mal|trop|beaucoup|enfin|tout))? (?:(?!(?:peu|ici|aussi)(?!\p{L}))\p{L}{2,}(?:ée?s?|i|u|is|it|ert|eint|aint)|[lvbsep]u|dû|eu|mis|ri)(?!\p{L})/iu,
   },
 };
 
@@ -89,12 +121,13 @@ const plain = (text: string) =>
     .replace(/-/g, " ");
 
 export function isSafeComparison(text: string, said: string, language: SpeechLanguage): boolean {
-  const { likens, openers, personal, accented } = RULES[language];
+  const { likens, openers, your, anyones, personal, accented } = RULES[language];
   const words = plainWords(text);
   if (words.length < 5 || words.length > MAX_WORDS) return false;
   // Nobody is quoted in it and there is nothing to fill in.
   if (/["«»“”_]/.test(text) || !likens.test(text)) return false;
   if (personal.some((pattern) => pattern.test(plain(text))) || accented?.test(text)) return false;
+  if ([...text.matchAll(your)].some(([, next]) => !anyones.has(plain(next)))) return false;
   const known = new Set(plainWords(said));
   if (words.some((word) => isNumberWord(word, language) && !known.has(word))) return false;
   // A capital letter may be a name.
