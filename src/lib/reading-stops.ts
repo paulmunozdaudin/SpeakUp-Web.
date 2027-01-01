@@ -39,12 +39,16 @@ export interface SilencePiece {
   speechSeconds: number;
   /** The speaker pressed pause just before it. */
   afterBreak: boolean;
+  /** Seconds of silence just before it. */
+  silence: number;
 }
 
 /** One transcribed piece, as sent to /api/analyze. */
 export interface StopPiece {
   text: string;
   afterBreak?: boolean;
+  /** Seconds of silence just before it; only in the talks. */
+  silence?: number;
 }
 
 export interface ReadingStops {
@@ -91,8 +95,9 @@ function pausesAreFilled(rms: Float64Array, voice: number, noise: number): boole
  * Cuts a take at the middle of each silence (and where pause was pressed).
  * Null when silences can't be told apart from the rest: too much noise,
  * another voice or echo behind, or too quiet. `breaks` are sample positions where the recording was paused.
+ * Silences shorter than `minSilence` seconds are left inside their piece.
  */
-export function splitAtSilences(samples: Int16Array, rate: number, breaks: number[] = []): SilencePiece[] | null {
+export function splitAtSilences(samples: Int16Array, rate: number, breaks: number[] = [], minSilence = MIN_SILENCE_SECONDS): SilencePiece[] | null {
   const size = Math.round(rate * FRAME_SECONDS);
   const count = Math.floor(samples.length / size);
   if (count < 100) return null;
@@ -128,25 +133,28 @@ export function splitAtSilences(samples: Int16Array, rate: number, breaks: numbe
   const cuts = [
     ...quiet
       // Silence before the first word or after the last is not a stop.
-      .filter(([a, b]) => a > 0 && b < count && (b - a) * FRAME_SECONDS >= MIN_SILENCE_SECONDS - 1e-9)
-      .map(([a, b]) => ({ at: Math.round((a + b) / 2) * size, pressed: false })),
-    ...breaks.filter((at) => at > 0 && at < samples.length).map((at) => ({ at, pressed: true })),
+      .filter(([a, b]) => a > 0 && b < count && (b - a) * FRAME_SECONDS >= minSilence - 1e-9)
+      .map(([a, b]) => ({ at: Math.round((a + b) / 2) * size, pressed: false, silence: (b - a) * FRAME_SECONDS })),
+    ...breaks.filter((at) => at > 0 && at < samples.length).map((at) => ({ at, pressed: true, silence: 0 })),
   ].sort((a, b) => a.at - b.at);
 
   const pieces: SilencePiece[] = [];
   let from = 0;
   let afterBreak = false;
-  for (const cut of [...cuts, { at: samples.length, pressed: false }]) {
+  let silence = 0;
+  for (const cut of [...cuts, { at: samples.length, pressed: false, silence: 0 }]) {
     let sound = 0;
     for (let f = Math.floor(from / size); f < Math.min(count, Math.floor(cut.at / size)); f++) {
       if (rms[f] >= threshold) sound++;
     }
     const speechSeconds = Math.round(sound * FRAME_SECONDS * 100) / 100;
     if (speechSeconds >= MIN_PIECE_SPEECH_SECONDS) {
-      pieces.push({ from, to: cut.at, speechSeconds, afterBreak });
+      pieces.push({ from, to: cut.at, speechSeconds, afterBreak, silence: Math.round(silence * 100) / 100 });
       afterBreak = false;
+      silence = 0;
     }
     afterBreak ||= cut.pressed;
+    silence += cut.silence;
     from = cut.at;
   }
   return pieces;

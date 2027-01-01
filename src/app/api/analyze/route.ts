@@ -46,7 +46,8 @@ interface AnalyzeBody {
   challengeType?: ChallengeType;
   /** "reading" challenges only: the text that had to be read aloud. */
   sourceText?: string;
-  /** "reading" only: the take transcribed piece by piece between silences. */
+  /** "reading" and the talks: the take transcribed piece by piece between
+   *  its silences. */
   stopPieces?: StopPiece[];
   /** Challenges: the client can show the new result (challengeEval.report). */
   report?: boolean;
@@ -62,7 +63,8 @@ function isValidStopPiece(value: unknown): value is StopPiece {
   return (
     typeof p.text === "string" &&
     p.text.length <= MAX_SOURCE_TEXT_CHARS &&
-    (p.afterBreak === undefined || typeof p.afterBreak === "boolean")
+    (p.afterBreak === undefined || typeof p.afterBreak === "boolean") &&
+    (p.silence === undefined || (typeof p.silence === "number" && p.silence >= 0))
   );
 }
 

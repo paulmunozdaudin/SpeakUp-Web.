@@ -506,3 +506,47 @@
 .heading + p {
   margin-top: 4px;
 }
+
+/* A talk: one row per criterion, with its score. */
+.rows > .item:first-child::before {
+  display: none;
+}
+.head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 1.0625rem;
+  line-height: 1.3;
+}
+.scored summary {
+  grid-template-columns: 1fr auto auto;
+}
+.closed {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 8px;
+  row-gap: 2px;
+  align-items: center;
+  font-size: 1.0625rem;
+  line-height: 1.3;
+  padding: 13px 16px 14px;
+}
+/* Lined up with the scores that have an arrow. */
+.closed .score {
+  margin-right: 24px;
+}
+.theory p ~ p {
+  margin-top: 8px;
+}
+.theory p ~ .heading {
+  margin-top: 16px;
+}
+.theory .heading + p {
+  margin-top: 4px;
+}
+.kind {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--r-gray);
+}

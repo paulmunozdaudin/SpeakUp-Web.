@@ -24,16 +24,9 @@ export function FillersCard({ part, report, transcript }: { part: ReportPart; re
   }
   return (
     <>
-      <p className={cn(s.text, s.counts)}>
-        {fillers.byWord.map(({ word, count }, i) => (
-          <span key={word}>
-            <span className={s.nowrap}>
-              {word} <b>{count}</b>
-              {i < fillers.byWord.length - 1 && " ·"}
-            </span>{" "}
-          </span>
-        ))}
-      </p>
+      <div className={s.text}>
+        <FillerCounts fillers={fillers} />
+      </div>
       {part.items.map((item) =>
         item.key === "start" ? (
           <Opening key={item.key} item={item} transcript={transcript} marks={fillers.marks} />
@@ -49,7 +42,7 @@ export function FillersCard({ part, report, transcript }: { part: ReportPart; re
             {item.quotes?.map((span) => (
               <div key={span.from} className={s.theory}>
                 <p className={s.gray}>
-                  <Quote transcript={transcript} span={span} marks={fillers.marks} />
+                  <SpokenQuote transcript={transcript} span={span} marks={fillers.marks} />
                 </p>
                 <p className={s.heading}>{copy.example}</p>
                 <p>
@@ -66,6 +59,22 @@ export function FillersCard({ part, report, transcript }: { part: ReportPart; re
   );
 }
 
+/** "eh 4 · bueno 3". */
+export function FillerCounts({ fillers }: { fillers: NonNullable<ChallengeReport["fillers"]> }) {
+  return (
+    <p className={s.counts}>
+      {fillers.byWord.map(({ word, count }, i) => (
+        <span key={word}>
+          <span className={s.nowrap}>
+            {word} <b>{count}</b>
+            {i < fillers.byWord.length - 1 && " ·"}
+          </span>{" "}
+        </span>
+      ))}
+    </p>
+  );
+}
+
 function Opening({ item, transcript, marks }: { item: ReportItem; transcript: string; marks: TranscriptSpan[] }) {
   const copy = useDict().challenges.report;
   const starts = (["breathe", "question", "fact"] as const).flatMap((key) => {
@@ -79,7 +88,7 @@ function Opening({ item, transcript, marks }: { item: ReportItem; transcript: st
       <p className={s.small}>{lineText(copy, item.line)}</p>
       {item.quotes?.map((span) => (
         <p key={span.from} className={s.small}>
-          <i>{copy.heard}</i> <Quote transcript={transcript} span={span} marks={marks} />
+          <i>{copy.heard}</i> <SpokenQuote transcript={transcript} span={span} marks={marks} />
         </p>
       ))}
       {starts.length > 0 && (
@@ -101,7 +110,8 @@ function Opening({ item, transcript, marks }: { item: ReportItem; transcript: st
   );
 }
 
-function Quote({ transcript, span, marks }: { transcript: string; span: TranscriptSpan; marks: TranscriptSpan[] }) {
+/** What was said, with its fillers in bold. */
+export function SpokenQuote({ transcript, span, marks }: { transcript: string; span: TranscriptSpan; marks: TranscriptSpan[] }) {
   const copy = useDict().challenges.report;
   return (
     <>

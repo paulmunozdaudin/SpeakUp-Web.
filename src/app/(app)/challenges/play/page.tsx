@@ -35,6 +35,7 @@ import {
 } from "@/components/challenges/hologram-stage";
 import { AnalyzingOverlay, type AnalyzingTake } from "@/components/recording/analyzing-overlay";
 import { analyzeAndSave, wantsReport } from "@/services/analysis.service";
+import { PAUSE_SECONDS } from "@/lib/spoken-pauses";
 import { findFillers } from "@/services/analysis/fillers";
 import { checkFreeQuota, QuotaExceededError } from "@/services/sessions.service";
 import { paywallHref } from "@/lib/paywall-entry";
@@ -190,7 +191,7 @@ export default function ChallengePlayPage() {
       transcript,
       durationSeconds,
       language: language,
-      ...(type === "noFillers" && wantsReport()
+      ...((type === "noFillers" || type === "improvise") && wantsReport()
         ? { fillers: findFillers(transcript, language).filter((hit) => hit.filler).map((hit) => hit.word) }
         : {}),
     });
@@ -457,6 +458,7 @@ export default function ChallengePlayPage() {
               analysisMode="voice"
               onFinish={handleFinish}
               measureStops={type === "reading"}
+              measurePauses={type === "improvise" && native ? PAUSE_SECONDS : undefined}
               disabled={analyzing}
               stages={stages}
               stageHints={d.appUi.stageHints[type]}
@@ -530,6 +532,7 @@ export default function ChallengePlayPage() {
               analysisMode="voice"
               onFinish={handleFinish}
               measureStops={type === "reading"}
+              measurePauses={type === "improvise" && native ? PAUSE_SECONDS : undefined}
               disabled={analyzing}
               onRecordingChange={handleRecording}
               levelRef={micLevelRef}

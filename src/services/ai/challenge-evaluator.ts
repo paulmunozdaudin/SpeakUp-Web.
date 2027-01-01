@@ -4,6 +4,7 @@ import type {
   ChallengeEvaluation,
   ChallengeType,
   MetricKey,
+  ReportItem,
   SpeechLanguage,
 } from "@/types";
 import { CHALLENGE_DIMENSIONS } from "@/types";
@@ -17,8 +18,11 @@ import {
 } from "@/services/analysis/engine";
 import { judgeStops, matchTokens, stopsCap, type ReadingStops, type StopPiece } from "@/lib/reading-stops";
 import { fillersReport, lineText, readingReport, stuckSilences } from "@/lib/challenge-report";
+import { pausesInText } from "@/lib/spoken-pauses";
+import { talkReport } from "@/lib/talk-report";
 import { judgeFillers } from "./fillers-judge";
 import { askJudge } from "./judge";
+import { judgeTalk } from "./talk-judge";
 import { en, es, fr } from "@/lib/i18n/translations";
 
 const DICTS = { en, es, fr };
@@ -54,8 +58,8 @@ interface EvaluateInput {
   prompt: string;
   /** "reading" only: the text that had to be read aloud. */
   sourceText?: string;
-  /** "reading" only: the take transcribed between its silences; undefined
-   *  when it couldn't be measured. */
+  /** The take transcribed between its silences; undefined when it couldn't
+   *  be measured. */
   stopPieces?: StopPiece[];
   /** Long blanks measured from the mic; undefined when not measured. */
   blanks?: number;
@@ -132,6 +136,11 @@ const FALLBACK_METRIC: Record<ChallengeDimension, MetricKey> = {
 };
 
 const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
+
+/** The whole evaluation has to fit in the route's 60 seconds. */
+const MAX_WAIT_MS = 52_000;
+/** With less time than this left, asking again is useless. */
+const MIN_JUDGE_MS = 6_000;
 
 /** An off-topic take can't score above this, however fluent it was. */
 const OFF_TOPIC_CAP = 30;
@@ -309,6 +318,7 @@ function isLlmShape(value: unknown, keys: readonly string[]): value is LlmShape 
 async function judgeWithOpenAI(
   input: EvaluateInput,
   measuredFacts: string,
+  timeoutMs: number,
 ): Promise<LlmShape | null> {
   const keys = activeKeys(input.type, input.eyeContact);
   const system = `You are a demanding, honest speaking coach scoring a short communication challenge — the kind of coach whose scores people trust because they are not inflated. ${RUBRIC[input.type]}
@@ -338,7 +348,7 @@ Return this JSON:
   "offTopic": true or false — true only if the take doesn't address the topic (or doesn't read the text) at all
 }`;
 
-  const answer = await askJudge(system, user);
+  const answer = await askJudge(system, user, timeoutMs);
   return isLlmShape(answer, keys) ? answer : null;
 }
 
@@ -438,6 +448,66 @@ async function evaluateFillers(
   };
 }
 
+/** The new result of an improvised talk. Null when the model couldn't judge
+ *  what was said: the take gets the result of always. */
+async function evaluateTalk(
+  input: EvaluateInput,
+  stats: { wordCount: number; wordsPerMinute: number },
+): Promise<{ evaluation: ChallengeEvaluation; summary: string } | null> {
+  const { type, language, transcript, durationSeconds, prompt } = input;
+  const copy = DICTS[language].challenges;
+  const pauses = pausesInText(transcript, input.stopPieces);
+  // Two shorter answers at the same time take less than a long one.
+  const [talk, fluency] = await Promise.all([
+    judgeTalk(transcript, prompt, language),
+    judgeFillers(transcript, prompt, language, pauses),
+  ]);
+  if (!talk) return null;
+  const stuck = input.pauses && stuckSilences(input.pauses, durationSeconds);
+  const { score, report } = talkReport({
+    transcript,
+    durationSeconds,
+    ...stats,
+    talk,
+    fluency,
+    pauses: pauses?.length,
+    stuck,
+  });
+  const text = (item: ReportItem) => lineText(copy.report, item.line);
+  const items = report.parts.flatMap((part) => part.items);
+  const focus = items.find((item) => item.key === report.focus);
+  const ranked = [...report.parts].sort((a, b) => b.score - a.score);
+  const last = ranked[ranked.length - 1];
+  const total = fluency.fillers.length;
+  return {
+    evaluation: {
+      type,
+      score,
+      dimensions: report.parts.map((part) => ({
+        key: part.key as "structure" | "clarity" | "fluency",
+        score: part.score,
+        feedback: part.items.map(text).join(" "),
+      })),
+      strengths: items.filter((item) => item.score === 100).slice(0, 3).map(text),
+      improvements: items.filter((item) => (item.score ?? 100) < 100).slice(0, 3).map(text),
+      nextTip: focus?.fix ?? FALLBACK_TIP[language][type],
+      stats: {
+        wordsPerMinute: stats.wordsPerMinute,
+        fillerTotal: total,
+        fillerPerMinute: Math.round((total / Math.max(durationSeconds / 60, 1 / 60)) * 10) / 10,
+        blanks: stuck ? stuck.length : null,
+      },
+      report,
+    },
+    summary: SUMMARY[language](
+      score,
+      copy.types[type].name,
+      copy.report.parts[ranked[0].key],
+      last.score < ranked[0].score ? copy.report.parts[last.key] : null,
+    ),
+  };
+}
+
 /** Returns the evaluation plus a summary of it — the model's when it ran,
  *  otherwise one built from the challenge's own dimensions (never the
  *  generic presentation summary). */
@@ -477,6 +547,11 @@ export async function evaluateChallenge(
     return evaluateReading(input, reading, stops, { wordsPerMinute: stats.wordsPerMinute, fillerTotal, fillerPerMinute });
   }
   if (input.report && type === "noFillers") return evaluateFillers(input, stats);
+  const started = Date.now();
+  if (input.report && type === "improvise") {
+    const evaluated = await evaluateTalk(input, stats);
+    if (evaluated) return evaluated;
+  }
   const skippedStops = stops?.skipped.length ?? 0;
   const topFillers = fillerTop.slice(0, 2).map((f) => `"${f.word}"`).join(", ");
 
@@ -518,7 +593,9 @@ export async function evaluateChallenge(
     .filter(Boolean)
     .join("\n");
 
-  const llm = await judgeWithOpenAI(input, facts);
+  // What is left of the minute this request can take.
+  const left = MAX_WAIT_MS - (Date.now() - started);
+  const llm = left > MIN_JUDGE_MS ? await judgeWithOpenAI(input, facts, Math.min(40_000, left)) : null;
 
   const generic = llm ? null : await input.generic;
   const fixed = MEASURED[type] ?? [];

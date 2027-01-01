@@ -15,6 +15,7 @@ import { cn } from "@/utils/cn";
 import { formatDuration } from "@/utils/format";
 import { scoreLabelKey, type ScoreLabelKey } from "@/utils/score";
 import { FillersCard } from "./fillers-card";
+import { TalkCard } from "./talk-card";
 import { ScorePartsRing } from "./score-parts-ring";
 import s from "./challenge-report.module.css";
 
@@ -24,7 +25,14 @@ const PART_COLOR: Record<ReportPartKey, string> = {
   blanks: "var(--r-clarity)",
   pace: "var(--r-fluency)",
   fillers: "var(--r-fluency)",
+  structure: "var(--r-structure)",
+  clarity: "var(--r-clarity)",
+  fluency: "var(--r-fluency)",
 };
+
+/** The parts with several criteria inside. */
+const isTalk = (key: ReportPartKey): key is "structure" | "clarity" | "fluency" =>
+  key === "structure" || key === "clarity" || key === "fluency";
 
 const SCALE: [ScoreLabelKey, string][] = [
   ["excellent", "90–100"],
@@ -131,8 +139,10 @@ export function ChallengeReportView({
           </Block>
         )}
         {report.parts.map((part) => (
-          <Block key={part.key} title={copy.parts[part.key]}>
-            {part.key === "pace" ? (
+          <Block key={part.key} title={isTalk(part.key) ? copy.about[part.key] : copy.parts[part.key]}>
+            {isTalk(part.key) ? (
+              <TalkCard part={part} report={report} transcript={session.analysis.transcript} />
+            ) : part.key === "pace" ? (
               <Pace part={part} />
             ) : part.key === "fillers" ? (
               <FillersCard part={part} report={report} transcript={session.analysis.transcript} />

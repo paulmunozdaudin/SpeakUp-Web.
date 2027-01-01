@@ -292,7 +292,7 @@ export interface ChallengeEvaluation {
 }
 
 /** What a challenge's total is made of, in the order of the ring. */
-export type ReportPartKey = "stops" | "pace" | "blanks" | "fillers";
+export type ReportPartKey = "stops" | "pace" | "blanks" | "fillers" | "structure" | "clarity" | "fluency";
 
 /** `code`: a fixed sentence, written in the language of the app, with its
  *  numbers (lib/challenge-report). `text`: written by the AI. */
@@ -316,7 +316,25 @@ export type ReportLineCode =
   | "fillersNone"
   | "fillersFirstSentence"
   | "fillersFirstWords"
-  | "fillersMiddle";
+  | "fillersMiddle"
+  | "structureSummary"
+  | "claritySummary"
+  | "fluencySummary"
+  /* What is judged of a talk; n: its score. */
+  | "opening"
+  | "thread"
+  | "ending"
+  | "plain"
+  | "examples"
+  | "toPoint"
+  | "fillersTalking"
+  | "fillersNoneShort"
+  | "pausesNone"
+  | "pausesGood"
+  | "pausesNext"
+  | "pausesGoodAndNext"
+  | "talkingFast"
+  | "talkingSlow";
 
 /** A stretch of `analysis.transcript`. Not a pair of numbers: Firestore
  *  can't save a list inside a list. */
@@ -329,8 +347,8 @@ export interface ReportItem {
   key: string;
   score?: number;
   line: ReportLine;
-  /** What the headline is about, only in the one open from the start
-   *  (ChallengeReport.focus). In "start", the fillers themselves. */
+  /** The headline, only in the one open from the start
+   *  (ChallengeReport.focus). In "start", just the fillers it is about. */
   fix?: string;
   quotes?: TranscriptSpan[];
   why?: string;
@@ -339,6 +357,13 @@ export interface ReportItem {
   swaps?: { said: TranscriptSpan; say: string }[];
   /** Ways to open without fillers, checked against what was said. */
   starts?: { breathe?: string; question?: string; fact?: string };
+  /** In "pauses": one well made and where to try another. */
+  pauses?: {
+    good?: { after: TranscriptSpan; why?: string };
+    next?: { before: TranscriptSpan; why?: string };
+  };
+  /** In "fillers", inside a talk: the same items as in "Zero fillers". */
+  items?: ReportItem[];
 }
 
 export interface ReportPart {

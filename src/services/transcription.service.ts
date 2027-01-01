@@ -80,11 +80,14 @@ async function transcribeAll(
  * transcribes each piece, to know between which words the reader stopped.
  * Null when it can't be measured: not our WAV (backup recorder), noise, or
  * a piece that failed or that `signal` gave up on. Never throws.
+ * With `pauseSeconds`, for the talks: only cut at silences that long, and
+ * each piece says how long the one before it was.
  */
 export async function transcribePieces(
   segments: AudioSegment[],
   language: SpeechLanguage,
   signal?: AbortSignal,
+  pauseSeconds?: number,
 ): Promise<StopPiece[] | null> {
   try {
     if (segments.length === 0 || segments.some((s) => s.blob.type !== "audio/wav")) return null;
@@ -98,7 +101,7 @@ export async function transcribePieces(
       for (const at of segments[i].breaks ?? []) breaks.push(offset + Math.round(at * PCM_RATE));
       offset += part.length;
     });
-    const pieces = splitAtSilences(samples, PCM_RATE, breaks);
+    const pieces = splitAtSilences(samples, PCM_RATE, breaks, pauseSeconds);
     if (!pieces || pieces.length === 0 || pieces.length > MAX_PIECES) return null;
     const texts = await transcribeAll(
       pieces.map(({ from, to, speechSeconds }) => ({
@@ -111,7 +114,11 @@ export async function transcribePieces(
       signal,
     );
     if (texts.includes(null)) return null;
-    return pieces.map(({ afterBreak }, i) => ({ text: texts[i] as string, ...(afterBreak ? { afterBreak } : {}) }));
+    return pieces.map(({ afterBreak, silence }, i) => ({
+      text: texts[i] as string,
+      ...(afterBreak ? { afterBreak } : {}),
+      ...(pauseSeconds ? { silence } : {}),
+    }));
   } catch (e) {
     reportClientError("transcription", e instanceof Error ? e.message : String(e));
     return null;

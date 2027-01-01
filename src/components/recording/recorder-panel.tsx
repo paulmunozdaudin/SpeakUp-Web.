@@ -41,6 +41,8 @@ interface RecorderPanelProps {
   ) => void;
   /** Surprise reading: also find where the reader stopped. */
   measureStops?: boolean;
+  /** Talks: also find the pauses at least this long (seconds). */
+  measurePauses?: number;
   disabled?: boolean;
   /** App only: the parts of the answer, lit one after another as the time
    *  goes by (e.g. idea → example → closing). */
@@ -85,6 +87,7 @@ interface FailedTake {
   pauses?: PauseEvent[];
   frames?: CapturedFrame[];
   measureStops?: boolean;
+  measurePauses?: number;
 }
 
 /** Turns a take's audio into text: the sample capture first, then the
@@ -96,7 +99,9 @@ async function transcribeTake(
 ): Promise<{ text: string | null; serverFailed: boolean; stopPieces?: StopPiece[] }> {
   // Alongside the main transcription, so the wait is hardly any longer.
   const giveUp = new AbortController();
-  const pieces = take.measureStops ? transcribePieces(take.segments, language, giveUp.signal) : null;
+  const pieces = take.measureStops || take.measurePauses
+    ? transcribePieces(take.segments, language, giveUp.signal, take.measurePauses)
+    : null;
   let text: string | null = null;
   let attempted = false;
   let anyAnswer = false;
@@ -176,6 +181,7 @@ export function RecorderPanel({
   liveChunkRef,
   autoStart = false,
   measureStops = false,
+  measurePauses,
 }: RecorderPanelProps) {
   const d = useDict();
   const native = useNativeApp();
@@ -361,6 +367,7 @@ export function RecorderPanel({
         pauses: recorder.pauses ?? undefined,
         frames: framesRef.current,
         measureStops,
+        measurePauses,
       };
       if (take.segments.length || take.backup) setTranscribing(true);
       const result = await transcribeTake(take, language);

@@ -53,7 +53,13 @@ export function fillerItems(
   text: string,
   marks: (TranscriptSpan & { word: string })[],
   starts: ReportItem["starts"],
-): { items: ReportItem[]; atStart: number } {
+): {
+  items: ReportItem[];
+  /** In the first sentence. */
+  atStart: number;
+  /** One after another before the first word with a meaning. */
+  atOnce: number;
+} {
   const words = wordsOf(text, marks);
   const ends = sentenceEnds(text, words);
   const items: ReportItem[] = [];
@@ -114,7 +120,7 @@ export function fillerItems(
     while (from > 0 && /[¿¡]/.test(text[from - 1])) from--;
     items.push({ key: "middle", line: { code: "fillersMiddle" }, quotes: [{ from, to: endAt(words, last, end) }] });
   }
-  return { items, atStart };
+  return { items, atStart, atOnce: before === 0 ? run.length : 0 };
 }
 
 /* ── To draw them ────────────────────────────────────────────────────── */

@@ -8,6 +8,7 @@
 import type {
   ChallengeReport,
   PracticeSession,
+  ReportItem,
   ReportLine,
   ReportPart,
 } from "@/types";
@@ -15,7 +16,7 @@ import type { Dictionary } from "@/lib/i18n/translations";
 import { fillerItems, FIRST_WORDS } from "@/lib/fillers-report";
 import { splitStopMark, type ReadingStops } from "@/lib/reading-stops";
 
-const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
+export const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
 
 /* ── Measures ────────────────────────────────────────────────────────── */
 
@@ -28,7 +29,7 @@ const POINTS_PER_PACE_WORD = 1.25;
 /** A silence this long is getting stuck; shorter ones are pauses. */
 const STUCK_SECONDS = 5;
 /** Score for getting stuck 0, 1, 2 and 3 times or more. */
-const STUCK_SCORES = [100, 70, 40, 0];
+export const STUCK_SCORES = [100, 70, 40, 0];
 /** Silences are timed to the second: one ending this close to the end of
  *  the take is the one before pressing stop. */
 const END_MARGIN_SECONDS = 1.5;
@@ -148,6 +149,37 @@ export function readingReport(input: {
   return { score, report: { version: 1, parts, ...(cap ? { cap } : {}) } };
 }
 
+/* ── Talks ───────────────────────────────────────────────────────────── */
+
+/** What holds a talk's total lower: hardly saying anything or not talking
+ *  about the topic. */
+export function talkCaps(wordCount: number, offTopic?: boolean): NonNullable<ChallengeReport["cap"]>[] {
+  const short = SHORT_CAPS.find(([words]) => wordCount < words);
+  return [
+    ...(short ? [{ max: short[1], reason: "short" as const }] : []),
+    ...(offTopic ? [{ max: OFF_TOPIC_CAP, reason: "offTopic" as const }] : []),
+  ];
+}
+
+/** The fillers of a take (in the order they were said), and what to show of
+ *  them. */
+export function fillersSummary(
+  transcript: string,
+  fillers: { from: number; to: number; word: string }[],
+  starts?: ReportItem["starts"],
+) {
+  const counts = new Map<string, number>();
+  for (const { word } of fillers) counts.set(word, (counts.get(word) ?? 0) + 1);
+  const { items, atStart, atOnce } = fillerItems(transcript, fillers, starts);
+  const summary: NonNullable<ChallengeReport["fillers"]> = {
+    total: fillers.length,
+    byWord: [...counts].map(([word, count]) => ({ word, count })).sort((a, b) => b.count - a.count),
+    atStart,
+    marks: fillers.map(({ from, to }) => ({ from, to })),
+  };
+  return { summary, items, atOnce };
+}
+
 /* ── Zero fillers ────────────────────────────────────────────────────── */
 
 export function fillersReport(input: {
@@ -163,9 +195,7 @@ export function fillersReport(input: {
   const { transcript, durationSeconds, wordCount, fillers, starts, offTopic, stuck } = input;
   const total = fillers.length;
   const perMinute = total / Math.max(durationSeconds / 60, 1 / 60);
-  const counts = new Map<string, number>();
-  for (const { word } of fillers) counts.set(word, (counts.get(word) ?? 0) + 1);
-  const { items, atStart } = fillerItems(transcript, fillers, starts);
+  const { summary, items } = fillersSummary(transcript, fillers, starts);
 
   const parts: ReportPart[] = [
     {
@@ -178,11 +208,7 @@ export function fillersReport(input: {
   ];
   if (stuck) parts.push({ ...blanksPart(stuck, "stuckTalking"), weight: 100 - FILLERS_WEIGHT });
 
-  const caps: NonNullable<ChallengeReport["cap"]>[] = [];
-  const short = SHORT_CAPS.find(([words]) => wordCount < words);
-  if (short) caps.push({ max: short[1], reason: "short" });
-  if (offTopic) caps.push({ max: OFF_TOPIC_CAP, reason: "offTopic" });
-  const { score, cap } = reportScore(parts, caps);
+  const { score, cap } = reportScore(parts, talkCaps(wordCount, offTopic));
   return {
     score,
     report: {
@@ -190,12 +216,7 @@ export function fillersReport(input: {
       parts,
       ...(items.length ? { focus: items[0].key } : {}),
       ...(cap ? { cap } : {}),
-      fillers: {
-        total,
-        byWord: [...counts].map(([word, count]) => ({ word, count })).sort((a, b) => b.count - a.count),
-        atStart,
-        marks: fillers.map(({ from, to }) => ({ from, to })),
-      },
+      fillers: summary,
     },
   };
 }
@@ -215,6 +236,10 @@ export function joinList(items: (string | number)[], and: string): string {
   if (items.length < 2) return items.join("");
   return `${items.slice(0, -1).join(", ")} ${and} ${items[items.length - 1]}`;
 }
+
+/** 100, 70, 40, 0 → 0, 1, 2, 3. */
+const stepOf = (score = 0) => (score >= 100 ? 0 : score >= 70 ? 1 : score >= 40 ? 2 : 3);
+const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export function lineText(copy: ReportCopy, line: ReportLine): string {
   if ("text" in line) return line.text;
@@ -243,6 +268,47 @@ export function lineText(copy: ReportCopy, line: ReportLine): string {
       return n[0] === 1 ? put(l.stuckOnce, { seconds: n[1] }) : put(l.stuckMany, { n: n[0] });
     case "fillersInSeconds":
       return n[0] ? put(l.fillersInSeconds, { n: n[0], seconds: n[1] }) : l.fillersNoneShort;
+    case "fillersTalking": {
+      const [total = 0, seconds = 0, atOnce = 0] = n;
+      const time = seconds === 60 ? l.inAMinute : put(l.inSeconds, { n: seconds });
+      const form = !atOnce ? l.fillersTalking : atOnce === total ? l.fillersOnlyBefore : l.fillersBeforeStarting;
+      return put(form, { n: total, time, first: atOnce });
+    }
+    case "talkingFast":
+    case "talkingSlow":
+      return put(l[line.code], { n: n[0] });
+    case "opening":
+    case "thread":
+    case "ending":
+    case "plain":
+    case "examples":
+    case "toPoint":
+      return l[line.code][stepOf(n[0])];
+    case "structureSummary": {
+      // "Arranque y cierre, a medias": the ones to change, lowest first.
+      const names = [copy.items.opening, copy.items.thread, copy.items.ending].map((name) => name.toLowerCase());
+      const groups = [3, 2, 1, 0].flatMap((step) => {
+        const at = names.filter((_, i) => stepOf(n[i]) === step);
+        return at.length && (step || at.length === names.length) ? [put(l.structureSteps[step], { list: joinList(at, copy.and) })] : [];
+      });
+      return capitalized(groups.join("; "));
+    }
+    case "claritySummary": {
+      const said = [l.plainSteps, l.examplesSteps, l.toPointSteps].map((steps, i) => ({ text: steps[stepOf(n[i])], good: n[i] === 100 }));
+      const good = said.filter((one) => one.good).map((one) => one.text);
+      const bad = said.filter((one) => !one.good).map((one) => one.text);
+      return capitalized([good.length ? joinList(good, copy.and) : "", joinList(bad, copy.and)].filter(Boolean).join("; "));
+    }
+    case "fluencySummary": {
+      const [total = 0, pace = 0, stuck = 0] = n;
+      return [
+        total ? counted(l.fillersCount, total) : l.fillersNoneShort,
+        stuck ? counted(l.stuckTimes, stuck) : "",
+        [l.paceGood, l.paceFast, l.paceSlow][pace].toLowerCase(),
+      ]
+        .filter(Boolean)
+        .join(", ");
+    }
     case "fillersNone":
       return put(l.fillersNone, { n: n[0] });
     case "fillersFirstSentence":
