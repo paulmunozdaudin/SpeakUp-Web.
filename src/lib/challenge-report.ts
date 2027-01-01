@@ -119,7 +119,7 @@ export function readingReport(input: {
     parts.push({
       key: "stops",
       score: clamp(100 - skipped * POINTS_PER_SKIPPED_STOP),
-      line: skipped ? { code: "stopsSkipped", n: [skipped] } : { code: "stopsNoneSkipped" },
+      line: skipped ? { code: "stopsSkipped", n: [skipped] } : { code: partial ? "readStopsNoneSkipped" : "stopsNoneSkipped" },
       items: [
         {
           key: "stops",

@@ -131,16 +131,29 @@
 }
 .hero {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 18px;
+  gap: 6px 18px;
   padding-bottom: 16px;
 }
-.hero strong {
+.word {
+  flex-grow: 1;
+  width: min-content;
+  /* "Excelente" at 360 needs a little of the card's own margin. */
+  margin-right: -12px;
   font-size: 2.125rem;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.1;
-  min-width: 0;
+}
+/* Only takes up width: the first word and the room of the "i". */
+.word[data-first]::before {
+  content: attr(data-first);
+  display: block;
+  height: 0;
+  padding-right: 40px;
+  overflow: hidden;
+  visibility: hidden;
 }
 .ring {
   position: relative;

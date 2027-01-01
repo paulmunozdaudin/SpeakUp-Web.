@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import s from "./challenge-report.module.css";
 
 /* The drawing's own measures, in a 112 × 112 box. */
@@ -59,6 +59,9 @@ function thickness(score: number): number {
   return Math.min(THICK - 3.5, THICK * share);
 }
 
+/** The widest number that stays clear of the colours. */
+const MAX_NUMBER = 58;
+
 const PALE_MS = 250;
 const GROW_MS = 1000;
 
@@ -91,6 +94,17 @@ export function ScorePartsRing({ parts, score, label }: { parts: RingPart[]; sco
     };
   }, [calm]);
 
+  // With large text, "100" would run over the ring: it shrinks to fit.
+  const number = useRef<HTMLSpanElement>(null);
+  const [fit, setFit] = useState(1);
+  useEffect(() => {
+    const element = number.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => setFit(Math.min(1, MAX_NUMBER / Math.max(1, element.offsetWidth))));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
   const pieces = parts.map((part, i) => {
     const before = parts.slice(0, i).reduce((sum, other) => sum + other.share, 0);
     const from = before * 2 * Math.PI;
@@ -116,7 +130,11 @@ export function ScorePartsRing({ parts, score, label }: { parts: RingPart[]; sco
           </g>
         ))}
       </svg>
-      <b style={stage === "color" ? undefined : { opacity: 0 }}>{Math.round(score * grown)}</b>
+      <b style={stage === "color" ? undefined : { opacity: 0 }}>
+        <span ref={number} style={fit < 1 ? { transform: `scale(${fit})` } : undefined}>
+          {Math.round(score * grown)}
+        </span>
+      </b>
     </span>
   );
 }

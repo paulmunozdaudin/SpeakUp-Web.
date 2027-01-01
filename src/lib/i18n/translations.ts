@@ -880,6 +880,7 @@ export const en = {
       paceInRange: "Your pace is easy to follow, between 130 and 170.",
       lines: {
         stopsNoneSkipped: "None skipped",
+        readStopsNoneSkipped: "None in what you read",
         stopsSkipped: "You skipped {n}",
         marksAllMade: "You stopped at every mark.",
         marksSkipped: "You skipped {list}.",
@@ -2500,6 +2501,7 @@ export const es: Dictionary = {
       paceInRange: "Vas a un paso fácil de seguir, entre 130 y 170.",
       lines: {
         stopsNoneSkipped: "Ninguna saltada",
+        readStopsNoneSkipped: "En lo que leíste, ninguna",
         stopsSkipped: "Te saltaste {n}",
         marksAllMade: "Has parado en todos los signos.",
         marksSkipped: "Te has saltado {list}.",
@@ -4112,6 +4114,7 @@ export const fr: Dictionary = {
       paceInRange: "Ton rythme est facile à suivre, entre 130 et 170.",
       lines: {
         stopsNoneSkipped: "Aucune sautée",
+        readStopsNoneSkipped: "Aucune dans ce que tu as lu",
         stopsSkipped: "Tu en as sauté {n}",
         marksAllMade: "Tu as fait une pause à chaque signe.",
         marksSkipped: "Tu as sauté {list}.",

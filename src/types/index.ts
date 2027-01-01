@@ -299,6 +299,7 @@ export type ReportPartKey = "stops" | "pace" | "blanks" | "fillers";
 export type ReportLine = { code: ReportLineCode; n?: number[] } | { text: string };
 export type ReportLineCode =
   | "stopsNoneSkipped"
+  | "readStopsNoneSkipped"
   | "stopsSkipped"
   | "marksAllMade"
   | "marksSkipped"

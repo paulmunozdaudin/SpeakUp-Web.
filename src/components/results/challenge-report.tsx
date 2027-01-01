@@ -3,6 +3,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import type { ChallengeEvaluation, ChallengeReport, PracticeSession, ReportPart, ReportPartKey } from "@/types";
+import { useAndroidBack } from "@/hooks/use-android-back";
 import { useSessions } from "@/hooks/use-sessions";
 import { logEvent } from "@/lib/analytics";
 import { counted, lineText, partShares, pointsUp, scoreExplained } from "@/lib/challenge-report";
@@ -106,7 +107,7 @@ export function ChallengeReportView({
               label={report.parts.map((part) => `${copy.parts[part.key]} ${part.score}`).join(", ")}
               parts={report.parts.map((part, i) => ({ score: part.score, share: shares[i], color: PART_COLOR[part.key] }))}
             />
-            <strong>{d.scoreLabels[scoreLabelKey(score)]}</strong>
+            <ScoreWord word={d.scoreLabels[scoreLabelKey(score)]} />
           </div>
           <button type="button" className={s.info} aria-label={copy.infoTitle} onClick={() => setExplaining(true)}>
             <svg viewBox="0 0 14 14" aria-hidden>
@@ -166,6 +167,19 @@ export function ChallengeReportView({
         </ul>
       </ScoreSheet>
     </div>
+  );
+}
+
+/** The word of the scale: beside the ring or, when large text makes it too
+ *  wide, under it. In large text the first word reaches the height of the "i"
+ *  and has to leave room for it (.word::before); the longest ones ("Excelente")
+ *  are already under the ring by then. */
+function ScoreWord({ word }: { word: string }) {
+  const first = word.split(" ")[0];
+  return (
+    <strong className={s.word} data-first={first.length < 9 ? first : undefined}>
+      {word}
+    </strong>
   );
 }
 
@@ -252,6 +266,7 @@ function ScoreSheet({
   const copy = useDict().challenges.report;
   const closeRef = useRef<HTMLButtonElement>(null);
   const openedAt = useRef(0);
+  useAndroidBack(onClose, open);
   useEffect(() => {
     if (!open) return;
     openedAt.current = performance.now();
