@@ -34,7 +34,8 @@ import {
   type EyeContactStats,
 } from "@/components/challenges/hologram-stage";
 import { AnalyzingOverlay, type AnalyzingTake } from "@/components/recording/analyzing-overlay";
-import { analyzeAndSave } from "@/services/analysis.service";
+import { analyzeAndSave, wantsReport } from "@/services/analysis.service";
+import { findFillers } from "@/services/analysis/fillers";
 import { checkFreeQuota, QuotaExceededError } from "@/services/sessions.service";
 import { paywallHref } from "@/lib/paywall-entry";
 import type { PauseEvent } from "@/hooks/use-speech-recorder";
@@ -185,7 +186,14 @@ export default function ChallengePlayPage() {
       return;
     }
     setError(null);
-    setTake({ transcript, durationSeconds, language: language });
+    setTake({
+      transcript,
+      durationSeconds,
+      language: language,
+      ...(type === "noFillers" && wantsReport()
+        ? { fillers: findFillers(transcript, language).filter((hit) => hit.filler).map((hit) => hit.word) }
+        : {}),
+    });
     setAnalyzing(true);
     tracker.stage("analysis");
     try {

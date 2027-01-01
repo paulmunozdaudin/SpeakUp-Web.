@@ -12,6 +12,7 @@ import type {
   ReportPart,
 } from "@/types";
 import type { Dictionary } from "@/lib/i18n/translations";
+import { fillerItems, FIRST_WORDS } from "@/lib/fillers-report";
 import { splitStopMark, stopsCap, type ReadingStops } from "@/lib/reading-stops";
 
 const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
@@ -35,6 +36,13 @@ const END_MARGIN_SECONDS = 1.5;
 const RUN_ON_CAP = 60;
 /** The total can't go further than this above the share of the text read. */
 const ACCURACY_MARGIN = 15;
+/** Points lost for each filler per minute in "Zero fillers"… */
+const POINTS_PER_FILLER = 2.4;
+/** …where they weigh this much of the total, and getting stuck the rest. */
+const FILLERS_WEIGHT = 80;
+/** Hardly anything said: [fewer words than, highest total]. */
+const SHORT_CAPS = [[25, 25], [50, 40]];
+const OFF_TOPIC_CAP = 30;
 
 /** Seconds of each silence where the speaker got stuck. */
 export function stuckSilences(
@@ -68,6 +76,15 @@ export function reportScore(
   const average = clamp(parts.reduce((sum, part, i) => sum + part.score * shares[i], 0));
   const lowest = [...caps].sort((a, b) => a.max - b.max)[0];
   return lowest && lowest.max < average ? { score: lowest.max, cap: lowest } : { score: average };
+}
+
+function blanksPart(stuck: number[], code: "stuckReading" | "stuckTalking"): ReportPart {
+  return {
+    key: "blanks",
+    score: STUCK_SCORES[Math.min(stuck.length, STUCK_SCORES.length - 1)],
+    line: { code: "stuckTimes", n: [stuck.length] },
+    items: [{ key: "blanks", line: { code, n: [stuck.length, Math.round(stuck[0] ?? 0)] } }],
+  };
 }
 
 /* ── Surprise reading ────────────────────────────────────────────────── */
@@ -114,14 +131,7 @@ export function readingReport(input: {
     items: [{ key: "pace", line: { code: "wordsPerMinute", n: [wordsPerMinute] } }],
   });
 
-  if (stuck) {
-    parts.push({
-      key: "blanks",
-      score: STUCK_SCORES[Math.min(stuck.length, STUCK_SCORES.length - 1)],
-      line: { code: "stuckTimes", n: [stuck.length] },
-      items: [{ key: "blanks", line: { code: "stuckReading", n: [stuck.length, Math.round(stuck[0] ?? 0)] } }],
-    });
-  }
+  if (stuck) parts.push(blanksPart(stuck, "stuckReading"));
 
   const caps: NonNullable<ChallengeReport["cap"]>[] = [];
   // stopsCap is at its lowest exactly when almost no mark was respected.
@@ -129,6 +139,58 @@ export function readingReport(input: {
   caps.push({ max: clamp(accuracy + ACCURACY_MARGIN), reason: "accuracy" });
   const { score, cap } = reportScore(parts, caps);
   return { score, report: { version: 1, parts, ...(cap ? { cap } : {}) } };
+}
+
+/* ── Zero fillers ────────────────────────────────────────────────────── */
+
+export function fillersReport(input: {
+  transcript: string;
+  durationSeconds: number;
+  wordCount: number;
+  /** In the order they were said. */
+  fillers: { from: number; to: number; word: string }[];
+  starts?: { breathe?: string; question?: string; fact?: string };
+  offTopic?: boolean;
+  stuck?: number[];
+}): { score: number; report: ChallengeReport } {
+  const { transcript, durationSeconds, wordCount, fillers, starts, offTopic, stuck } = input;
+  const total = fillers.length;
+  const perMinute = total / Math.max(durationSeconds / 60, 1 / 60);
+  const counts = new Map<string, number>();
+  for (const { word } of fillers) counts.set(word, (counts.get(word) ?? 0) + 1);
+  const { items, atStart } = fillerItems(transcript, fillers, starts);
+
+  const parts: ReportPart[] = [
+    {
+      key: "fillers",
+      score: clamp(100 - perMinute * POINTS_PER_FILLER),
+      weight: FILLERS_WEIGHT,
+      line: { code: "fillersInSeconds", n: [total, Math.round(durationSeconds)] },
+      items: total ? items : [{ key: "none", line: { code: "fillersNone", n: [wordCount] } }],
+    },
+  ];
+  if (stuck) parts.push({ ...blanksPart(stuck, "stuckTalking"), weight: 100 - FILLERS_WEIGHT });
+
+  const caps: NonNullable<ChallengeReport["cap"]>[] = [];
+  const short = SHORT_CAPS.find(([words]) => wordCount < words);
+  if (short) caps.push({ max: short[1], reason: "short" });
+  if (offTopic) caps.push({ max: OFF_TOPIC_CAP, reason: "offTopic" });
+  const { score, cap } = reportScore(parts, caps);
+  return {
+    score,
+    report: {
+      version: 1,
+      parts,
+      ...(items.length ? { focus: items[0].key } : {}),
+      ...(cap ? { cap } : {}),
+      fillers: {
+        total,
+        byWord: [...counts].map(([word, count]) => ({ word, count })).sort((a, b) => b.count - a.count),
+        atStart,
+        marks: fillers.map(({ from, to }) => ({ from, to })),
+      },
+    },
+  };
 }
 
 /* ── Words ───────────────────────────────────────────────────────────── */
@@ -168,8 +230,20 @@ export function lineText(copy: ReportCopy, line: ReportLine): string {
     case "stuckTimes":
       return n[0] ? counted(l.stuckTimes, n[0]) : l.stuckNone;
     case "stuckReading":
-      if (!n[0]) return l.stuckReadingNone;
+    case "stuckTalking":
+      if (!n[0]) return line.code === "stuckReading" ? l.stuckReadingNone : l.stuckTalkingNone;
       return n[0] === 1 ? put(l.stuckOnce, { seconds: n[1] }) : put(l.stuckMany, { n: n[0] });
+    case "fillersInSeconds":
+      return n[0] ? put(l.fillersInSeconds, { n: n[0], seconds: n[1] }) : l.fillersNoneShort;
+    case "fillersNone":
+      return put(l.fillersNone, { n: n[0] });
+    case "fillersFirstSentence":
+    case "fillersFirstWords": {
+      const where = put(line.code === "fillersFirstSentence" ? l.firstSentence : l.firstWords, { n: FIRST_WORDS });
+      const [some = 0, total = 0] = n;
+      const form = total === 1 ? l.openingOnly : some === total ? l.openingAll : some === 1 ? l.openingOne : l.openingSome;
+      return put(form, { n: some, total, where });
+    }
     default:
       return l[line.code];
   }
@@ -179,7 +253,10 @@ export function lineText(copy: ReportCopy, line: ReportLine): string {
  *  held it lower. */
 export function scoreExplained(copy: ReportCopy, report: ChallengeReport, score: number): string[] {
   const names = report.parts.map((part) => copy.parts[part.key]);
-  const how = put(copy.average[names.length - 1], { list: joinList(names, copy.and) });
+  const how =
+    names.length > 1 && report.parts[0].key === "fillers"
+      ? put(copy.fillersWeigh, { n: Math.round(partShares(report.parts)[0] * 100) })
+      : put(copy.average[names.length - 1], { list: joinList(names, copy.and) });
   if (report.cap) return [how, put(copy.caps[report.cap.reason], { score })];
   if (names.length === 1) return [how];
   return [how, put(copy.today, { list: joinList(report.parts.map((part) => part.score), copy.and), score })];

@@ -16,7 +16,9 @@ import {
   strictAverage,
 } from "@/services/analysis/engine";
 import { judgeStops, matchWords, plainWords, stopsCap, type ReadingStops, type StopPiece } from "@/lib/reading-stops";
-import { lineText, readingReport, stuckSilences } from "@/lib/challenge-report";
+import { fillersReport, lineText, readingReport, stuckSilences } from "@/lib/challenge-report";
+import { judgeFillers } from "./fillers-judge";
+import { askJudge } from "./judge";
 import { en, es, fr } from "@/lib/i18n/translations";
 
 const DICTS = { en, es, fr };
@@ -130,9 +132,6 @@ const FALLBACK_METRIC: Record<ChallengeDimension, MetricKey> = {
 };
 
 const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
-
-/** Tried in order: the fuller model, then the smaller one. */
-const JUDGE_MODELS = ["gpt-4o", "gpt-4o-mini"] as const;
 
 /** An off-topic take can't score above this, however fluent it was. */
 const OFF_TOPIC_CAP = 30;
@@ -312,7 +311,6 @@ function isLlmShape(value: unknown, keys: readonly string[]): value is LlmShape 
 }
 
 async function judgeWithOpenAI(
-  apiKey: string,
   input: EvaluateInput,
   measuredFacts: string,
 ): Promise<LlmShape | null> {
@@ -344,41 +342,8 @@ Return this JSON:
   "offTopic": true or false — true only if the take doesn't address the topic (or doesn't read the text) at all
 }`;
 
-  try {
-    // The fuller model judges far more consistently; the smaller one only
-    // if this API project can't use it.
-    let response: Response | null = null;
-    for (const model of JUDGE_MODELS) {
-      response = await fetch("https://api.openai.com/v1/chat/completions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-        body: JSON.stringify({
-          model,
-          response_format: { type: "json_object" },
-          temperature: 0.2,
-          messages: [
-            { role: "system", content: system },
-            { role: "user", content: user },
-          ],
-        }),
-        signal: AbortSignal.timeout(40_000),
-      });
-      if (response.ok || ![400, 403, 404].includes(response.status)) break;
-      console.error("[challenge-evaluator]", model, "unavailable:", response.status);
-    }
-    if (!response || !response.ok) {
-      console.error("[challenge-evaluator] OpenAI responded", response?.status);
-      return null;
-    }
-    const payload = await response.json();
-    const raw = payload?.choices?.[0]?.message?.content;
-    if (typeof raw !== "string") return null;
-    const parsed: unknown = JSON.parse(raw);
-    return isLlmShape(parsed, keys) ? parsed : null;
-  } catch (error) {
-    console.error("[challenge-evaluator] OpenAI call failed:", error);
-    return null;
-  }
+  const answer = await askJudge(system, user);
+  return isLlmShape(answer, keys) ? answer : null;
 }
 
 /** The new result of a reading: all of it is measured, so no model is
@@ -426,6 +391,52 @@ function evaluateReading(
   };
 }
 
+/** The new result of "Zero fillers": both parts are measured; the model only
+ *  settles doubtful words, writes the openings and tells an off-topic take. */
+async function evaluateFillers(
+  input: EvaluateInput,
+  stats: { wordCount: number; wordsPerMinute: number },
+): Promise<{ evaluation: ChallengeEvaluation; summary: string }> {
+  const { language, transcript, durationSeconds } = input;
+  const copy = DICTS[language].challenges;
+  const fb = MEASURED_FEEDBACK[language];
+  const judged = await judgeFillers(transcript, input.prompt, language);
+  const stuck = input.pauses && stuckSilences(input.pauses, durationSeconds);
+  const { score, report } = fillersReport({ transcript, durationSeconds, wordCount: stats.wordCount, stuck, ...judged });
+  const total = judged.fillers.length;
+  const perMinute = Math.round((total / Math.max(durationSeconds / 60, 1 / 60)) * 10) / 10;
+  const top = (report.fillers?.byWord ?? []).slice(0, 2).map((f) => `"${f.word}"`).join(", ");
+  const [fillers, blanks] = report.parts;
+  const ranked = [...report.parts].sort((a, b) => b.score - a.score);
+  const last = ranked[ranked.length - 1];
+  return {
+    evaluation: {
+      type: "noFillers",
+      score,
+      dimensions: [
+        { key: "fillers", score: fillers.score, feedback: fb.fillers(total, perMinute, top) },
+        ...(blanks ? [{ key: "blanks" as const, score: blanks.score, feedback: lineText(copy.report, blanks.items[0].line) }] : []),
+      ],
+      strengths: [],
+      improvements: [],
+      nextTip: FALLBACK_TIP[language].noFillers,
+      stats: {
+        wordsPerMinute: stats.wordsPerMinute,
+        fillerTotal: total,
+        fillerPerMinute: perMinute,
+        blanks: stuck ? stuck.length : null,
+      },
+      report,
+    },
+    summary: SUMMARY[language](
+      score,
+      copy.types.noFillers.name,
+      copy.report.parts[ranked[0].key],
+      last.score < ranked[0].score ? copy.report.parts[last.key] : null,
+    ),
+  };
+}
+
 /** Returns the evaluation plus a summary of it — the model's when it ran,
  *  otherwise one built from the challenge's own dimensions (never the
  *  generic presentation summary). */
@@ -464,6 +475,7 @@ export async function evaluateChallenge(
   if (input.report && reading) {
     return evaluateReading(input, reading, stops, { wordsPerMinute: stats.wordsPerMinute, fillerTotal, fillerPerMinute });
   }
+  if (input.report && type === "noFillers") return evaluateFillers(input, stats);
   const skippedStops = stops?.skipped.length ?? 0;
   const topFillers = fillerTop.slice(0, 2).map((f) => `"${f.word}"`).join(", ");
 
@@ -505,8 +517,7 @@ export async function evaluateChallenge(
     .filter(Boolean)
     .join("\n");
 
-  const apiKey = process.env.OPENAI_API_KEY;
-  const llm = apiKey ? await judgeWithOpenAI(apiKey, input, facts) : null;
+  const llm = await judgeWithOpenAI(input, facts);
 
   const generic = llm ? null : await input.generic;
   const fixed = MEASURED[type] ?? [];

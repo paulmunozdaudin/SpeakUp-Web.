@@ -13,12 +13,20 @@ export interface AnalyzingTake {
   transcript: string;
   durationSeconds: number;
   language: SpeechLanguage;
+  /** The fillers as the result will count them, when it doesn't use the
+   *  general list. */
+  fillers?: string[];
 }
 
 /** How long an analysis usually takes (a 1-minute challenge about 4 s, a
  *  longer practice about 10 s); the bar eases towards the end over this
  *  time and never claims to be done before the result arrives. */
 const DEFAULT_EXPECTED_MS = 10_000;
+
+function mostRepeated(words: string[]): string | undefined {
+  const count = (word: string) => words.filter((other) => other === word).length;
+  return words.length ? words.reduce((best, word) => (count(word) > count(best) ? word : best)) : undefined;
+}
 
 /** Full-screen state shown while the AI analyzes a recording. The facts
  *  that can be counted on the device (words, pace, fillers) appear right
@@ -46,6 +54,9 @@ export function AnalyzingOverlay({ take, expectedMs = DEFAULT_EXPECTED_MS }: { t
     }
   }, [take]);
 
+  const fillerTotal = take?.fillers ? take.fillers.length : (stats?.fillerTotal ?? 0);
+  const topFiller = take?.fillers ? mostRepeated(take.fillers) : stats?.fillerTop[0]?.word;
+
   const tiles = stats
     ? [
         { value: stats.wordCount, label: p.analyzingStats.words, note: null as string | null },
@@ -55,13 +66,13 @@ export function AnalyzingOverlay({ take, expectedMs = DEFAULT_EXPECTED_MS }: { t
           note: p.analyzingStats[stats.paceVerdict],
         },
         {
-          value: stats.fillerTotal,
+          value: fillerTotal,
           label: p.analyzingStats.fillers,
           note:
-            stats.fillerTotal === 0
+            fillerTotal === 0
               ? p.analyzingStats.noFillers
-              : stats.fillerTop[0]
-                ? fill(p.analyzingStats.topFiller, { word: stats.fillerTop[0].word })
+              : topFiller
+                ? fill(p.analyzingStats.topFiller, { word: topFiller })
                 : null,
         },
       ]

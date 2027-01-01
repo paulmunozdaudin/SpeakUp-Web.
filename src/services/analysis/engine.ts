@@ -286,7 +286,7 @@ export const NOT_AFTER: Record<SpeechLanguage, Record<string, string[]>> = {
 /** The pattern that finds a filler where it counts as one: standing alone,
  *  not after a word that makes it ordinary speech, and — for the
  *  hesitation-only ones — followed by punctuation or the end. */
-function fillerPattern(filler: string, language: SpeechLanguage): string {
+export function fillerPattern(filler: string, language: SpeechLanguage): string {
   const before = NOT_AFTER[language][filler];
   const notAfter = before
     ? `(?<!(?:^|[^\\p{L}])(?:${before.map(escapeRegExp).join("|")})\\s+)`

@@ -53,7 +53,7 @@ export interface AnalyzeInput {
 
 /** Who gets the new result of the challenges: practices made in the apps.
  *  The one place to change it (`return true` for the website too). */
-function wantsReport(): boolean {
+export function wantsReport(): boolean {
   return isNativeApp();
 }
 

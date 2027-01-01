@@ -13,6 +13,7 @@ import { splitStopMark } from "@/lib/reading-stops";
 import { cn } from "@/utils/cn";
 import { formatDuration } from "@/utils/format";
 import { scoreLabelKey, type ScoreLabelKey } from "@/utils/score";
+import { FillersCard } from "./fillers-card";
 import { ScorePartsRing } from "./score-parts-ring";
 import s from "./challenge-report.module.css";
 
@@ -21,6 +22,7 @@ const PART_COLOR: Record<ReportPartKey, string> = {
   stops: "var(--r-structure)",
   blanks: "var(--r-clarity)",
   pace: "var(--r-fluency)",
+  fillers: "var(--r-fluency)",
 };
 
 const SCALE: [ScoreLabelKey, string][] = [
@@ -129,7 +131,13 @@ export function ChallengeReportView({
         )}
         {report.parts.map((part) => (
           <Block key={part.key} title={copy.parts[part.key]}>
-            {part.key === "pace" ? <Pace part={part} /> : <p className={s.text}>{lineText(copy, part.items[0].line)}</p>}
+            {part.key === "pace" ? (
+              <Pace part={part} />
+            ) : part.key === "fillers" ? (
+              <FillersCard part={part} report={report} transcript={session.analysis.transcript} />
+            ) : (
+              <p className={s.text}>{lineText(copy, part.items[0].line)}</p>
+            )}
           </Block>
         ))}
       </div>

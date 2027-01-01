@@ -292,7 +292,7 @@ export interface ChallengeEvaluation {
 }
 
 /** What a challenge's total is made of, in the order of the ring. */
-export type ReportPartKey = "stops" | "pace" | "blanks";
+export type ReportPartKey = "stops" | "pace" | "blanks" | "fillers";
 
 /** `code`: a fixed sentence, written in the language of the app, with its
  *  numbers (lib/challenge-report). `text`: written by the AI. */
@@ -307,7 +307,13 @@ export type ReportLineCode =
   | "paceSlow"
   | "wordsPerMinute"
   | "stuckTimes"
-  | "stuckReading";
+  | "stuckReading"
+  | "stuckTalking"
+  | "fillersInSeconds"
+  | "fillersNone"
+  | "fillersFirstSentence"
+  | "fillersFirstWords"
+  | "fillersMiddle";
 
 /** A stretch of `analysis.transcript`. Not a pair of numbers: Firestore
  *  can't save a list inside a list. */
@@ -320,14 +326,16 @@ export interface ReportItem {
   key: string;
   score?: number;
   line: ReportLine;
-  /** Headline, only in the one open from the start (ChallengeReport.focus). */
+  /** What the headline is about, only in the one open from the start
+   *  (ChallengeReport.focus). In "start", the fillers themselves. */
   fix?: string;
   quotes?: TranscriptSpan[];
   why?: string;
   better?: string;
   /** Hard words and how to say them. */
   swaps?: { said: TranscriptSpan; say: string }[];
-  starts?: { breathe: string; question?: string; fact?: string };
+  /** Ways to open without fillers, checked against what was said. */
+  starts?: { breathe?: string; question?: string; fact?: string };
 }
 
 export interface ReportPart {

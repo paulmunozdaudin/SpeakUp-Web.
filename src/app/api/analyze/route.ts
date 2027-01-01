@@ -210,6 +210,15 @@ export async function POST(request: Request) {
       analysis.challengeEval = evaluation;
       analysis.overallScore = evaluation.score;
       analysis.summary = summary;
+      // The same count everywhere: Progress reads it from here.
+      const fillers = evaluation.report?.fillers;
+      if (fillers) {
+        analysis.fillerWords = {
+          total: fillers.total,
+          perMinute: evaluation.stats.fillerPerMinute,
+          top: fillers.byWord.slice(0, 5),
+        };
+      }
       if (body.sourceText) analysis.sourceText = body.sourceText;
     }
 
