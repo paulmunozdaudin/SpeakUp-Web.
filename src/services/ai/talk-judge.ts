@@ -1,6 +1,7 @@
 import type { SpeechLanguage, TranscriptSpan } from "@/types";
 import { findQuote, quotesHold } from "@/lib/said-quotes";
 import { askJudge } from "./judge";
+import { isSafeComparison } from "./comparison-check";
 import { lineFits, reasonFits } from "./line-tone";
 import { addsNoData, inventsNothing } from "./said-check";
 
@@ -127,6 +128,8 @@ interface CheckOptions {
   /** A wrong fact: its reason says what is right, and a second question will
    *  settle whether it was wrong (see isSurelyWrong). */
   correction?: boolean;
+  /** Its example is a new comparison, an idea of the app. */
+  comparison?: boolean;
 }
 
 function check(
@@ -134,7 +137,7 @@ function check(
   transcript: string,
   topic: string,
   language: SpeechLanguage,
-  { always, extra = "", correction }: CheckOptions,
+  { always, extra = "", correction, comparison }: CheckOptions,
 ): JudgedCriterion {
   const step = raw.step as Step;
   const score = STEPS[step];
@@ -161,7 +164,8 @@ function check(
   if (whyFits) judged.why = why;
   if (score < 100 || always) {
     const better = unquoted(asText(raw.better, MAX_BETTER));
-    if (better && inventsNothing(better, `${said} ${extra}`, language)) judged.better = better;
+    const fits = comparison ? isSafeComparison : inventsNothing;
+    if (better && fits(better, `${said} ${extra}`, language)) judged.better = better;
   }
   if (score < 100) {
     const fix = holds(asText(raw.fix, 90), "advice");
@@ -261,6 +265,11 @@ ${
 - In "facts", "quote" is the sentence with the key idea or, if there is an error, the exact sentence that is wrong; "why" says why it is right or what is wrong.
 `
     : ""
+}${
+  keys.includes("compare")
+    ? `- In "compare", none of the rules above for "better" apply, only that it is for when the step isn't "good": there it is an idea of yours, a new comparison between what they are explaining and something anyone knows from daily life, 35 words at most. Open with the word for "imagine" or "it's like", in the present tense, and name what is being explained. It speaks of the subject, never of the speaker: no first person; no relatives, friends, home, work or memories, theirs or anyone's; no names of people, places or brands; no figures they didn't say. It must be true: the likeness has to match how the thing really works, and it can't state anything about the subject you aren't certain of. With any doubt, "". Without quotation marks.
+`
+    : ""
 }- "fix": only if it isn't "good": what to do, 10 words at most, in the imperative, about this talk.
 Anything you put between quotation marks has to be in the transcript word for word.`;
 
@@ -279,7 +288,7 @@ Anything you put between quotation marks has to be in the transcript word for wo
       const raw = criteria[key];
       const correction = key === "facts" && raw.step !== "good" && raw.step !== "unsure";
       const extra = key === "words" ? plain : correction ? asText(raw.why, 260) : undefined;
-      return [key, check(raw, transcript, topic, language, { always: always.includes(key), extra, correction })];
+      return [key, check(raw, transcript, topic, language, { always: always.includes(key), extra, correction, comparison: key === "compare" })];
     }),
   );
   if (judged.words && judged.words.score < 100) {

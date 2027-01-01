@@ -36,6 +36,8 @@ const SMALL_WORDS: Record<SpeechLanguage, Set<string>> = {
   ),
 };
 
+export const isSmall = (word: string, language: SpeechLanguage) => SMALL_WORDS[language].has(word);
+
 export function onlyWhatWasSaid(sentence: string, said: string, language: SpeechLanguage): boolean {
   const words = plainWords(sentence);
   if (words.length < 2 || words.length > MAX_WORDS) return false;
