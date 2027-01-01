@@ -463,7 +463,13 @@ async function evaluateTalk(
     judgeTalk(type, transcript, prompt, language),
     judgeFillers(transcript, prompt, language, pauses, type === "explain" ? ["breathe", "surprise", "image"] : undefined),
   ]);
-  if (!talk) return null;
+  const discarded = () => {
+    // Only what was judged, never what was said.
+    const criteria = talk ? TALK_PLANS[type].criteria.filter((key) => !(key in talk.criteria)) : "no answer";
+    console.warn("[talk-judge] new result discarded:", JSON.stringify({ challenge: type, language, criteria }));
+    return null;
+  };
+  if (!talk) return discarded();
   const stuck = input.pauses && stuckSilences(input.pauses, durationSeconds);
   const result = talkReport({
     type,
@@ -476,7 +482,7 @@ async function evaluateTalk(
     pauses: pauses?.length || !stoppedAtAll(input.stopPieces ?? [], input.pauses) ? pauses?.length : undefined,
     stuck,
   });
-  if (!result) return null;
+  if (!result) return discarded();
   const { score, report } = result;
   const text = (item: ReportItem) => lineText(copy.report, item.line);
   const items = report.parts.flatMap((part) => part.items);

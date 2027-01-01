@@ -1,10 +1,10 @@
 import type { SpeechLanguage, TranscriptSpan } from "@/types";
 import { plainWords } from "@/lib/reading-stops";
-import { findProof, findQuote, quotesHold } from "@/lib/said-quotes";
-import { findFillers } from "@/services/analysis/fillers";
+import { findQuote, quotesHold } from "@/lib/said-quotes";
 import { askJudge } from "./judge";
 import { isSafeComparison } from "./comparison-check";
 import { lineFits, reasonFits } from "./line-tone";
+import { findProof } from "./quote-proof";
 import { addsNoData, inventsNothing } from "./said-check";
 
 /** The model says which step a criterion is on, never a number. */
@@ -139,22 +139,22 @@ interface CheckOptions {
   correction?: boolean;
   /** Its example is a new comparison, an idea of the app. */
   comparison?: boolean;
+  /** Its 0 isn't that something is missing: it has words to quote. */
+  quotable?: boolean;
 }
 
 interface Checked {
   judged: JudgedCriterion;
   /** Nobody gets a score, high or low, for something that can't be shown in
-   *  what they said. Only what isn't there at all has nothing to quote. */
+   *  what they said. Only what isn't there at all has nothing to quote
+   *  (see FULL_OF_IT). */
   proved: boolean;
 }
 
-/** Where a quote of the model is, if it was said: its capitals, its marks and
- *  the fillers don't matter. */
+/** Where a quote of the model is, if it was said. */
 function proofIn(quote: unknown, transcript: string, language: SpeechLanguage): TranscriptSpan[] | null {
   const text = asText(quote, MAX_QUOTE);
-  if (!text) return null;
-  const inQuote = new Set(findFillers(text, language).flatMap((hit) => plainWords(text.slice(hit.from, hit.to))));
-  return findProof(text, transcript, findFillers(transcript, language), (word) => inQuote.has(word));
+  return text ? findProof(text, transcript, language) : null;
 }
 
 function check(
@@ -162,7 +162,7 @@ function check(
   transcript: string,
   topic: string,
   language: SpeechLanguage,
-  { always, extra = "", correction, comparison }: CheckOptions,
+  { always, extra = "", correction, comparison, quotable }: CheckOptions,
 ): Checked {
   const step = raw.step as Step;
   const score = STEPS[step];
@@ -173,7 +173,7 @@ function check(
   const judged: JudgedCriterion = { score };
   const quotes = proofIn(raw.quote, transcript, language);
   // Everything said about a sentence that wasn't said goes with it.
-  if (!quotes && step !== "none") return { judged, proved: false };
+  if (!quotes && (step !== "none" || quotable)) return { judged, proved: false };
   if (!quotes && asText(raw.quote, MAX_QUOTE)) return { judged, proved: true };
   const line = holds(asText(raw.line, MAX_LINE));
   const why = holds(asText(raw.why, 260), correction ? "correction" : undefined);
@@ -199,7 +199,10 @@ function check(
 
 /** What shows a "good" that isn't in one place. */
 const WHAT_TO_QUOTE =
-  'For a "good" about the whole talk: in simplicity, one of their clearest sentences; in to the point, the sentence that best backs what they say; in thread, the words that link one idea to the next; in correct facts, the sentence with the key idea.';
+  'For a "good" about the whole talk: in simplicity, one of their clearest sentences; in to the point, the sentence that best backs what they say; in thread, the words that link one idea to the next; in correct facts, the sentence with the key idea. For a "none" in simplicity or to the point, one of the tangled stretches or detours.';
+
+/** Where "none" means almost all of it is tangled, or a detour. */
+const FULL_OF_IT: readonly Criterion[] = ["plain", "toPoint", "storyPoint"];
 
 const MAX_SWAPS = 4;
 
@@ -309,7 +312,7 @@ Return this JSON:
   "offTopic": true or false (true only if the talk doesn't address the topic at all)
 }
 - "line": what happened, 8 words at most, a full sentence. Say what the speaker did, not what is being judged. If the step isn't "good", it has to say what went wrong, with no praise. If it is "good", why it works, with no "but".
-- "quote": the exact words of the transcript that show it, copied literally, fillers included, from 2 to 30 words; "[…]" where you leave something out. Every step needs one, "good" too: without it, it doesn't count. ${WHAT_TO_QUOTE} Only with "none" and nothing to quote, "".
+- "quote": the exact words of the transcript that show it, copied literally, fillers included, from 2 to 30 words; "[…]" where you leave something out. Every step needs one, "good" too: without it, it doesn't count. ${WHAT_TO_QUOTE} Only when something is missing ("none") and there is nothing to quote, "".
 - "why": one sentence, how those words reach the listener. Also when it is "good".
 - "lineTells" and "whyTells": read each of those two sentences on its own, forgetting the step, as the speaker would hear it: "strength" if it tells something they did well, "problem" if it tells something that could be better.
 - "better": only if it isn't "good"${always.length ? ` (but always in ${always.map((key) => `"${key}"`).join(", ")}: with "good", how to go one step further)` : ""}: how the speaker could have said it, in their own voice and with their own content. Start it with a word they used. Use only the people, places, objects and facts they mentioned: any other noun, figure or name throws the whole example out. Never change what happened: don't add an event, a feeling or a result, and don't deny or turn around anything they said; change only the order, the sentences and the emphasis. Where something they didn't say is needed, write ___ for them to fill in. Without quotation marks.
@@ -342,7 +345,7 @@ Anything you put between quotation marks has to be in the transcript word for wo
       const raw = criteria[key];
       const correction = key === "facts" && raw.step !== "good" && raw.step !== "unsure";
       const extra = key === "words" ? plain : correction ? asText(raw.why, 260) : undefined;
-      return [key, check(raw, transcript, topic, language, { always: always.includes(key), extra, correction, comparison: key === "compare" })];
+      return [key, check(raw, transcript, topic, language, { always: always.includes(key), extra, correction, comparison: key === "compare", quotable: FULL_OF_IT.includes(key) })];
     }),
   );
   // What lowers "words" and "facts" has its own proof, below.
@@ -355,20 +358,27 @@ Anything you put between quotation marks has to be in the transcript word for wo
     const quotes = await askForProof(system, transcript, topic, missing);
     for (const { key } of missing) if (proofIn(quotes[key], transcript, language)) checked.get(key)!.proved = true;
   }
+  const unproved = missing.filter(({ key }) => !checked.get(key)!.proved).map(({ key }) => key);
   const judged: JudgedTalk["criteria"] = Object.fromEntries(
     [...checked].flatMap(([key, one]) => (one.proved || (key === "words" && criteria.words.step !== "good") ? [[key, one.judged]] : [])),
   );
   if (judged.words && judged.words.score < 100) {
     if (swaps?.length) judged.words.swaps = swaps;
     // None of those words was said: there is nothing to take points off for.
-    else if (!judged.words.quotes) delete judged.words;
+    else if (!judged.words.quotes) {
+      delete judged.words;
+      unproved.push("words");
+    }
   }
+  if (criteria.facts && !checked.get("facts")!.proved && criteria.facts.step !== "good" && criteria.facts.step !== "unsure") unproved.push("facts");
   if (judged.facts && judged.facts.score !== 100) {
     const { quotes, why } = judged.facts;
     const sentence = quotes?.map((span) => transcript.slice(span.from, span.to)).join(" … ");
     const proved = criteria.facts.step !== "unsure" && sentence && why && (await isSurelyWrong(sentence, topic, language));
     if (!proved) delete judged.facts;
   }
+  // Only what was judged, never what was said.
+  if (unproved.length) console.warn("[talk-judge] without proof:", JSON.stringify({ challenge: type, language, criteria: unproved }));
   return {
     criteria: judged,
     ...(keys.includes(focus as Criterion) ? { focus: focus as Criterion } : {}),
