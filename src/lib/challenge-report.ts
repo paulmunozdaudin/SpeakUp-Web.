@@ -342,7 +342,7 @@ export function lineText(copy: ReportCopy, line: ReportLine): string {
       const [total = 0, pace = 0, stuck = 0] = n;
       return [
         total ? counted(l.fillersCount, total) : l.fillersNoneShort,
-        stuck ? counted(l.stuckTimes, stuck) : "",
+        stuck ? counted(l.stuckTimes, stuck).toLowerCase() : "",
         [l.paceGood, l.paceFast, l.paceSlow][pace].toLowerCase(),
       ]
         .filter(Boolean)

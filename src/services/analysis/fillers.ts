@@ -59,10 +59,20 @@ const AFTER_DONT_KNOW = set("si que qué cómo como cuándo cuando dónde donde 
 
 /** One to three words, in order; longer ones first. */
 const SPANISH: { words: string[]; label: string; judge: (around: Around) => Verdict }[] = [
-  { words: ["entonces", "nada"], label: "entonces nada", judge: () => "sure" },
+  {
+    // "Entonces nada funcionó": "nothing", not a filler.
+    words: ["entonces", "nada"],
+    label: "entonces nada",
+    judge: (a) => (a.after ? "likely" : "unlikely"),
+  },
   { words: ["o", "sea"], label: "o sea", judge: () => "sure" },
   { words: ["en", "plan"], label: "en plan", judge: () => "sure" },
-  { words: ["es", "decir"], label: "es decir", judge: () => "sure" },
+  {
+    // "Lo importante es decir la verdad".
+    words: ["es", "decir"],
+    label: "es decir",
+    judge: (a) => (a.before || a.linked || a.after ? "likely" : "unlikely"),
+  },
   {
     words: ["como", "que"],
     label: "como que",

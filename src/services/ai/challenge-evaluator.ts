@@ -18,7 +18,7 @@ import {
 } from "@/services/analysis/engine";
 import { judgeStops, matchTokens, stopsCap, type ReadingStops, type StopPiece } from "@/lib/reading-stops";
 import { fillersReport, lineText, readingReport, stuckSilences } from "@/lib/challenge-report";
-import { pausesInText } from "@/lib/spoken-pauses";
+import { pausesInText, stoppedAtAll } from "@/lib/spoken-pauses";
 import { talkReport } from "@/lib/talk-report";
 import { judgeFillers } from "./fillers-judge";
 import { askJudge } from "./judge";
@@ -472,7 +472,8 @@ async function evaluateTalk(
     ...stats,
     talk,
     fluency,
-    pauses: pauses?.length,
+    // "You never stopped" only if so: a pause without a place isn't none.
+    pauses: pauses?.length || !stoppedAtAll(input.stopPieces ?? [], input.pauses) ? pauses?.length : undefined,
     stuck,
   });
   const text = (item: ReportItem) => lineText(copy.report, item.line);

@@ -8,6 +8,7 @@
 import type { SpeechLanguage } from "@/types";
 import { findFillers } from "@/services/analysis/fillers";
 import { plainWords } from "@/lib/reading-stops";
+import { isNumberWord, isOrdinary, sameRoot } from "./ordinary-words";
 
 const MAX_WORDS = 30;
 
@@ -19,7 +20,7 @@ const SMALL_WORDS: Record<SpeechLanguage, Set<string>> = {
     `a al ante aquel aquella aqui asi aun aunque cada como con cual cuales cuando cuanto de del desde donde e el ella ellas
     ellos en entonces era eran eres es esa ese eso esos esta estaba estan estas este esto estos estoy fue fueron fui fuimos ha habia han
     has hasta hay he hemos la las le les lo los mas me mi mis mucho muy nada ni no nos nosotros o para pero por porque que
-    quien se sea ser si sido siempre sin sobre solo somos son soy su sus tambien tan te tengo tiene tienen todo todos tu un una
+    quien se sea ser si sido siempre sin sobre solo somos son soy su sus tambien tan te tengo tiene tienen todo todos primero primera ultimo ultima demas otro otra otros otras tu un una
     unas uno unos va vamos van voy y ya yo`,
   ),
   en: list(
@@ -34,14 +35,6 @@ const SMALL_WORDS: Record<SpeechLanguage, Set<string>> = {
     sur ta te tes toi ton tous tout tres tu un une va vais vont vos votre vous y`,
   ),
 };
-
-/** "viaje" and "viajes", "aprendí" and "aprendido". */
-function sameRoot(a: string, b: string): boolean {
-  const shortest = Math.min(a.length, b.length);
-  if (shortest < 4 || /\d/.test(a + b) || Math.abs(a.length - b.length) > 4) return false;
-  const needed = shortest >= 6 ? 5 : 4;
-  return a.slice(0, needed) === b.slice(0, needed);
-}
 
 export function onlyWhatWasSaid(sentence: string, said: string, language: SpeechLanguage): boolean {
   const words = plainWords(sentence);
@@ -58,53 +51,73 @@ export function onlyWhatWasSaid(sentence: string, said: string, language: Speech
       if (!opens) return false;
     }
   }
-  return words.every((word) => isKnown(word) || [...known].some((other) => sameRoot(word, other)));
+  return newWords(words, said, language, false).length === 0;
 }
 
-const NUMBER_WORDS: Record<SpeechLanguage, Set<string>> = {
-  es: list(
-    `dos tres cuatro cinco seis siete ocho nueve diez once doce quince veinte treinta cuarenta cincuenta sesenta setenta ochenta
-    noventa cien ciento cientos mil miles millon millones mitad doble triple`,
-  ),
-  en: list(
-    `two three four five six seven eight nine ten eleven twelve fifteen twenty thirty forty fifty sixty seventy eighty ninety
-    hundred hundreds thousand thousands million millions half double twice`,
-  ),
-  fr: list(
-    `deux trois quatre cinq six sept huit neuf dix onze douze quinze vingt trente quarante cinquante soixante cent cents mille
-    million millions moitie double triple`,
-  ),
-};
 /** "Two reasons" or "both of the two" count what the speaker says: they
  *  aren't figures. */
+const FEW = /^(dos|tres|two|three|deux|trois)$/;
 const COUNTED = /^(razon|idea|motivo|cosa|frase|palabra|parte|reason|thing|sentence|word|part|raison|chose|phrase|mot)/;
 
 const POINTED = /^(las|los|tus|estas|estos|the|your|these|les|tes|ces)$/;
-const UNITS = /^(ano|mes|dia|semana|hora|minuto|vece|euro|kilometro|year|month|day|week|hour|minute|time|mile|an|mois|jour|semaine|heure|fois)s?$/;
+const UNITS = /^(ano|mese?|dia|semana|hora|minuto|vece|euro|kilometro|year|month|day|week|hour|minute|time|mile|an|mois|jour|semaine|heure|fois)s?$/;
 
-/**
- * The same for the model's comments and examples, which need words of their
- * own: no figure and no name or place that wasn't said. With `example`, a
- * sentence put in the speaker's mouth, it also has to start with a word of
- * theirs (a name there would pass for a capital) and be mostly made of them.
- */
-export function inventsNothing(text: string, said: string, language: SpeechLanguage, example = false): boolean {
+/** Any figure, name or place that wasn't said. */
+function bringsData(text: string, said: string, language: SpeechLanguage, example: boolean): boolean {
   const words = plainWords(text);
   const known = new Set(plainWords(said));
-  const isKnown = (word: string) => known.has(word) || SMALL_WORDS[language].has(word) || [...known].some((other) => sameRoot(word, other));
   const isFigure = (word: string, i: number) => {
-    if (known.has(word)) return false;
-    if (/\d/.test(word)) return true;
-    if (!NUMBER_WORDS[language].has(word) || COUNTED.test(words[i + 1] ?? "")) return false;
-    return example || !POINTED.test(words[i - 1] ?? "") || UNITS.test(words[i + 1] ?? "");
+    const next = words[i + 1] ?? "";
+    if (/^(medi[oa]|demi|half)$/.test(word) && UNITS.test(next)) return !known.has(word);
+    if (known.has(word) || !isNumberWord(word, language)) return false;
+    if (FEW.test(word) && COUNTED.test(next)) return false;
+    return example || /\d/.test(word) || !POINTED.test(words[i - 1] ?? "") || UNITS.test(next);
   };
-  if (words.some(isFigure)) return false;
+  if (words.some(isFigure)) return true;
   for (const match of text.matchAll(/\p{Lu}[\p{L}\p{M}'’]*/gu)) {
-    if (plainWords(match[0]).every(isKnown)) continue;
+    if (plainWords(match[0]).every((word) => known.has(word) || SMALL_WORDS[language].has(word))) continue;
     const opens = /(?:^|[.?!…:]\s+)[¿¡«"“]*$/.test(text.slice(0, match.index));
-    if (!opens || example) return false;
+    if (!opens) return true;
   }
-  if (!example) return true;
-  const own = words.filter((word) => !SMALL_WORDS[language].has(word));
-  return words.length >= 3 && own.filter((word) => !isKnown(word)).length <= own.length * 0.6;
+  return false;
+}
+
+/** For the model's comments, which need words of their own. */
+export const addsNoData = (text: string, said: string, language: SpeechLanguage) => !bringsData(text, said, language, false);
+
+/** "l'école" is "école": what goes before doesn't matter. */
+const bare = (word: string, language: SpeechLanguage) => (language === "fr" ? word.replace(/^(?:[ldjmtsnc]|qu|jusqu|lorsqu|puisqu)'(?=.)/, "") : word);
+
+const BEFORE_NOUN = /^(el|la|los|las|un|una|mi|mis|tu|tus|su|sus|nuestr[oa]s?|otr[oa]s?|est[ea]|es[ea]|con|de)$/;
+const lastVowel = (word: string) => /([aeo])s?$/.exec(word)?.[1];
+
+/** The ones that weren't said, aren't in the topic and do tell something;
+ *  without `ordinary`, all but the small ones. */
+export function newWords(words: string[], said: string, language: SpeechLanguage, ordinary = true): string[] {
+  const known = [...new Set(plainWords(said).flatMap((word) => [word, bare(word, language)]))];
+  return words.filter((word, i) => {
+    if (SMALL_WORDS[language].has(word) || (ordinary && FEW.test(word)) || known.includes(word)) return false;
+    if (ordinary && isOrdinary(word, language)) return false;
+    // "mi jefa" isn't "mi jefe".
+    const noun = language === "es" && BEFORE_NOUN.test(words[i - 1] ?? "");
+    return !known.some((other) => sameRoot(word, other, language) && !(noun && lastVowel(word) !== lastVowel(other)));
+  });
+}
+
+/** A gap for the speaker to fill in: "llevo ___ haciendo ___". */
+const MAX_GAPS = 4;
+
+/**
+ * For a sentence put in the speaker's mouth: every word was said, is in the
+ * topic or is one of those that tell nothing new, so no person, place,
+ * object or event can be made up. Where something is missing, "___".
+ */
+export function inventsNothing(text: string, said: string, language: SpeechLanguage): boolean {
+  if (bringsData(text, said, language, true)) return false;
+  if ((text.match(/_{2,}/g) ?? []).length > MAX_GAPS) return false;
+  // "a las ___ semanas": what is counted goes with the gap.
+  const words = plainWords(text.replace(/_{2,}\s+\p{L}+/gu, (gap) => (UNITS.test(plainWords(gap)[0] ?? "") ? " " : gap)).replace(/_+/g, " ")).map(
+    (word) => bare(word, language),
+  );
+  return words.length >= 3 && newWords(words, said, language).length === 0;
 }

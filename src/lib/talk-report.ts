@@ -103,7 +103,8 @@ export function talkReport(input: {
   wordsPerMinute: number;
   talk: JudgedTalk;
   fluency: JudgedFillers;
-  /** How many pauses were measured; undefined when they couldn't be. */
+  /** How many pauses have a place; undefined when they couldn't be measured
+   *  or there were some but none could be placed. */
   pauses?: number;
   /** See stuckSilences. */
   stuck?: number[];

@@ -12,6 +12,10 @@ export const PAUSE_SECONDS = 0.7;
 /** Words the two transcriptions may disagree on around a pause. */
 const MAX_UNCERTAIN = 1;
 
+/** Whether the speaker stopped at all, wherever it was. */
+export const stoppedAtAll = (pieces: StopPiece[], blanks: { durationSeconds: number }[] = []): boolean =>
+  blanks.length > 0 || pieces.some((piece) => piece.afterBreak || (piece.silence ?? 0) >= PAUSE_SECONDS);
+
 export interface SpokenPause {
   /** The word after it, among those of placedWords. */
   next: number;

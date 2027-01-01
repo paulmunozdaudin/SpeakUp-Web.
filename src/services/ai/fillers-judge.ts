@@ -3,7 +3,7 @@ import { findQuote, placedWords, quotesHold } from "@/lib/said-quotes";
 import type { SpokenPause } from "@/lib/spoken-pauses";
 import { findFillers, type FoundFiller } from "@/services/analysis/fillers";
 import { askJudge } from "./judge";
-import { inventsNothing, onlyWhatWasSaid } from "./said-check";
+import { addsNoData, onlyWhatWasSaid } from "./said-check";
 
 /** Long enough for a short answer; the take is never lost to waiting. */
 const TIMEOUT_MS = 20_000;
@@ -69,7 +69,7 @@ function checkPauses(answer: Answer, transcript: string, topic: string, language
     if (typeof value !== "string") return undefined;
     const text = value.trim();
     if (!text || text.length > 160 || !quotesHold(text, transcript)) return undefined;
-    if (!inventsNothing(text, `${transcript} ${topic}`, language)) return undefined;
+    if (!addsNoData(text, `${transcript} ${topic}`, language)) return undefined;
     // It goes on after a colon.
     const first = /^I\b/.test(text) ? text : text[0].toLowerCase() + text.slice(1);
     return /[.!?…]$/.test(first) ? first : `${first}.`;
