@@ -3,7 +3,9 @@
  * said it that way round. Its capitals, its marks, a filler left out or added
  * in its place, something said twice in a row or two sentences quoted together
  * without "[…]" don't make it false. A word that wasn't said does, and so does
- * a negation added or left out.
+ * a negation added or left out. Word for word and in one go, it only fails when
+ * the negation is right before it: without marks, the "no" of the sentence
+ * before would throw good quotes out.
  */
 
 import type { SpeechLanguage, TranscriptSpan } from "@/types";
@@ -20,6 +22,14 @@ interface Negations {
   after: RegExp | null;
   /** Another clause starts: "no llovía y salimos". */
   links: RegExp;
+  /** What denies a literal quote, right before it… */
+  joined: RegExp;
+  /** …unless it closes another denial: "no le vi nunca". */
+  closing: RegExp;
+  /** …with nothing but these in between: "no me ha gustado". */
+  small: RegExp;
+  /** They never follow a "no" in its clause: "creo que no yo prefiero". */
+  subjects: RegExp;
 }
 
 const NEGATIONS: Record<SpeechLanguage, Negations> = {
@@ -28,18 +38,30 @@ const NEGATIONS: Record<SpeechLanguage, Negations> = {
     near: /^(?:sin|nada)$/,
     after: null,
     links: /^(?:y|e|pero|porque|aunque|entonces|asi|cuando)$/,
+    joined: /^(?:no|ni|sin|nunca|jamas|nadie|tampoco|apenas)$/,
+    closing: /^(?:nunca|jamas|nadie|tampoco)$/,
+    small: /^(?:me|te|se|nos|les?|l[ao]s?|el|una?|h[ae]|ha[ns]|hay|es|son|era|fue|esta|estaba|ser|muy|tan)$/,
+    subjects: /^(?:yo|ellas?|ellos|nosotr[oa]s)$/,
   },
   en: {
     far: /^(?:no|not|never|nobody|nothing|none|neither|nor|cannot|hardly|\p{L}+n't)$/u,
     near: /^without$/,
     after: /^not$/,
     links: /^(?:and|but|because|so|although|then|when)$/,
+    joined: /^(?:no|not|never|nobody|neither|nor|cannot|hardly|without|\p{L}+n't)$/u,
+    closing: /^(?:never|nobody|neither)$/,
+    small: /^(?:an?|the|is|are|was|be|been|have|has|had|to|very|really|even|that|too)$/,
+    subjects: /^(?:i|he|she|we|they)(?:'\p{L}+)?$/u,
   },
   fr: {
     far: /^(?:ne|non|pas|jamais|rien|ni|aucune?|n'\p{L}+)$/u,
     near: /^(?:sans|personne)$/,
     after: /^(?:pas|jamais|rien)$/,
     links: /^(?:et|mais|parce|alors|donc|quand)$/,
+    joined: /^(?:ne|non|pas|jamais|ni|sans|aucune?|n'\p{L}+)$/u,
+    closing: /^jamais$/,
+    small: /^(?:me|te|se|les?|la|l'|en|y|une?|du|des?|est|ai|as?|ont|etait|tres|trop|si|aussi)$/,
+    subjects: /^(?:je|tu|ils?|elles?|on|moi|[jt]'\p{L}+)$/u,
   },
 };
 
@@ -47,6 +69,7 @@ const NEGATIONS: Record<SpeechLanguage, Negations> = {
 const REACH = 6;
 /** "No", on its own, is an answer: "No, es bueno" isn't "No es bueno". */
 const ANSWER = /^(?:no|non)$/;
+const THAT = /^(?:que|that)$/;
 /** With fewer marks than this, the speech-to-text left them out. */
 const WORDS_PER_MARK = 40;
 const SOUND = /^(?:e+h+m*|e+m+|m{2,}|h+m+|a+h+|u+[mh]+|erm|euh+)$/;
@@ -127,6 +150,24 @@ export function findProof(quote: string, transcript: string, language: SpeechLan
     }
     return false;
   };
+  /** The same for a literal quote. */
+  const deniedRightBefore = (first: number) => {
+    // "No creo que sea bueno": nothing ends in "que".
+    if (first && !marked(first - 1) && THAT.test(words[first - 1].word)) return deniedBefore(first);
+    // A capital letter starts a sentence, with its marks or without them.
+    const opens = /^\p{Lu}/u.test(transcript.slice(words[first].from)) && /\p{Ll}/u.test(transcript);
+    if (opens || opensClause(first) || negations.subjects.test(words[first].word)) return false;
+    for (let i = first - 1; i >= 0; i--) {
+      const hesitates = words[i].filler || (i + 1 < first && words[i + 1].filler);
+      if ((hesitates ? /[.?!]/ : MARK).test(transcript.slice(words[i].to, words[i + 1].from))) return false;
+      if (words[i].filler || negations.small.test(words[i].word)) continue;
+      if (!negations.joined.test(words[i].word)) return false;
+      if (!negations.closing.test(words[i].word)) return true;
+      for (let k = i - 1; k >= 0 && k >= i - REACH && !marked(k); k--) if (negations.far.test(words[k].word)) return false;
+      return true;
+    }
+    return false;
+  };
   const deniedAfter = (last: number) => {
     let i = last;
     while (i + 1 < words.length && !marked(i) && words[i + 1].filler) i++;
@@ -143,7 +184,7 @@ export function findProof(quote: string, transcript: string, language: SpeechLan
     });
 
   /** `piece`: positions in the quote. */
-  const said = (piece: number[], start: number, cut: boolean): { first: number; last: number } | null => {
+  const said = (piece: number[], start: number, cut: boolean, literal = false): { first: number; last: number } | null => {
     for (let first = start; first < words.length; first++) {
       if (words[first].word !== quoted[piece[0]].word) continue;
       const pairs: [number, number][] = [];
@@ -151,6 +192,7 @@ export function findProof(quote: string, transcript: string, language: SpeechLan
       let k = 0;
       while (k < piece.length) {
         if (at < words.length && words[at].word === quoted[piece[k]].word) pairs.push([at++, piece[k++]]);
+        else if (literal) break;
         else if (at < words.length && extra[at]) at++;
         else if (quoted[piece[k]].filler) k++;
         else break;
@@ -159,12 +201,20 @@ export function findProof(quote: string, transcript: string, language: SpeechLan
       const last = pairs[pairs.length - 1][0];
       // "No […] es bueno": what it denied isn't there.
       // Nor is "no" an end: it goes with what comes next.
-      const hangs = (cut ? denies(words[last].word, negations) : ANSWER.test(words[last].word)) && last + 1 < words.length && !marked(last);
+      const hangs = (cut ? denies(words[last].word, negations) : ANSWER.test(words[last].word)) && last + 1 < words.length && !marked(last) && (!literal || (last > first && /[.?!]/.test(transcript.slice(words[last - 1].to, words[last].from))));
       const halved = words.some(({ whole }, i) => whole !== undefined && pairs.some(([w]) => words[w].whole === whole) && !pairs.some(([w]) => w === i));
-      if (!hangs && !halved && !deniedBefore(first) && !deniedAfter(last) && sameAnswer(pairs)) return { first, last };
+      if (!hangs && !halved && !(literal ? deniedRightBefore : deniedBefore)(first) && !deniedAfter(last) && sameAnswer(pairs)) return { first, last };
     }
     return null;
   };
+
+  const spanOf = ({ first, last }: { first: number; last: number }): TranscriptSpan => {
+    const to = words[last].to;
+    return { from: words[first].from, to: to + (transcript.slice(to).match(CLOSING)?.[0].length ?? 0) };
+  };
+  // Loose words, "la … mañana", show nothing.
+  const literal = quoted.length > 1 && quote.split(GAP).some((piece) => placedWords(piece).length > 1) && said([...quoted.keys()], 0, false, true);
+  if (literal) return [spanOf(literal)];
 
   for (const split of [GAP, SENTENCE]) {
     const pieces = quoted
@@ -174,8 +224,7 @@ export function findProof(quote: string, transcript: string, language: SpeechLan
         return all;
       }, [])
       .filter((piece) => piece.some((i) => !quoted[i].filler));
-    // Loose words, "la … mañana", show nothing. With its sentences apart, each
-    // needs words enough to be one.
+    // With its sentences apart, each needs words enough to be one.
     const enough = (piece: number[]) => piece.length > 1;
     if (!pieces.some(enough) || (split === SENTENCE && !pieces.every(enough))) continue;
     let start = 0;
@@ -185,8 +234,7 @@ export function findProof(quote: string, transcript: string, language: SpeechLan
       const bare = piece.slice(piece.findIndex((i) => !quoted[i].filler));
       const found = said(piece, start, cut) ?? said(piece, 0, cut) ?? (enough(bare) ? (said(bare, start, cut) ?? said(bare, 0, cut)) : null);
       if (!found) break;
-      const to = words[found.last].to;
-      spans.push({ from: words[found.first].from, to: to + (transcript.slice(to).match(CLOSING)?.[0].length ?? 0) });
+      spans.push(spanOf(found));
       start = found.last + 1;
     }
     if (spans.length < pieces.length) continue;
