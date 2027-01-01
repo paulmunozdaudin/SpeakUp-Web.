@@ -22,6 +22,7 @@ import { VideoPresenceGrid } from "@/components/results/video-presence-grid";
 import { TranscriptCard } from "@/components/results/transcript-card";
 import { ImprovedVersionCard } from "@/components/results/improved-version-card";
 import { ResultsTabs } from "@/components/results/results-tabs";
+import { ChallengeReportView } from "@/components/results/challenge-report";
 import { ChallengeResult } from "@/components/results/challenge-result";
 import { useDict } from "@/lib/i18n";
 import { fr } from "@/lib/i18n/translations";
@@ -135,6 +136,11 @@ export default function ResultsPage({
   // Challenges are judged on their own rubric — no "improved version" of a
   // reading or audience questions for a 1-minute story.
   const challengeEval = session.mode === "challenge" ? analysis.challengeEval : undefined;
+  // The new result of a challenge. The ones from before keep the screen they
+  // had, and so does a locked one.
+  if (challengeEval?.report && !locked) {
+    return <ChallengeReportView key={session.id} session={session} evaluation={challengeEval} report={challengeEval.report} />;
+  }
   const tabs: { key: TabKey; label: string }[] = challengeEval
     ? [
         { key: "overview", label: d.challenges.result.tabResult },

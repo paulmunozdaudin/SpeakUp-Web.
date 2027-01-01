@@ -286,6 +286,73 @@ export interface ChallengeEvaluation {
      *  from before it was measured. */
     stops?: ReadingStops;
   };
+  /** The result as the apps show it now. Absent in results from before it
+   *  existed: those open as they always did. */
+  report?: ChallengeReport;
+}
+
+/** What a challenge's total is made of, in the order of the ring. */
+export type ReportPartKey = "stops" | "pace" | "blanks";
+
+/** `code`: a fixed sentence, written in the language of the app, with its
+ *  numbers (lib/challenge-report). `text`: written by the AI. */
+export type ReportLine = { code: ReportLineCode; n?: number[] } | { text: string };
+export type ReportLineCode =
+  | "stopsNoneSkipped"
+  | "stopsSkipped"
+  | "marksAllMade"
+  | "marksSkipped"
+  | "paceGood"
+  | "paceFast"
+  | "paceSlow"
+  | "wordsPerMinute"
+  | "stuckTimes"
+  | "stuckReading";
+
+/** A stretch of `analysis.transcript`. Not a pair of numbers: Firestore
+ *  can't save a list inside a list. */
+export interface TranscriptSpan {
+  from: number;
+  to: number;
+}
+
+export interface ReportItem {
+  key: string;
+  score?: number;
+  line: ReportLine;
+  /** Headline, only in the one open from the start (ChallengeReport.focus). */
+  fix?: string;
+  quotes?: TranscriptSpan[];
+  why?: string;
+  better?: string;
+  /** Hard words and how to say them. */
+  swaps?: { said: TranscriptSpan; say: string }[];
+  starts?: { breathe: string; question?: string; fact?: string };
+}
+
+export interface ReportPart {
+  key: ReportPartKey;
+  score: number; // 0–100
+  /** What it weighs next to the others; all the same when absent. */
+  weight?: number;
+  line: ReportLine;
+  items: ReportItem[];
+}
+
+export interface ChallengeReport {
+  version: 1;
+  /** Only what was measured. */
+  parts: ReportPart[];
+  /** Key of the item open from the start. */
+  focus?: string;
+  /** Only when it lowered the total. */
+  cap?: { max: number; reason: "stops" | "accuracy" | "short" | "offTopic" };
+  fillers?: {
+    total: number;
+    byWord: { word: string; count: number }[];
+    atStart: number;
+    marks: TranscriptSpan[];
+  };
 }
 
 export interface ChallengeInfo {

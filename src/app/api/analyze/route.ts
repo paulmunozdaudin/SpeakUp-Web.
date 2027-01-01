@@ -48,6 +48,8 @@ interface AnalyzeBody {
   sourceText?: string;
   /** "reading" only: the take transcribed piece by piece between silences. */
   stopPieces?: StopPiece[];
+  /** Challenges: the client can show the new result (challengeEval.report). */
+  report?: boolean;
 }
 
 const MAX_SOURCE_TEXT_CHARS = 4000;
@@ -116,6 +118,7 @@ function isValidBody(body: unknown): body is AnalyzeBody {
       (Array.isArray(b.stopPieces) &&
         b.stopPieces.length <= MAX_STOP_PIECES &&
         b.stopPieces.every(isValidStopPiece))) &&
+    (b.report === undefined || typeof b.report === "boolean") &&
     (b.eyeContact === undefined ||
       (typeof b.eyeContact === "object" &&
         b.eyeContact !== null &&
@@ -192,6 +195,8 @@ export async function POST(request: Request) {
             sourceText: body.sourceText,
             stopPieces: body.stopPieces,
             blanks: body.pauses?.length,
+            pauses: body.pauses,
+            report: body.report,
             eyeContact:
               body.challengeType === "eyeContact" && body.eyeContact
                 ? { percent: Math.round(body.eyeContact.percent), lookAways: Math.max(0, Math.round(body.eyeContact.lookAways)) }

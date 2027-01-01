@@ -67,14 +67,14 @@ const es: EvaluationGuide = {
   challengesTitle: "Cada reto tiene sus reglas",
   challenges: [
     { type: "improvise", text: "Se valora que respondas al tema y no te salgas, una idea clara con un ejemplo, la fluidez, el vocabulario y la seguridad. No se espera una introducción formal." },
-    { type: "reading", text: "Las palabras no son tuyas, así que solo cuenta cómo lees: precisión, fluidez, ritmo y pausas. Tu nota nunca puede superar en más de 15 puntos tu precisión de lectura." },
+    { type: "reading", text: "Las palabras no son tuyas, así que solo cuenta cómo lees. La nota es la media de tres partes: pausas en los signos, ritmo y leer sin bloqueos (silencios de 5 segundos o más). Si no paras en casi ningún signo, no pasa de 60. Y nunca puede superar en más de 15 puntos tu precisión de lectura." },
     { type: "explain", text: "Palabras sencillas, una comparación o ejemplo del día a día, que lo que expliques sea correcto y un orden lógico. ¿Lo entendería alguien de 12 años?" },
     { type: "noFillers", text: "Lo principal es el número de muletillas (la mitad de la nota). También cuentan los silencios largos, la fluidez y que digas algo con sentido." },
     { type: "story", text: "Un buen gancho al empezar, una historia que avanza (situación, problema, desenlace), detalles concretos, un buen final y fluidez." },
     { type: "eyeContact", text: "La cámara mide en tu móvil qué parte del minuto le miras a los ojos al avatar (el 40% de la nota). También cuentan que convenzas sobre el tema, la fluidez y la seguridad. Con menos de un 30% de contacto visual, la nota no pasa de 45." },
   ],
   lowTitle: "¿Por qué me ha salido una nota baja?",
-  lowIntro: "Hay dos reglas que hacen que la nota sea realista:",
+  lowIntro: "Hay dos reglas que hacen que la nota sea realista. «Lectura sorpresa» no las usa, tiene las suyas:",
   weakest: {
     name: "Tu punto más flojo pesa más",
     text: "La nota no es una media simple. Si lo haces bien en cuatro cosas y mal en una, esa una baja la nota más de lo que lo haría una media. Por ejemplo: 80, 80, 80 y 30 no da 68, da 56.",
@@ -83,7 +83,7 @@ const es: EvaluationGuide = {
   caps: [
     { when: "Decir muy poco (menos de 25 palabras)", max: "25" },
     { when: "Menos de 50 palabras", max: "40" },
-    { when: "Salirte del tema o no leer el texto", max: "30" },
+    { when: "Salirte del tema", max: "30" },
     { when: "12 muletillas o más por minuto", max: "40" },
     { when: "8 muletillas o más por minuto", max: "55" },
     { when: "5 muletillas o más por minuto", max: "70" },
@@ -137,14 +137,14 @@ const en: EvaluationGuide = {
   challengesTitle: "Each challenge has its own rules",
   challenges: [
     { type: "improvise", text: "Answering the topic and staying on it, one clear idea with an example, fluency, vocabulary and confidence. No formal introduction expected." },
-    { type: "reading", text: "The words aren't yours, so only your reading counts: accuracy, fluency, pace and pauses. Your score can never be more than 15 points above your reading accuracy." },
+    { type: "reading", text: "The words aren't yours, so only your reading counts. The score is the average of three parts: pausing at the punctuation, pace, and reading without blanks (silences of 5 seconds or more). If you hardly stop at any punctuation mark, it can't go above 60. And it can never be more than 15 points above your reading accuracy." },
     { type: "explain", text: "Plain words, an everyday comparison or example, a correct explanation and a logical order. Would a 12-year-old get it?" },
     { type: "noFillers", text: "The filler count matters most (half the score). Long silences, fluency and saying something meaningful count too." },
     { type: "story", text: "A strong hook, a story that moves (situation, problem, resolution), concrete details, a good ending and fluency." },
     { type: "eyeContact", text: "The camera measures, on your phone, how much of the minute you look the avatar in the eyes (40% of the score). Making your case on the topic, fluency and confidence count too. Under 30% eye contact, the score can't go above 45." },
   ],
   lowTitle: "Why did I get a low score?",
-  lowIntro: "Two rules keep the score realistic:",
+  lowIntro: "Two rules keep the score realistic. “Surprise reading” doesn't use them, it has its own:",
   weakest: {
     name: "Your weakest point weighs more",
     text: "The score isn't a plain average. If you do four things well and one badly, that one pulls the score down more than an average would. For example: 80, 80, 80 and 30 doesn't give 68, it gives 56.",
@@ -153,7 +153,7 @@ const en: EvaluationGuide = {
   caps: [
     { when: "Saying very little (under 25 words)", max: "25" },
     { when: "Under 50 words", max: "40" },
-    { when: "Going off topic or not reading the text", max: "30" },
+    { when: "Going off topic", max: "30" },
     { when: "12 or more fillers per minute", max: "40" },
     { when: "8 or more fillers per minute", max: "55" },
     { when: "5 or more fillers per minute", max: "70" },
@@ -207,14 +207,14 @@ const fr: EvaluationGuide = {
   challengesTitle: "Chaque défi a ses règles",
   challenges: [
     { type: "improvise", text: "Répondre au sujet sans en sortir, une idée claire avec un exemple, la fluidité, le vocabulaire et l'assurance. Pas d'introduction formelle attendue." },
-    { type: "reading", text: "Les mots ne sont pas les tiens, donc seule ta lecture compte : précision, fluidité, rythme et pauses. Ta note ne peut jamais dépasser ta précision de lecture de plus de 15 points." },
+    { type: "reading", text: "Les mots ne sont pas les tiens, donc seule ta lecture compte. La note est la moyenne de trois parties : les pauses aux signes, le rythme et lire sans blancs (silences de 5 secondes ou plus). Presque aucune pause aux signes : elle ne dépasse pas 60. Et elle ne peut jamais dépasser ta précision de lecture de plus de 15 points." },
     { type: "explain", text: "Des mots simples, une comparaison ou un exemple du quotidien, une explication juste et un ordre logique. Un enfant de 12 ans comprendrait ?" },
     { type: "noFillers", text: "Le nombre de tics compte le plus (la moitié de la note). Les longs silences, la fluidité et dire quelque chose de sensé comptent aussi." },
     { type: "story", text: "Une bonne accroche, une histoire qui avance (situation, problème, dénouement), des détails concrets, une bonne fin et de la fluidité." },
     { type: "eyeContact", text: "La caméra mesure, sur ton téléphone, quelle part de la minute tu regardes l'avatar dans les yeux (40 % de la note). Convaincre sur le sujet, la fluidité et l'assurance comptent aussi. Sous 30 % de contact visuel, la note ne dépasse pas 45." },
   ],
   lowTitle: "Pourquoi ma note est basse ?",
-  lowIntro: "Deux règles rendent la note réaliste :",
+  lowIntro: "Deux règles rendent la note réaliste. « Lecture surprise » ne les utilise pas, elle a les siennes :",
   weakest: {
     name: "Ton point le plus faible pèse plus",
     text: "La note n'est pas une simple moyenne. Si tu réussis quatre choses et en rates une, celle-là fait baisser la note plus qu'une moyenne. Par exemple : 80, 80, 80 et 30 ne donnent pas 68, mais 56.",
@@ -223,7 +223,7 @@ const fr: EvaluationGuide = {
   caps: [
     { when: "Dire très peu (moins de 25 mots)", max: "25" },
     { when: "Moins de 50 mots", max: "40" },
-    { when: "Être hors sujet ou ne pas lire le texte", max: "30" },
+    { when: "Être hors sujet", max: "30" },
     { when: "12 tics ou plus par minute", max: "40" },
     { when: "8 tics ou plus par minute", max: "55" },
     { when: "5 tics ou plus par minute", max: "70" },

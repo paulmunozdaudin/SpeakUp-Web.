@@ -1,0 +1,205 @@
+/**
+ * The new result of a challenge (`challengeEval.report`): how its score is
+ * worked out and how its fixed sentences are written. Used by the server,
+ * which makes it, and by the result screen, which shows it in the language
+ * of the app.
+ */
+
+import type {
+  ChallengeReport,
+  PracticeSession,
+  ReportLine,
+  ReportPart,
+} from "@/types";
+import type { Dictionary } from "@/lib/i18n/translations";
+import { splitStopMark, stopsCap, type ReadingStops } from "@/lib/reading-stops";
+
+const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
+
+/* ── Measures ────────────────────────────────────────────────────────── */
+
+/** Words per minute that are easy to follow when reading aloud. */
+export const READING_PACE = { from: 130, to: 170 };
+/** Points lost for each mark read straight through. */
+const POINTS_PER_SKIPPED_STOP = 10;
+/** Points lost for each word per minute out of the good range. */
+const POINTS_PER_PACE_WORD = 1.25;
+/** A silence this long is getting stuck; shorter ones are pauses. */
+const STUCK_SECONDS = 5;
+/** Score for getting stuck 0, 1, 2 and 3 times or more. */
+const STUCK_SCORES = [100, 70, 40, 0];
+/** Silences are timed to the second: one ending this close to the end of
+ *  the take is the one before pressing stop. */
+const END_MARGIN_SECONDS = 1.5;
+/** Running through almost every mark: the total stays here. */
+const RUN_ON_CAP = 60;
+/** The total can't go further than this above the share of the text read. */
+const ACCURACY_MARGIN = 15;
+
+/** Seconds of each silence where the speaker got stuck. */
+export function stuckSilences(
+  pauses: { timestampSeconds: number; durationSeconds: number }[],
+  takeSeconds: number,
+): number[] {
+  return pauses
+    .filter(
+      (p) =>
+        p.durationSeconds >= STUCK_SECONDS &&
+        p.timestampSeconds + p.durationSeconds < takeSeconds - END_MARGIN_SECONDS,
+    )
+    .map((p) => p.durationSeconds);
+}
+
+/** Each part's share of the total, adding up to 1. A part that wasn't
+ *  measured isn't there, so the others share out what it weighed. */
+export function partShares(parts: Pick<ReportPart, "weight">[]): number[] {
+  const weights = parts.map((part) => part.weight ?? 1);
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  return weights.map((weight) => weight / total);
+}
+
+/** The total: the average of the parts, unless a cap holds it lower. Only
+ *  a cap that really lowers it is kept. */
+export function reportScore(
+  parts: Pick<ReportPart, "score" | "weight">[],
+  caps: NonNullable<ChallengeReport["cap"]>[] = [],
+): { score: number; cap?: ChallengeReport["cap"] } {
+  const shares = partShares(parts);
+  const average = clamp(parts.reduce((sum, part, i) => sum + part.score * shares[i], 0));
+  const lowest = [...caps].sort((a, b) => a.max - b.max)[0];
+  return lowest && lowest.max < average ? { score: lowest.max, cap: lowest } : { score: average };
+}
+
+/* ── Surprise reading ────────────────────────────────────────────────── */
+
+/** Everything in it is measured: no AI. What couldn't be measured (stops,
+ *  silences) isn't a part. */
+export function readingReport(input: {
+  words: { text: string }[];
+  /** Share of the text read, 0–100. */
+  accuracy: number;
+  stops: ReadingStops | null;
+  wordsPerMinute: number;
+  /** See stuckSilences; undefined when the silences weren't measured. */
+  stuck?: number[];
+}): { score: number; report: ChallengeReport } {
+  const { words, accuracy, stops, wordsPerMinute, stuck } = input;
+  const parts: ReportPart[] = [];
+
+  if (stops?.measured) {
+    const skipped = stops.skipped.length;
+    const marks = stops.skipped.map((index) => splitStopMark(words[index].text).mark);
+    const periods = marks.filter((mark) => mark === ".").length;
+    const commas = marks.filter((mark) => mark === ",").length;
+    parts.push({
+      key: "stops",
+      score: clamp(100 - skipped * POINTS_PER_SKIPPED_STOP),
+      line: skipped ? { code: "stopsSkipped", n: [skipped] } : { code: "stopsNoneSkipped" },
+      items: [
+        {
+          key: "stops",
+          line: skipped
+            ? { code: "marksSkipped", n: [periods, commas, skipped - periods - commas] }
+            : { code: "marksAllMade" },
+        },
+      ],
+    });
+  }
+
+  const off = Math.max(READING_PACE.from - wordsPerMinute, wordsPerMinute - READING_PACE.to, 0);
+  parts.push({
+    key: "pace",
+    score: clamp(100 - off * POINTS_PER_PACE_WORD),
+    line: { code: !off ? "paceGood" : wordsPerMinute > READING_PACE.to ? "paceFast" : "paceSlow" },
+    items: [{ key: "pace", line: { code: "wordsPerMinute", n: [wordsPerMinute] } }],
+  });
+
+  if (stuck) {
+    parts.push({
+      key: "blanks",
+      score: STUCK_SCORES[Math.min(stuck.length, STUCK_SCORES.length - 1)],
+      line: { code: "stuckTimes", n: [stuck.length] },
+      items: [{ key: "blanks", line: { code: "stuckReading", n: [stuck.length, Math.round(stuck[0] ?? 0)] } }],
+    });
+  }
+
+  const caps: NonNullable<ChallengeReport["cap"]>[] = [];
+  // stopsCap is at its lowest exactly when almost no mark was respected.
+  if (stops && stopsCap(stops) <= RUN_ON_CAP) caps.push({ max: RUN_ON_CAP, reason: "stops" });
+  caps.push({ max: clamp(accuracy + ACCURACY_MARGIN), reason: "accuracy" });
+  const { score, cap } = reportScore(parts, caps);
+  return { score, report: { version: 1, parts, ...(cap ? { cap } : {}) } };
+}
+
+/* ── Words ───────────────────────────────────────────────────────────── */
+
+type ReportCopy = Dictionary["challenges"]["report"];
+
+const put = (template: string, values: Record<string, string | number>) =>
+  template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ""));
+
+/** [singular, plural] with the number in it. */
+export const counted = (forms: string[], n: number) => put(n === 1 ? forms[0] : forms[1], { n });
+
+/** "a", "a y b", "a, b y c". */
+export function joinList(items: (string | number)[], and: string): string {
+  if (items.length < 2) return items.join("");
+  return `${items.slice(0, -1).join(", ")} ${and} ${items[items.length - 1]}`;
+}
+
+export function lineText(copy: ReportCopy, line: ReportLine): string {
+  if ("text" in line) return line.text;
+  const n = line.n ?? [];
+  const l = copy.lines;
+  switch (line.code) {
+    case "stopsSkipped":
+      return put(l.stopsSkipped, { n: n[0] });
+    case "marksSkipped": {
+      const [periods = 0, commas = 0, others = 0] = n;
+      const list = [
+        periods ? counted(l.periods, periods) : "",
+        commas ? counted(l.commas, commas) : "",
+        others ? counted(periods || commas ? l.otherMarks : l.marks, others) : "",
+      ].filter(Boolean);
+      return put(l.marksSkipped, { list: joinList(list, copy.and) });
+    }
+    case "wordsPerMinute":
+      return put(l.wordsPerMinute, { n: n[0] });
+    case "stuckTimes":
+      return n[0] ? counted(l.stuckTimes, n[0]) : l.stuckNone;
+    case "stuckReading":
+      if (!n[0]) return l.stuckReadingNone;
+      return n[0] === 1 ? put(l.stuckOnce, { seconds: n[1] }) : put(l.stuckMany, { n: n[0] });
+    default:
+      return l[line.code];
+  }
+}
+
+/** The sheet behind the "i": how the total comes out of the parts, or what
+ *  held it lower. */
+export function scoreExplained(copy: ReportCopy, report: ChallengeReport, score: number): string[] {
+  const names = report.parts.map((part) => copy.parts[part.key]);
+  const how = put(copy.average[names.length - 1], { list: joinList(names, copy.and) });
+  if (report.cap) return [how, put(copy.caps[report.cap.reason], { score })];
+  if (names.length === 1) return [how];
+  return [how, put(copy.today, { list: joinList(report.parts.map((part) => part.score), copy.and), score })];
+}
+
+/** Points above the previous result of the same challenge; null when there
+ *  is none scored in this same way, or it isn't higher. */
+export function pointsUp(session: PracticeSession, sessions: PracticeSession[]): number | null {
+  const evaluation = session.analysis.challengeEval;
+  if (!evaluation?.report) return null;
+  const previous = sessions
+    .filter(
+      (other) =>
+        other.id !== session.id &&
+        other.createdAt < session.createdAt &&
+        other.analysis.challengeEval?.type === evaluation.type &&
+        other.analysis.challengeEval.report?.version === evaluation.report?.version,
+    )
+    .reduce<PracticeSession | null>((last, other) => (last && last.createdAt > other.createdAt ? last : other), null);
+  const up = previous ? session.analysis.overallScore - previous.analysis.overallScore : 0;
+  return up > 0 ? up : null;
+}
+

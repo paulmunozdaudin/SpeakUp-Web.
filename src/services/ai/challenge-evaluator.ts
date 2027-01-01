@@ -15,7 +15,8 @@ import {
   SCORE_SCALE,
   strictAverage,
 } from "@/services/analysis/engine";
-import { judgeStops, matchWords, plainWords, stopsCap, type StopPiece } from "@/lib/reading-stops";
+import { judgeStops, matchWords, plainWords, stopsCap, type ReadingStops, type StopPiece } from "@/lib/reading-stops";
+import { lineText, readingReport, stuckSilences } from "@/lib/challenge-report";
 import { en, es, fr } from "@/lib/i18n/translations";
 
 const DICTS = { en, es, fr };
@@ -56,6 +57,10 @@ interface EvaluateInput {
   stopPieces?: StopPiece[];
   /** Long blanks measured from the mic; undefined when not measured. */
   blanks?: number;
+  /** Those same blanks, one by one. */
+  pauses?: { timestampSeconds: number; durationSeconds: number }[];
+  /** Asks for the new result, in the challenges that have it. */
+  report?: boolean;
   /** "eyeContact" only: measured on the device from the front camera. */
   eyeContact?: { percent: number; lookAways: number };
   /** The generic analysis (running concurrently), only awaited as a
@@ -376,6 +381,51 @@ Return this JSON:
   }
 }
 
+/** The new result of a reading: all of it is measured, so no model is
+ *  asked. The older fields go too, for Progress and for pages opened before
+ *  this existed. */
+function evaluateReading(
+  input: EvaluateInput,
+  reading: ReturnType<typeof alignReading>,
+  stops: ReadingStops | null,
+  stats: { wordsPerMinute: number; fillerTotal: number; fillerPerMinute: number },
+): { evaluation: ChallengeEvaluation; summary: string } {
+  const { language } = input;
+  const copy = DICTS[language].challenges;
+  const stuck = input.pauses && stuckSilences(input.pauses, input.durationSeconds);
+  const { score, report } = readingReport({ ...reading, stops, wordsPerMinute: stats.wordsPerMinute, stuck });
+  const fb = MEASURED_FEEDBACK[language];
+  const dimensions: ChallengeEvaluation["dimensions"] = [
+    { key: "accuracy", score: reading.accuracy, feedback: fb.accuracy(reading.accuracy, reading.missed) },
+  ];
+  for (const part of report.parts) {
+    if (part.key === "pace") dimensions.push({ key: "pace", score: part.score, feedback: fb.pace(stats.wordsPerMinute) });
+    // "pauses" has always been called "No blanks" in a reading.
+    if (part.key === "blanks") dimensions.push({ key: "pauses", score: part.score, feedback: lineText(copy.report, part.items[0].line) });
+  }
+  const sorted = [...report.parts].sort((a, b) => b.score - a.score);
+  const last = sorted[sorted.length - 1];
+  return {
+    evaluation: {
+      type: "reading",
+      score,
+      dimensions,
+      strengths: [],
+      improvements: [],
+      nextTip: FALLBACK_TIP[language].reading,
+      stats: { ...stats, blanks: stuck ? stuck.length : null },
+      reading: { accuracy: reading.accuracy, words: reading.words, ...(stops ? { stops } : {}) },
+      report,
+    },
+    summary: SUMMARY[language](
+      score,
+      copy.types.reading.name,
+      copy.report.parts[sorted[0].key],
+      last.score < sorted[0].score ? copy.report.parts[last.key] : null,
+    ),
+  };
+}
+
 /** Returns the evaluation plus a summary of it — the model's when it ran,
  *  otherwise one built from the challenge's own dimensions (never the
  *  generic presentation summary). */
@@ -411,6 +461,9 @@ export async function evaluateChallenge(
         input.stopPieces,
       )
     : null;
+  if (input.report && reading) {
+    return evaluateReading(input, reading, stops, { wordsPerMinute: stats.wordsPerMinute, fillerTotal, fillerPerMinute });
+  }
   const skippedStops = stops?.skipped.length ?? 0;
   const topFillers = fillerTop.slice(0, 2).map((f) => `"${f.word}"`).join(", ");
 

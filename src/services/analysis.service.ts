@@ -14,6 +14,7 @@ import type {
   PracticeSession,
   SpeechLanguage,
 } from "@/types";
+import { isNativeApp } from "@/lib/native";
 import type { CapturedFrame } from "@/utils/video-frames";
 import type { PauseEvent } from "@/hooks/use-speech-recorder";
 import type { StopPiece } from "@/lib/reading-stops";
@@ -50,6 +51,12 @@ export interface AnalyzeInput {
   stopPieces?: StopPiece[];
 }
 
+/** Who gets the new result of the challenges: practices made in the apps.
+ *  The one place to change it (`return true` for the website too). */
+function wantsReport(): boolean {
+  return isNativeApp();
+}
+
 export async function analyzeAndSave(
   input: AnalyzeInput,
 ): Promise<PracticeSession> {
@@ -62,7 +69,7 @@ export async function analyzeAndSave(
   const response = await fetch("/api/analyze", {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(await aiHeaders()) },
-    body: JSON.stringify({ ...request, challengeType: challenge?.type }),
+    body: JSON.stringify({ ...request, challengeType: challenge?.type, report: challenge ? wantsReport() : undefined }),
   });
 
   if (!response.ok) {
