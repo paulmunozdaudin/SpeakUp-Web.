@@ -9,15 +9,15 @@ const word = (list: string) => new RegExp(`(?<![\\p{L}])(?:${list})(?![\\p{L}])`
 /** Said with a "no", but good: "no se pierde nadie", "sin esfuerzo". */
 const GOOD_NEGATIONS = new RegExp(
   word(
-    `(?:no|nadie|sin) (?:se |te )?pierd\\p{L}*(?: nadie)?|sin (?:perder\\p{L}*|esfuerzo|rodeos|saber|dudar)|(?:no )?(?:sobra|falta) nada|nada (?:sobra|falta|despista)|(?:never|nobody|no one|without) (?:gets? |getting )?lost|with(?:out|\\s*no) (?:effort|detours|knowing)|nothing (?:is )?(?:missing|extra)|(?:on )?ne (?:se )?perd \\p{L}+|sans (?:se perdre|effort|détour|savoir|connaître)|rien ne manque`,
+    `(?:no|nadie|sin) (?:se |te )?pierd\\p{L}*(?: nadie)?|sin (?:perder\\p{L}*|esfuerzo|rodeos|saber|dudar)|(?:no )?(?:sobra|falta) nada|nada (?:que )?(?:sobr\\p{L}+|falt\\p{L}+|despist\\p{L}+)|(?:never|nobody|no one|without) (?:gets? |getting )?lost|with(?:out|\\s*no) (?:effort|detours|knowing)|nothing (?:is )?(?:missing|extra)|(?:on )?ne (?:se )?perd \\p{L}+|sans (?:se perdre|effort|détour|savoir|connaître)|rien ne manque|rien qui éloigne|nothing that leads away`,
   ).source,
   "giu",
 );
 
 const FAULT = word(
-  `no|ni|nunca|sin|nada|nadie|pero|aunque|apenas|falt\\p{L}*|demasiad\\p{L}*|podrías|tard\\p{L}+|te (?:vas|desvías|pierdes|quedas|alargas|cortas|saltas|lías|repites)|se (?:pierde|corta|alarga|queda|enreda|hace)\\p{L}*|saltos?|rodeos?|enred\\p{L}+|lí[oa]s?|vag[oa]s?|suelt[oa]s?|mezcl\\p{L}+|confus\\p{L}+|confund\\p{L}+|despist\\p{L}+|cuesta|de golpe|por encima|muy rápido|a medias|sobra\\p{L}*|difícil\\p{L}*|error\\p{L}*|falso|incorrect\\p{L}+|` +
-    `not|never|nothing|nobody|without|hardly|barely|\\p{L}+n['’]t|but|although|missing|lacks?|too|could|late|you (?:go off|drift|wander|repeat|break off|ramble)|gets? lost|jumps?|detours?|tangled|vague\\p{L}*|loose|mix(?:es|ed)?|confus\\p{L}+|distracts?|abrupt\\p{L}*|hard|difficult|wrong|false|mistakes?|errors?|` +
-    `ne|n['’]\\p{L}+|jamais|rien|sans|pas|mais|manque\\p{L}*|trop|pourrais|tard|à peine|tu (?:pars|t['’]éloignes|te perds|te répètes|t['’]arrêtes)|se perd|sauts?|détours?|embrouill\\p{L}+|emmêl\\p{L}+|vagues?|mélang\\p{L}+|flou\\p{L}*|difficiles?|faux|fausse|erreurs?`,
+  `no|ni|nunca|ningun\\p{L}*|sin|nada|nadie|pero|aunque|apenas|falt\\p{L}*|demasiad\\p{L}*|podrías|tard\\p{L}+|te (?:vas|desvías|pierdes|quedas|alargas|cortas|saltas|lías|repites)|se (?:pierde|corta|alarga|queda|enreda|hace)\\p{L}*|saltos?|rodeos?|enred\\p{L}+|lí[oa]s?|vag[oa]s?|suelt[oa]s?|mezcl\\p{L}+|confus\\p{L}+|confund\\p{L}+|despist\\p{L}+|cuesta|de golpe|por encima|muy rápido|a medias|sobra\\p{L}*|difícil\\p{L}*|error\\p{L}*|falso|incorrect\\p{L}+|` +
+    `not|never|none|nothing|from a distance|nobody|without|hardly|barely|\\p{L}+n['’]t|but|although|missing|lacks?|too|could|late|you (?:go off|drift|wander|repeat|break off|ramble)|gets? lost|jumps?|detours?|tangled|vague\\p{L}*|loose|mix(?:es|ed)?|confus\\p{L}+|distracts?|abrupt\\p{L}*|hard|difficult|wrong|false|mistakes?|errors?|` +
+    `ne|n['’]\\p{L}+|jamais|aucun\\p{L}*|de loin|rien|sans|pas|mais|manque\\p{L}*|trop|pourrais|tard|à peine|tu (?:pars|t['’]éloignes|te perds|te répètes|t['’]arrêtes)|se perd|sauts?|détours?|embrouill\\p{L}+|emmêl\\p{L}+|vagues?|mélang\\p{L}+|flou\\p{L}*|difficiles?|faux|fausse|erreurs?`,
 );
 
 const PRAISE = word(

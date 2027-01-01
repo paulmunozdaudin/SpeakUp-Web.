@@ -141,7 +141,7 @@ export function ChallengeReportView({
         {report.parts.map((part) => (
           <Block key={part.key} title={isTalk(part.key) ? copy.about[part.key] : copy.parts[part.key]}>
             {isTalk(part.key) ? (
-              <TalkCard part={part} report={report} transcript={session.analysis.transcript} />
+              <TalkCard part={part} type={evaluation.type} report={report} transcript={session.analysis.transcript} />
             ) : part.key === "pace" ? (
               <Pace part={part} />
             ) : part.key === "fillers" ? (

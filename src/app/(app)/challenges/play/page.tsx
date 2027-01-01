@@ -53,6 +53,9 @@ import { primeAudio } from "@/hooks/use-speech-recorder";
 /** Same floor as /practice and /api/analyze. */
 const MIN_SPEECH_SECONDS = 30;
 
+/** The ones whose result tells how they were told and where they paused. */
+const isTalk = (type: ChallengeType) => type === "improvise" || type === "story";
+
 export default function ChallengePlayPage() {
   const d = useDict();
   const c = d.challenges;
@@ -191,7 +194,7 @@ export default function ChallengePlayPage() {
       transcript,
       durationSeconds,
       language: language,
-      ...((type === "noFillers" || type === "improvise") && wantsReport()
+      ...((type === "noFillers" || isTalk(type)) && wantsReport()
         ? { fillers: findFillers(transcript, language).filter((hit) => hit.filler).map((hit) => hit.word) }
         : {}),
     });
@@ -458,7 +461,7 @@ export default function ChallengePlayPage() {
               analysisMode="voice"
               onFinish={handleFinish}
               measureStops={type === "reading"}
-              measurePauses={type === "improvise" && native ? PAUSE_SECONDS : undefined}
+              measurePauses={isTalk(type) && native ? PAUSE_SECONDS : undefined}
               disabled={analyzing}
               stages={stages}
               stageHints={d.appUi.stageHints[type]}
@@ -532,7 +535,7 @@ export default function ChallengePlayPage() {
               analysisMode="voice"
               onFinish={handleFinish}
               measureStops={type === "reading"}
-              measurePauses={type === "improvise" && native ? PAUSE_SECONDS : undefined}
+              measurePauses={isTalk(type) && native ? PAUSE_SECONDS : undefined}
               disabled={analyzing}
               onRecordingChange={handleRecording}
               levelRef={micLevelRef}

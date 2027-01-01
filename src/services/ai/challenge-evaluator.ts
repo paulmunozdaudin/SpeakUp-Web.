@@ -22,7 +22,7 @@ import { pausesInText } from "@/lib/spoken-pauses";
 import { talkReport } from "@/lib/talk-report";
 import { judgeFillers } from "./fillers-judge";
 import { askJudge } from "./judge";
-import { judgeTalk } from "./talk-judge";
+import { judgeTalk, TALK_PLANS, type TalkType } from "./talk-judge";
 import { en, es, fr } from "@/lib/i18n/translations";
 
 const DICTS = { en, es, fr };
@@ -448,23 +448,25 @@ async function evaluateFillers(
   };
 }
 
-/** The new result of an improvised talk. Null when the model couldn't judge
+/** The new result of a talk. Null when the model couldn't judge
  *  what was said: the take gets the result of always. */
 async function evaluateTalk(
+  type: TalkType,
   input: EvaluateInput,
   stats: { wordCount: number; wordsPerMinute: number },
 ): Promise<{ evaluation: ChallengeEvaluation; summary: string } | null> {
-  const { type, language, transcript, durationSeconds, prompt } = input;
+  const { language, transcript, durationSeconds, prompt } = input;
   const copy = DICTS[language].challenges;
   const pauses = pausesInText(transcript, input.stopPieces);
   // Two shorter answers at the same time take less than a long one.
   const [talk, fluency] = await Promise.all([
-    judgeTalk(transcript, prompt, language),
+    judgeTalk(type, transcript, prompt, language),
     judgeFillers(transcript, prompt, language, pauses),
   ]);
   if (!talk) return null;
   const stuck = input.pauses && stuckSilences(input.pauses, durationSeconds);
   const { score, report } = talkReport({
+    type,
     transcript,
     durationSeconds,
     ...stats,
@@ -548,8 +550,8 @@ export async function evaluateChallenge(
   }
   if (input.report && type === "noFillers") return evaluateFillers(input, stats);
   const started = Date.now();
-  if (input.report && type === "improvise") {
-    const evaluated = await evaluateTalk(input, stats);
+  if (input.report && Object.hasOwn(TALK_PLANS, type)) {
+    const evaluated = await evaluateTalk(type as TalkType, input, stats);
     if (evaluated) return evaluated;
   }
   const skippedStops = stops?.skipped.length ?? 0;

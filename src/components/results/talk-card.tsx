@@ -1,7 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
-import type { ChallengeReport, ReportItem, ReportPart, TranscriptSpan } from "@/types";
+import { Fragment, type ReactNode } from "react";
+import type { ChallengeReport, ChallengeType, ReportItem, ReportPart, TranscriptSpan } from "@/types";
 import { lineText } from "@/lib/challenge-report";
 import { quotePieces, withPauses } from "@/lib/fillers-report";
 import { useDict } from "@/lib/i18n";
@@ -13,7 +13,17 @@ type ItemKey = keyof ReturnType<typeof useDict>["challenges"]["report"]["items"]
 
 /** One part of a talk: a row per criterion with what happened, and what was
  *  said inside. The change that matters most is open and can't be closed. */
-export function TalkCard({ part, report, transcript }: { part: ReportPart; report: ChallengeReport; transcript: string }) {
+export function TalkCard({
+  part,
+  type,
+  report,
+  transcript,
+}: {
+  part: ReportPart;
+  type: ChallengeType;
+  report: ChallengeReport;
+  transcript: string;
+}) {
   const copy = useDict().challenges.report;
   return (
     <div className={s.rows}>
@@ -43,7 +53,7 @@ export function TalkCard({ part, report, transcript }: { part: ReportPart; repor
             </div>
           );
         }
-        const more = <More item={item} report={report} transcript={transcript} />;
+        const more = <More item={item} type={type} report={report} transcript={transcript} />;
         const head = (
           <>
             <span className={s.name}>{copy.items[key]}</span>
@@ -104,12 +114,22 @@ function Said({ transcript, spans }: { transcript: string; spans: TranscriptSpan
   );
 }
 
-function More({ item, report, transcript }: { item: ReportItem; report: ChallengeReport; transcript: string }) {
+function More({
+  item,
+  type,
+  report,
+  transcript,
+}: {
+  item: ReportItem;
+  type: ChallengeType;
+  report: ChallengeReport;
+  transcript: string;
+}) {
   const copy = useDict().challenges.report;
   if (item.key === "pace") {
     const code = "code" in item.line ? item.line.code : null;
     return code === "wordsPerMinute" ? (
-      <p>{copy.talkingInRange}</p>
+      <p>{type === "story" ? copy.storyInRange : copy.talkingInRange}</p>
     ) : (
       <>
         <p>{code === "talkingFast" ? copy.slower : copy.faster}</p>
@@ -117,6 +137,7 @@ function More({ item, report, transcript }: { item: ReportItem; report: Challeng
       </>
     );
   }
+  if (item.key === "fillers" && type === "story") return <StoryFillers item={item} report={report} transcript={transcript} />;
   if (item.key === "fillers") return <Fillers item={item} report={report} transcript={transcript} />;
   if (item.key === "pauses") {
     const { good, next } = item.pauses ?? {};
@@ -139,6 +160,7 @@ function More({ item, report, transcript }: { item: ReportItem; report: Challeng
   }
   return (
     <>
+      {item.key in copy.leads && <p>{copy.leads[item.key as keyof typeof copy.leads]}</p>}
       {item.quotes && (
         <p className={s.gray}>
           <Said transcript={transcript} spans={item.quotes} />
@@ -206,4 +228,49 @@ function Fillers({ item, report, transcript }: { item: ReportItem; report: Chall
       )}
     </>
   );
+}
+
+/** In a story: where they were said, the most repeated and the sentence
+ *  with a silence in their place. */
+function StoryFillers({ item, report, transcript }: { item: ReportItem; report: ChallengeReport; transcript: string }) {
+  const copy = useDict().challenges.report;
+  const fillers = report.fillers;
+  if (!fillers?.total) return <p>{lineText(copy, { code: "fillersNone", n: [transcript.trim().split(/\s+/).length] })}</p>;
+  const spans = (item.items ?? []).flatMap((one) => one.quotes ?? []);
+  const [first, second] = fillers.byWord;
+  const quoted = (text: string) => `${copy.quote[0]}${text}${copy.quote[1]}`;
+  const example = spans[0] && silent(withPauses(transcript, spans[0], fillers.marks, "…"));
+  return (
+    <>
+      {spans.length > 0 && (
+        <p className={s.gray}>
+          {copy.quote[0]}
+          {spans.map((span, i) => (
+            <Fragment key={span.from}>
+              {i > 0 && " […] "}
+              {quotePieces(transcript, span, fillers.marks)
+                .filter((piece) => piece.text !== "…" || spans.length === 1)
+                .map((piece, k) => (piece.filler ? <b key={k}>{piece.text}</b> : piece.text))}
+            </Fragment>
+          ))}
+          {copy.quote[1]}
+        </p>
+      )}
+      {first.count > 1 && first.count > (second?.count ?? 0) && (
+        <p>{copy.mostRepeated.replace("{quote}", () => quoted(first.word))}</p>
+      )}
+      <p className={s.heading}>{copy.example}</p>
+      <p>{copy.holdFiller.replace("{quote}", () => quoted(first.word))}</p>
+      {example && <p>{quoted(example)}</p>}
+    </>
+  );
+}
+
+/** "… una vez en clase … me tocaba" → "Una vez en clase… me tocaba". */
+function silent(text: string) {
+  const clean = text
+    .replace(/[\s,]*…[\s,]*/g, "… ")
+    .replace(/^[…\s]+/, "")
+    .trim();
+  return clean.charAt(0).toUpperCase() + clean.slice(1);
 }

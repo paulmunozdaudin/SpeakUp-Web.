@@ -177,7 +177,7 @@ export function fillersSummary(
     atStart,
     marks: fillers.map(({ from, to }) => ({ from, to })),
   };
-  return { summary, items, atOnce };
+  return { summary, items, atStart, atOnce };
 }
 
 /* ── Zero fillers ────────────────────────────────────────────────────── */
@@ -231,10 +231,11 @@ const put = (template: string, values: Record<string, string | number>) =>
 /** [singular, plural] with the number in it. */
 export const counted = (forms: string[], n: number) => put(n === 1 ? forms[0] : forms[1], { n });
 
-/** "a", "a y b", "a, b y c". */
+/** "a", "a y b", "a, b y c"; "desenlace e hilo". */
 export function joinList(items: (string | number)[], and: string): string {
   if (items.length < 2) return items.join("");
-  return `${items.slice(0, -1).join(", ")} ${and} ${items[items.length - 1]}`;
+  const last = String(items[items.length - 1]);
+  return `${items.slice(0, -1).join(", ")} ${and === "y" && /^h?i(?!e)/i.test(last) ? "e" : and} ${last}`;
 }
 
 /** 100, 70, 40, 0 → 0, 1, 2, 3. */
@@ -274,6 +275,11 @@ export function lineText(copy: ReportCopy, line: ReportLine): string {
       const form = !atOnce ? l.fillersTalking : atOnce === total ? l.fillersOnlyBefore : l.fillersBeforeStarting;
       return put(form, { n: total, time, first: atOnce });
     }
+    case "fillersStory": {
+      const [total = 0, seconds = 0, atStart = 0] = n;
+      if (!atStart) return lineText(copy, { code: "fillersTalking", n: [total, seconds] });
+      return put(total === 1 ? l.storyOnly : atStart === total ? l.storyAll : atStart === 1 ? l.storyOne : l.storySome, { n: atStart, total });
+    }
     case "talkingFast":
     case "talkingSlow":
       return put(l[line.code], { n: n[0] });
@@ -283,18 +289,29 @@ export function lineText(copy: ReportCopy, line: ReportLine): string {
     case "plain":
     case "examples":
     case "toPoint":
+    case "intro":
+    case "conflict":
+    case "outcome":
+    case "storyThread":
+    case "scene":
+    case "storyPoint":
       return l[line.code][stepOf(n[0])];
+    case "storySummary":
     case "structureSummary": {
       // "Arranque y cierre, a medias": the ones to change, lowest first.
-      const names = [copy.items.opening, copy.items.thread, copy.items.ending].map((name) => name.toLowerCase());
+      const story = line.code === "storySummary";
+      const keys = story ? (["intro", "conflict", "outcome", "storyThread"] as const) : (["opening", "thread", "ending"] as const);
+      const names = keys.map((key) => copy.items[key].toLowerCase());
+      const steps = story ? [...l.structureSteps.slice(0, 3), l.storyUnsolved] : l.structureSteps;
       const groups = [3, 2, 1, 0].flatMap((step) => {
         const at = names.filter((_, i) => stepOf(n[i]) === step);
-        return at.length && (step || at.length === names.length) ? [put(l.structureSteps[step], { list: joinList(at, copy.and) })] : [];
+        return at.length && (step || at.length === names.length) ? [put(steps[step], { list: joinList(at, copy.and) })] : [];
       });
       return capitalized(groups.join("; "));
     }
+    case "storyClarity":
     case "claritySummary": {
-      const said = [l.plainSteps, l.examplesSteps, l.toPointSteps].map((steps, i) => ({ text: steps[stepOf(n[i])], good: n[i] === 100 }));
+      const said = [l.plainSteps, line.code === "storyClarity" ? l.sceneSteps : l.examplesSteps, l.toPointSteps].map((steps, i) => ({ text: steps[stepOf(n[i])], good: n[i] === 100 }));
       const good = said.filter((one) => one.good).map((one) => one.text);
       const bad = said.filter((one) => !one.good).map((one) => one.text);
       return capitalized([good.length ? joinList(good, copy.and) : "", joinList(bad, copy.and)].filter(Boolean).join("; "));
