@@ -1,6 +1,7 @@
 import type { SpeechLanguage, TranscriptSpan } from "@/types";
 import { findQuote, quotesHold } from "@/lib/said-quotes";
 import { askJudge } from "./judge";
+import { lineFits, reasonFits } from "./line-tone";
 import { inventsNothing } from "./said-check";
 
 /** The model says which step a criterion is on, never a number. */
@@ -54,18 +55,6 @@ const TIMEOUT_MS = 25_000;
 const RETRY_BEFORE_MS = 12_000;
 const RETRY_TIMEOUT_MS = 20_000;
 
-/* Next to a low score, a line that sounds like praise contradicts it; next
- * to a 100, one that finds fault. The fixed line is used instead. */
-const PRAISE =
-  /(?<![\p{L}])(muy bien|bien|buen[oa]?s?|mejor|excelente|genial|perfect\w*|estupend\w+|fuerte|logras|consigues|good|great|nice|well|excellent|strong|clever|bien joué|bon(?:ne)?s?|parfait\w*|excellente?|réussi\w*|super)(?![\p{L}])/iu;
-const FAULT =
-  /^(?:no|sin|te quedas|not|you don't|ne|tu ne|on ne)(?![\p{L}])|(?<![\p{L}])(pero|aunque|falt\w+|demasiad\w+|podrías|but|although|missing|lacks?|too|could|mais|manque\w*|trop|pourrais)(?![\p{L}])/iu;
-
-/** Below 100 a line has to name what went wrong: one that only describes
- *  ("short sentences") reads as praise. When in doubt, the fixed line. */
-const PROBLEM =
-  /(?<![\p{L}])(no|ni|nunca|sin|nada|falt\w+|demasiad\w+|tard\w+|te vas|te desvías|te pierdes|te quedas|te alargas|se pierde|se corta|salto|rodeo|enred\w+|vag[oa]s?|not|never|nothing|without|\w+n['’]t|missing|lacks?|too|late|you go off|you drift|you wander|gets lost|jump|detour|tangled|vague|ne|n['’]\p{L}+|jamais|rien|sans|pas|manque\w*|trop|tard|tu pars|tu t['’]éloignes|tu te perds|se perd|saut|détour|embrouillé\w*|vagues?)(?![\p{L}])/iu;
-
 const MAX_LINE = 60;
 
 function asText(value: unknown, max: number): string | undefined {
@@ -82,8 +71,11 @@ function check(raw: Record<string, unknown>, transcript: string, topic: string, 
   const said = `${transcript} ${topic}`;
   const holds = (text: string | undefined) => (text && quotesHold(text, transcript) && inventsNothing(text, said, language) ? text : undefined);
 
-  const line = holds(asText(raw.line, MAX_LINE));
   const judged: JudgedCriterion = { score };
+  const line = holds(asText(raw.line, MAX_LINE));
+  const why = holds(asText(raw.why, 260));
+  // A reason to lower a 100 takes its quote with it.
+  if (why && !reasonFits(why, score) && score === 100) return judged;
 
   const quote = asText(raw.quote, 600);
   const quotes = quote ? findQuote(quote, transcript) : null;
@@ -91,10 +83,8 @@ function check(raw: Record<string, unknown>, transcript: string, topic: string, 
   // Everything said about a sentence that wasn't said goes with it. What isn't
   // there at all has nothing to quote.
   else if (quote || step !== "none") return judged;
-  if (line && (score < 100 ? PROBLEM.test(line) && !PRAISE.test(line) : !FAULT.test(line))) judged.line = line;
-
-  const why = holds(asText(raw.why, 260));
-  if (why) judged.why = why;
+  if (line && lineFits(line, score)) judged.line = line;
+  if (why && reasonFits(why, score)) judged.why = why;
   if (score < 100) {
     const better = unquoted(asText(raw.better, 320));
     if (better && inventsNothing(better, said, language, true)) judged.better = better;
