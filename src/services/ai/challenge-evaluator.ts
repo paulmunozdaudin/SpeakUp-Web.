@@ -15,7 +15,7 @@ import {
   SCORE_SCALE,
   strictAverage,
 } from "@/services/analysis/engine";
-import { judgeStops, matchWords, plainWords, stopsCap, type ReadingStops, type StopPiece } from "@/lib/reading-stops";
+import { judgeStops, matchTokens, stopsCap, type ReadingStops, type StopPiece } from "@/lib/reading-stops";
 import { fillersReport, lineText, readingReport, stuckSilences } from "@/lib/challenge-report";
 import { judgeFillers } from "./fillers-judge";
 import { askJudge } from "./judge";
@@ -140,18 +140,14 @@ const OFF_TOPIC_CAP = 30;
  *  source were read, and which spoken words weren't in the text. */
 function alignReading(source: string, transcript: string) {
   const displayWords = source.split(/\s+/).filter(Boolean);
-  const src = displayWords.map((w) => plainWords(w).join(""));
-  const spoken = plainWords(transcript);
-  const at = matchWords(src, spoken);
-  const read = at.map((j) => j !== undefined);
-  const used = new Set(at);
-  const inserted = spoken.filter((_, j) => !used.has(j));
-  const counted = src.filter(Boolean).length;
-  const matched = read.filter((r, k) => r && src[k]).length;
+  const { spoken, used, tokens } = matchTokens(displayWords, [transcript]);
+  const inserted = spoken.filter((_, j) => !used.has(j)).map(({ word }) => word);
+  const counted = tokens.filter(({ isWord }) => isWord).length;
+  const matched = tokens.filter(({ said }) => said).length;
   return {
     accuracy: counted === 0 ? 0 : clamp((matched / counted) * 100),
-    words: displayWords.map((text, k) => ({ text, read: read[k] || !src[k] })),
-    missed: displayWords.filter((_, k) => !read[k] && src[k]),
+    words: displayWords.map((text, k) => ({ text, read: !!tokens[k].said || !tokens[k].isWord })),
+    missed: displayWords.filter((_, k) => tokens[k].isWord && !tokens[k].said),
     inserted,
   };
 }
@@ -379,7 +375,12 @@ function evaluateReading(
       improvements: [],
       nextTip: FALLBACK_TIP[language].reading,
       stats: { ...stats, blanks: stuck ? stuck.length : null },
-      reading: { accuracy: reading.accuracy, words: reading.words, ...(stops ? { stops } : {}) },
+      reading: {
+        accuracy: reading.accuracy,
+        words: reading.words,
+        // No boxes in the text when the stops weren't counted.
+        ...(stops && report.parts.some((part) => part.key === "stops") ? { stops } : {}),
+      },
       report,
     },
     summary: SUMMARY[language](

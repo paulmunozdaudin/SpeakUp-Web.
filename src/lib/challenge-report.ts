@@ -13,7 +13,7 @@ import type {
 } from "@/types";
 import type { Dictionary } from "@/lib/i18n/translations";
 import { fillerItems, FIRST_WORDS } from "@/lib/fillers-report";
-import { splitStopMark, stopsCap, type ReadingStops } from "@/lib/reading-stops";
+import { splitStopMark, type ReadingStops } from "@/lib/reading-stops";
 
 const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
 
@@ -32,8 +32,12 @@ const STUCK_SCORES = [100, 70, 40, 0];
 /** Silences are timed to the second: one ending this close to the end of
  *  the take is the one before pressing stop. */
 const END_MARGIN_SECONDS = 1.5;
-/** Running through almost every mark: the total stays here. */
+/** Stopping at this share of the marks or fewer is running through almost
+ *  every one: the total stays at the cap. */
+const RUN_ON_SHARE = 0.25;
 const RUN_ON_CAP = 60;
+/** With fewer of the text's marks judged than this, stops aren't a part. */
+const MIN_JUDGED_SHARE = 0.5;
 /** The total can't go further than this above the share of the text read. */
 const ACCURACY_MARGIN = 15;
 /** Points lost for each filler per minute in "Zero fillers"… */
@@ -100,10 +104,14 @@ export function readingReport(input: {
   /** See stuckSilences; undefined when the silences weren't measured. */
   stuck?: number[];
 }): { score: number; report: ChallengeReport } {
-  const { words, accuracy, stops, wordsPerMinute, stuck } = input;
+  const { words, accuracy, wordsPerMinute, stuck } = input;
+  const judged = input.stops;
+  const enough = judged?.measured && judged.expected >= (judged.marks ?? 0) * MIN_JUDGED_SHARE;
+  const stops = enough ? judged : null;
   const parts: ReportPart[] = [];
 
-  if (stops?.measured) {
+  if (stops) {
+    const partial = !!stops.unread;
     const skipped = stops.skipped.length;
     const marks = stops.skipped.map((index) => splitStopMark(words[index].text).mark);
     const periods = marks.filter((mark) => mark === ".").length;
@@ -116,8 +124,8 @@ export function readingReport(input: {
         {
           key: "stops",
           line: skipped
-            ? { code: "marksSkipped", n: [periods, commas, skipped - periods - commas] }
-            : { code: "marksAllMade" },
+            ? { code: partial ? "readMarksSkipped" : "marksSkipped", n: [periods, commas, skipped - periods - commas] }
+            : { code: partial ? "readMarksMade" : "marksAllMade" },
         },
       ],
     });
@@ -134,8 +142,7 @@ export function readingReport(input: {
   if (stuck) parts.push(blanksPart(stuck, "stuckReading"));
 
   const caps: NonNullable<ChallengeReport["cap"]>[] = [];
-  // stopsCap is at its lowest exactly when almost no mark was respected.
-  if (stops && stopsCap(stops) <= RUN_ON_CAP) caps.push({ max: RUN_ON_CAP, reason: "stops" });
+  if (stops && stops.expected - stops.skipped.length <= stops.expected * RUN_ON_SHARE) caps.push({ max: RUN_ON_CAP, reason: "stops" });
   caps.push({ max: clamp(accuracy + ACCURACY_MARGIN), reason: "accuracy" });
   const { score, cap } = reportScore(parts, caps);
   return { score, report: { version: 1, parts, ...(cap ? { cap } : {}) } };
@@ -216,14 +223,15 @@ export function lineText(copy: ReportCopy, line: ReportLine): string {
   switch (line.code) {
     case "stopsSkipped":
       return put(l.stopsSkipped, { n: n[0] });
-    case "marksSkipped": {
+    case "marksSkipped":
+    case "readMarksSkipped": {
       const [periods = 0, commas = 0, others = 0] = n;
       const list = [
         periods ? counted(l.periods, periods) : "",
         commas ? counted(l.commas, commas) : "",
         others ? counted(periods || commas ? l.otherMarks : l.marks, others) : "",
       ].filter(Boolean);
-      return put(l.marksSkipped, { list: joinList(list, copy.and) });
+      return put(l[line.code], { list: joinList(list, copy.and) });
     }
     case "wordsPerMinute":
       return put(l.wordsPerMinute, { n: n[0] });

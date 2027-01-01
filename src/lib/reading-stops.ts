@@ -54,6 +54,10 @@ export interface ReadingStops {
   expected: number;
   /** The ones read straight through: indices into the text's words. */
   skipped: number[];
+  /** All the marks between words, judged or not, and how many marks (the
+   *  final one too) were left because a word beside them wasn't read. */
+  marks?: number;
+  unread?: number;
 }
 
 /** Whether the long pauses are not quiet enough to trust the short ones. */
@@ -193,6 +197,81 @@ export function matchWords(source: string[], spoken: string[]): (number | undefi
   return at;
 }
 
+/** The figures in the reading texts, which a transcript may write in digits
+ *  ("10.000", "30 %", "6 h"). The text has one of these ways to say each. */
+const FIGURES: Record<string, string[]> = {
+  "2": ["dos", "two", "deux"],
+  "3": ["tres", "three", "trois"],
+  "6": ["seis", "six"],
+  "7": ["siete", "seven", "sept"],
+  "9": ["nueve", "nine", "neuf"],
+  "10": ["diez", "ten", "dix"],
+  "20": ["veinte", "twenty", "vingt"],
+  "30": ["treinta", "thirty", "trente"],
+  "40": ["cuarenta", "forty", "quarante"],
+  "1000": ["mil", "thousand", "mille"],
+  "10000": ["diez mil", "ten thousand", "dix mille"],
+  "%": ["por ciento", "percent", "pour cent"],
+  "€": ["euros"],
+  h: ["horas", "hours", "heures"],
+};
+
+/** Words of a reading: plainWords, with one kind of apostrophe. */
+const readingWords = (text: string) => plainWords(text.replace(/’/g, "'"));
+
+/** A transcript's words, its figures written as the text (`known`) does. */
+function spokenWords(text: string, known: Set<string>): string[] {
+  const say = (figure: string) =>
+    known.has(figure)
+      ? figure
+      : (FIGURES[figure]?.find((words) => words.split(" ").every((word) => known.has(word))) ?? figure);
+  return readingWords(
+    text
+      .replace(/(\d)[.,\s](?=\d{3}(?!\d))/g, "$1")
+      .replace(/(\d):00(?!\d)/g, "$1")
+      .replace(/€\s*(\d+)/g, "$1 €")
+      .replace(/(\d+)(\s*h(?:00)?(?![\p{L}\p{N}]))?|[%€]/giu, (all: string, digits?: string, hours?: string) =>
+        digits ? ` ${say(digits)} ${hours ? say("h") : ""} ` : ` ${say(all)} `,
+      ),
+  );
+}
+
+/**
+ * Matches the text's tokens with what was said, in one or more stretches.
+ * A token with a hyphen ("last-minute") is several words: it was read when
+ * all of them were, however the transcript writes it.
+ */
+export function matchTokens(tokens: string[], texts: string[]) {
+  const parts = tokens.map(readingWords);
+  const known = new Set(parts.flat());
+  const compounds = new Map(parts.filter((words) => words.length > 1).map((words) => [words.join(""), words]));
+  const spoken = texts.flatMap((text, from) =>
+    spokenWords(text, known)
+      .flatMap((word) => (known.has(word) ? [word] : (compounds.get(word) ?? [word])))
+      .map((word) => ({ word, from })),
+  );
+  const at = matchWords(
+    parts.flat(),
+    spoken.map(({ word }) => word),
+  );
+  let next = 0;
+  return {
+    spoken,
+    /** Spoken words that match one of the text's. */
+    used: new Set(at),
+    /** Per token: whether it is a word at all, and where it was said. */
+    tokens: parts.map((words) => {
+      const found = at.slice(next, (next += words.length));
+      const first = found[0];
+      const last = found[found.length - 1];
+      return {
+        isWord: words.length > 0,
+        said: first !== undefined && last !== undefined && !found.includes(undefined) ? { first, last } : undefined,
+      };
+    }),
+  };
+}
+
 /** A word ending in . , ; : ? ! (closing quotes may follow). */
 const STOP_MARK = /[.,;:?!…]["'»”’)\]\s]*$/;
 
@@ -211,33 +290,39 @@ export function splitStopMark(token: string): { before: string; mark: string; af
 export function judgeStops(tokens: string[], read: boolean[], pieces: StopPiece[] | undefined): ReadingStops {
   const unmeasured: ReadingStops = { measured: false, expected: 0, skipped: [] };
   if (!pieces) return unmeasured;
-  const source = tokens.map((token) => plainWords(token).join(""));
-  const spoken: string[] = [];
-  const pieceOf: number[] = [];
-  pieces.forEach((piece, p) => {
-    for (const word of plainWords(piece.text)) {
-      spoken.push(word);
-      pieceOf.push(p);
-    }
-  });
-  const at = matchWords(source, spoken);
+  const match = matchTokens(
+    tokens,
+    pieces.map((piece) => piece.text),
+  );
   // The tokens that are words (French writes " :" and " ?" on their own).
-  const wordAt = source.flatMap((word, i) => (word ? [i] : []));
+  const wordAt = match.tokens.flatMap(({ isWord }, i) => (isWord ? [i] : []));
 
   let expected = 0;
+  let marks = 0;
+  let unread = 0;
   const skipped: number[] = [];
   for (let k = 0; k + 1 < wordAt.length; k++) {
     const before = wordAt[k];
     const after = wordAt[k + 1];
     let mark = -1;
     for (let i = before; i < after; i++) if (STOP_MARK.test(tokens[i])) mark = i;
-    if (mark < 0 || !read[before] || !read[after]) continue;
-    const a = at[before];
-    const b = at[after];
-    if (a === undefined || b === undefined) continue;
-    if (pieces.slice(pieceOf[a] + 1, pieceOf[b] + 1).some((piece) => piece.afterBreak)) continue;
+    if (mark < 0) continue;
+    marks++;
+    if (!read[before] || !read[after]) {
+      unread++;
+      continue;
+    }
+    const a = match.tokens[before].said;
+    const b = match.tokens[after].said;
+    if (!a || !b) continue;
+    const from = match.spoken[a.last].from;
+    const to = match.spoken[b.first].from;
+    if (pieces.slice(from + 1, to + 1).some((piece) => piece.afterBreak)) continue;
     expected++;
-    if (pieceOf[a] === pieceOf[b]) skipped.push(mark);
+    if (from === to) skipped.push(mark);
   }
-  return expected ? { measured: true, expected, skipped } : unmeasured;
+  // The last mark is never judged, but it may have been left unread.
+  const end = wordAt[wordAt.length - 1];
+  if (end !== undefined && !read[end] && tokens.slice(end).some((token) => STOP_MARK.test(token))) unread++;
+  return expected ? { measured: true, expected, skipped, marks, unread } : unmeasured;
 }

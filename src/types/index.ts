@@ -302,6 +302,8 @@ export type ReportLineCode =
   | "stopsSkipped"
   | "marksAllMade"
   | "marksSkipped"
+  | "readMarksMade"
+  | "readMarksSkipped"
   | "paceGood"
   | "paceFast"
   | "paceSlow"
