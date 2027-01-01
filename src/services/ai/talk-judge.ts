@@ -1,5 +1,7 @@
 import type { SpeechLanguage, TranscriptSpan } from "@/types";
-import { findQuote, quotesHold } from "@/lib/said-quotes";
+import { plainWords } from "@/lib/reading-stops";
+import { findProof, findQuote, quotesHold } from "@/lib/said-quotes";
+import { findFillers } from "@/services/analysis/fillers";
 import { askJudge } from "./judge";
 import { isSafeComparison } from "./comparison-check";
 import { lineFits, reasonFits } from "./line-tone";
@@ -89,8 +91,8 @@ export interface JudgedCriterion {
 }
 
 export interface JudgedTalk {
-  /** One for each criterion of its plan; "facts" and "words" are left out
-   *  when a fault in them can't be proved. */
+  /** One for each criterion of its plan, but the ones without proof: what
+   *  was said that shows it (see Checked). */
   criteria: Partial<Record<Criterion, JudgedCriterion>>;
   /** The change that would help most, in the model's view. */
   focus?: Criterion;
@@ -108,8 +110,15 @@ const TIMEOUT_MS = 25_000;
 const RETRY_BEFORE_MS = 12_000;
 const RETRY_TIMEOUT_MS = 20_000;
 const FACT_TIMEOUT_MS = 8_000;
+const PROOF_TIMEOUT_MS = 8_000;
+/** The judging never takes longer than it did with its retry; checking a
+ *  fact goes after it. */
+const JUDGED_BEFORE_MS = RETRY_BEFORE_MS + RETRY_TIMEOUT_MS;
 
 const MAX_LINE = 60;
+const MAX_QUOTE = 1_500;
+/** A longer one proves it all the same, but isn't shown. */
+const SHOWN_QUOTE_WORDS = 45;
 const MAX_BETTER = 420;
 
 function asText(value: unknown, max: number): string | undefined {
@@ -132,13 +141,29 @@ interface CheckOptions {
   comparison?: boolean;
 }
 
+interface Checked {
+  judged: JudgedCriterion;
+  /** Nobody gets a score, high or low, for something that can't be shown in
+   *  what they said. Only what isn't there at all has nothing to quote. */
+  proved: boolean;
+}
+
+/** Where a quote of the model is, if it was said: its capitals, its marks and
+ *  the fillers don't matter. */
+function proofIn(quote: unknown, transcript: string, language: SpeechLanguage): TranscriptSpan[] | null {
+  const text = asText(quote, MAX_QUOTE);
+  if (!text) return null;
+  const inQuote = new Set(findFillers(text, language).flatMap((hit) => plainWords(text.slice(hit.from, hit.to))));
+  return findProof(text, transcript, findFillers(transcript, language), (word) => inQuote.has(word));
+}
+
 function check(
   raw: Record<string, unknown>,
   transcript: string,
   topic: string,
   language: SpeechLanguage,
   { always, extra = "", correction, comparison }: CheckOptions,
-): JudgedCriterion {
+): Checked {
   const step = raw.step as Step;
   const score = STEPS[step];
   const said = `${transcript} ${topic}`;
@@ -146,20 +171,18 @@ function check(
     text && quotesHold(text, transcript) && addsNoData(text, said, language, kind) ? text : undefined;
 
   const judged: JudgedCriterion = { score };
+  const quotes = proofIn(raw.quote, transcript, language);
+  // Everything said about a sentence that wasn't said goes with it.
+  if (!quotes && step !== "none") return { judged, proved: false };
+  if (!quotes && asText(raw.quote, MAX_QUOTE)) return { judged, proved: true };
   const line = holds(asText(raw.line, MAX_LINE));
   const why = holds(asText(raw.why, 260), correction ? "correction" : undefined);
   // What the model says each sentence tells; without it, it isn't shown.
   const tells = score === 100 ? "strength" : "problem";
   const whyFits = !!why && (correction || (raw.whyTells === tells && reasonFits(why, score)));
   // A reason to lower a 100 takes its quote with it.
-  if (why && !whyFits && score === 100) return judged;
-
-  const quote = asText(raw.quote, 600);
-  const quotes = quote ? findQuote(quote, transcript) : null;
-  if (quotes) judged.quotes = quotes;
-  // Everything said about a sentence that wasn't said goes with it. What isn't
-  // there at all has nothing to quote.
-  else if (quote || step !== "none") return judged;
+  if (why && !whyFits && score === 100) return { judged, proved: true };
+  if (quotes && quotes.reduce((sum, { from, to }) => sum + plainWords(transcript.slice(from, to)).length, 0) <= SHOWN_QUOTE_WORDS) judged.quotes = quotes;
   if (line && raw.lineTells === tells && lineFits(line, score)) judged.line = line;
   if (whyFits) judged.why = why;
   if (score < 100 || always) {
@@ -171,8 +194,12 @@ function check(
     const fix = holds(asText(raw.fix, 90), "advice");
     if (fix) judged.fix = fix;
   }
-  return judged;
+  return { judged, proved: true };
 }
+
+/** What shows a "good" that isn't in one place. */
+const WHAT_TO_QUOTE =
+  'For a "good" about the whole talk: in simplicity, one of their clearest sentences; in to the point, the sentence that best backs what they say; in thread, the words that link one idea to the next; in correct facts, the sentence with the key idea.';
 
 const MAX_SWAPS = 4;
 
@@ -207,6 +234,33 @@ Return this JSON: { "check": "right" or "wrong" or "unsure" }
     FACT_TIMEOUT_MS,
   )) as { check?: unknown } | null;
   return answer?.check === "wrong";
+}
+
+/** Asks only for the words that show what was already judged: an oversight of
+ *  the model's shouldn't cost a good talk its score. */
+async function askForProof(
+  system: string,
+  transcript: string,
+  topic: string,
+  missing: { key: Criterion; step: string }[],
+): Promise<Record<string, unknown>> {
+  const answer = (await askJudge(
+    system,
+    `TOPIC: ${topic}
+
+TRANSCRIPT (speech-to-text):
+"""
+${transcript}
+"""
+
+You judged this talk, but these steps came without the speaker's own words that show them:
+${missing.map(({ key, step }) => `- "${key}" (${step}): ${CRITERIA[key]}`).join("\n")}
+
+Return this JSON: { "quotes": { ${missing.map(({ key }) => `"${key}": ""`).join(", ")} } }
+For each one, the words of the transcript that show that step, copied literally, fillers included, from 2 to 30 words; "[…]" where you leave something out. ${WHAT_TO_QUOTE} If nothing in the transcript shows it, leave "".`,
+    PROOF_TIMEOUT_MS,
+  )) as { quotes?: unknown } | null;
+  return answer?.quotes && typeof answer.quotes === "object" ? (answer.quotes as Record<string, unknown>) : {};
 }
 
 type Answer = Record<string, unknown> & { criteria: Record<string, Record<string, unknown>> };
@@ -255,7 +309,7 @@ Return this JSON:
   "offTopic": true or false (true only if the talk doesn't address the topic at all)
 }
 - "line": what happened, 8 words at most, a full sentence. Say what the speaker did, not what is being judged. If the step isn't "good", it has to say what went wrong, with no praise. If it is "good", why it works, with no "but".
-- "quote": the exact words of the transcript it is about, copied literally, fillers included, 30 words at most; "[…]" where you leave something out. With "none" and nothing to quote, "".
+- "quote": the exact words of the transcript that show it, copied literally, fillers included, from 2 to 30 words; "[…]" where you leave something out. Every step needs one, "good" too: without it, it doesn't count. ${WHAT_TO_QUOTE} Only with "none" and nothing to quote, "".
 - "why": one sentence, how those words reach the listener. Also when it is "good".
 - "lineTells" and "whyTells": read each of those two sentences on its own, forgetting the step, as the speaker would hear it: "strength" if it tells something they did well, "problem" if it tells something that could be better.
 - "better": only if it isn't "good"${always.length ? ` (but always in ${always.map((key) => `"${key}"`).join(", ")}: with "good", how to go one step further)` : ""}: how the speaker could have said it, in their own voice and with their own content. Start it with a word they used. Use only the people, places, objects and facts they mentioned: any other noun, figure or name throws the whole example out. Never change what happened: don't add an event, a feeling or a result, and don't deny or turn around anything they said; change only the order, the sentences and the emphasis. Where something they didn't say is needed, write ___ for them to fill in. Without quotation marks.
@@ -283,13 +337,26 @@ Anything you put between quotation marks has to be in the transcript word for wo
   // The plain words proposed for the hard ones can be used in the example.
   const swaps = keys.includes("words") ? checkSwaps(criteria.words.swaps, transcript, topic, language) : undefined;
   const plain = swaps?.map(({ say }) => say).join(" ");
-  const judged: JudgedTalk["criteria"] = Object.fromEntries(
-    keys.map((key) => {
+  const checked = new Map(
+    keys.map((key): [Criterion, Checked] => {
       const raw = criteria[key];
       const correction = key === "facts" && raw.step !== "good" && raw.step !== "unsure";
       const extra = key === "words" ? plain : correction ? asText(raw.why, 260) : undefined;
       return [key, check(raw, transcript, topic, language, { always: always.includes(key), extra, correction, comparison: key === "compare" })];
     }),
+  );
+  // What lowers "words" and "facts" has its own proof, below.
+  const missing = keys.flatMap((key) => {
+    const step = criteria[key].step as string;
+    const settled = checked.get(key)!.proved || (step !== "good" && (key === "words" || key === "facts"));
+    return settled ? [] : [{ key, step }];
+  });
+  if (missing.length && Date.now() - started + PROOF_TIMEOUT_MS <= JUDGED_BEFORE_MS) {
+    const quotes = await askForProof(system, transcript, topic, missing);
+    for (const { key } of missing) if (proofIn(quotes[key], transcript, language)) checked.get(key)!.proved = true;
+  }
+  const judged: JudgedTalk["criteria"] = Object.fromEntries(
+    [...checked].flatMap(([key, one]) => (one.proved || (key === "words" && criteria.words.step !== "good") ? [[key, one.judged]] : [])),
   );
   if (judged.words && judged.words.score < 100) {
     if (swaps?.length) judged.words.swaps = swaps;

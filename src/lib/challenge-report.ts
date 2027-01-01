@@ -342,15 +342,17 @@ export function lineText(copy: ReportCopy, line: ReportLine): string {
       const keys = story ? (["intro", "conflict", "outcome", "storyThread"] as const) : (["opening", "thread", "ending"] as const);
       const names = keys.map((key) => copy.items[key].toLowerCase());
       const steps = story ? [...l.structureSteps.slice(0, 3), l.storyUnsolved] : l.structureSteps;
+      // −1: it isn't there.
+      const there = names.filter((_, i) => (n[i] ?? 0) >= 0).length;
       const groups = [3, 2, 1, 0].flatMap((step) => {
-        const at = names.filter((_, i) => stepOf(n[i]) === step);
-        return at.length && (step || at.length === names.length) ? [put(steps[step], { list: joinList(at, copy.and) })] : [];
+        const at = names.filter((_, i) => (n[i] ?? 0) >= 0 && stepOf(n[i]) === step);
+        return at.length && (step || at.length === there) ? [put(steps[step], { list: joinList(at, copy.and) })] : [];
       });
       return capitalized(groups.join(copy.semicolon));
     }
     case "storyClarity":
     case "claritySummary": {
-      const said = [l.plainSteps, line.code === "storyClarity" ? l.sceneSteps : l.examplesSteps, l.toPointSteps].map((steps, i) => ({ text: steps[stepOf(n[i])], step: stepOf(n[i]) }));
+      const said = [l.plainSteps, line.code === "storyClarity" ? l.sceneSteps : l.examplesSteps, l.toPointSteps].flatMap((steps, i) => ((n[i] ?? 0) < 0 ? [] : [{ text: steps[stepOf(n[i])], step: stepOf(n[i]) }]));
       const good = said.filter((one) => !one.step);
       const bad = said.filter((one) => one.step);
       // It has one line, and each thing has its own row below: as many as fit,

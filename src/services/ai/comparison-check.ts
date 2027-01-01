@@ -57,7 +57,16 @@ const RULES: Record<SpeechLanguage, Rules> = {
       /(?<!numeros? )\bprim[oa]s?\b/,
       /\b(?:tus?|sus?|el|la|los|las|del|al) (?:jef[ea]|vecin[oa]|amig[oa]|ex)s?\b/,
       /^(?!.*\b(?:imagina|piensa|si)\b).*\b(?:vives|trabajas|estudias|entrenas)\b/,
-      /\bde (?:pequen|nin)[oa]s?\b/,
+      // "De pequeño", but not "igual de pequeño".
+      /(?<!\b(?:igual|algo|nada|lo|tan) )\bde (?:pequen|nin)[oa]s?\b/,
+      // "La vacuna que te pusieron".
+      /\b\p{L}{2,}(?:aron|ieron|jeron)\b/u,
+      // Places and habits of someone: "de la esquina, donde compras siempre".
+      /\bde (?:la esquina|toda la vida)\b|\bdel barrio\b/,
+      /\b(?:a?donde|que) (?:tu )?(?:(?:te|lo) )?\p{L}+[ae]s (?:tu )?(?:siempre|a diario|cada (?:dia|semana|verano)|tod[oa]s l[oa]s)\b/u,
+      /\b(?:a?donde|que) (?:tu )?siempre \p{L}+[ae]s\b/u,
+      // "Tu dinero de la herencia": one of a life, not anybody's.
+      /\btus? (?:dinero|ropa|zapatos|mochila|abrigo|paraguas|reloj|movil|telefono|celular|computadora|ordenador) (?:del|de l[ao]s?) (?!bolsillo|banco)/,
       // Another meaning in much of Latin America.
       /\bcog(?:er|es?|en|erl[oa]s?|iendo)\b/,
     ],
@@ -84,6 +93,10 @@ const RULES: Record<SpeechLanguage, Rules> = {
       /\b(?:your|his|her|the) (?:boss|neighbou?r|friend|ex)(?:e?s)?\b/,
       /^(?!.*\b(?:imagine|picture|think|if)\b).*\byou (?:live|work|study|train)\b/,
       /\bas a (?:kid|child)\b/,
+      /\b(?!(?:need|feed|speed|seed)\b)(?:\p{L}+ed|gave|told|taught|made|sent|lent|brought|sold|left|bought|showed) (?:to )?you\b/u,
+      /\bwhere you (?:always|usually|often|shop|buy|go|live|work|grew)\b|\byou (?:always|usually) (?:go|buy|shop|eat|visit)\b/,
+      /\b(?:on|at|from) the corner\b(?! of)|\bdown the (?:street|road)\b/,
+      /\byour (?:money|clothes|shoes|backpack|coat|umbrella|watch|phone|computer) from (?!the bank|your)/,
     ],
   },
   fr: {
@@ -100,6 +113,10 @@ const RULES: Record<SpeechLanguage, Rules> = {
       /\b(?:hier|l'an dernier)\b/,
       /(?<!\bsi )(?<!\bimagine que )\btu (?:(?:ne|te|y|en|le|la|les) |[ntl]')*(?!(?:fais|sais|connais|reconnais|parais|disparais|apparais|plais|tais|nais)\b)\p{L}*[^r\s]ais\b/u,
       /\b(?:tu|t') ?(?:es|etais) (?:\p{L}+ )?(?:ne|nee|alle|tombe|parti|venu|devenu|sorti|rentre|arrive|reste|monte|descendu|marie|divorce)e?\b/u,
+      // "Tu t'es cassé la jambe", "on t'a donné".
+      /\btu (?:ne )?t'(?:es|etais)\b|\bt'(?:a|ont|avait|avaient)\b/,
+      /\bdu (?:coin|quartier)\b|\bou tu (?:vas|achetes|manges|fais)\b/,
+      /\b(?:ton|tes) (?:argent|sac|vetements|chaussures|manteau|parapluie|montre|telephone|portable|ordinateur) (?:du|des|de (?:la|l')) ?(?!poche|banque)/,
       /\b(?:souviens|rappelles?|la fois ou|le jour ou tu|cet ete la)\b/,
       /\b(?:petit ami|petite amie|copain|copine|mari|mere|maman|pere|papa|frere|soeur|oncle|tante|cousine?|neveu|niece|mamie|papi|petit fils|petits fils|petite fille|gendre|belle fille|epou(?:x|se)|fiancee?)s?\b/,
       /\b(?:ton|ta|tes|son|sa|ses|le|la|les|du|au) (?:chef|cheffe|patronne|voisine?|amie?|ex)s?\b/,
@@ -107,7 +124,7 @@ const RULES: Record<SpeechLanguage, Rules> = {
       /^(?!.*\b(?:imagine|pense|si)\b).*\btu (?:vis|habites|travailles|etudies)\b/,
     ],
     // "Tu as perdu", "tu avais oublié"; "tu as un seau" is fine.
-    accented: /(?<!\p{L})(?:tu |t['’])(?:as|avais)(?: (?:déjà|toujours|jamais|bien|mal|trop|beaucoup|enfin|tout))? (?:(?!(?:peu|ici|aussi)(?!\p{L}))\p{L}{2,}(?:ée?s?|i|u|is|it|ert|eint|aint)|[lvbsep]u|dû|eu|mis|ri)(?!\p{L})/iu,
+    accented: /(?<!\p{L})(?:tu (?:(?:ne|les?|la|en|y|lui|leur) |[nl]['’])*|t['’])(?:as|avais)(?: (?:déjà|toujours|jamais|bien|mal|trop|beaucoup|enfin|tout))? (?:(?!(?:peu|ici|aussi)(?!\p{L}))\p{L}{2,}(?:ée?s?|i|u|is|it|ert|eint|aint)|[lvbsep]u|dû|eu|mis|ri)(?!\p{L})/iu,
   },
 };
 

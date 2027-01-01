@@ -71,11 +71,9 @@ function judgedPart({ key, line, criteria }: Layout["parts"][number], judged: Ju
       },
     ];
   });
-  const n =
-    line === "explanationSummary"
-      ? // −1: that one isn't there.
-        [...criteria.map((criterion) => judged[criterion]?.score ?? -1), judged.words?.swaps?.length ?? 0]
-      : items.map((item) => item.score ?? 0);
+  // −1: that one isn't there.
+  const n = criteria.map((criterion) => judged[criterion]?.score ?? -1);
+  if (line === "explanationSummary") n.push(judged.words?.swaps?.length ?? 0);
   return { key, score: average(items), line: { code: line, n }, items };
 }
 
