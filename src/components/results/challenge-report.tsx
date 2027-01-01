@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { ChallengeEvaluation, ChallengeReport, PracticeSession, ReportPart, ReportPartKey } from "@/types";
 import { useAndroidBack } from "@/hooks/use-android-back";
 import { useSessions } from "@/hooks/use-sessions";
+import { useSharePlace } from "@/hooks/use-share-place";
 import { logEvent } from "@/lib/analytics";
 import { counted, lineText, partShares, pointsUp, scoreExplained } from "@/lib/challenge-report";
 import { fill } from "@/lib/challenges";
@@ -69,12 +70,12 @@ export function ChallengeReportView({
   const { score } = evaluation;
   const shares = partShares(report.parts);
   const take = useTake(session);
-  // Next to the longest title it doesn't fit: there it goes one row below.
-  const shareBelow = evaluation.type === "story";
+  const { ref: headRef, place } = useSharePlace();
   const share = (
     <button
       type="button"
-      className={s.share}
+      className={cn(s.share, place === "icon" && !copied && s.iconOnly)}
+      data-measure="share"
       onClick={async () => {
         const result = await shareText(
           d.results.shareText.replace("{score}", String(score)),
@@ -84,7 +85,7 @@ export function ChallengeReportView({
         setCopied(result === "copied");
       }}
     >
-      {copied ? d.results.shareCopied : d.results.share}
+      <span>{copied ? d.results.shareCopied : d.results.share}</span>
       <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="18" cy="5" r="3" />
         <circle cx="6" cy="12" r="3" />
@@ -97,16 +98,18 @@ export function ChallengeReportView({
   return (
     <div className={s.page}>
       <div aria-hidden className={s.ground} />
-      <div className={s.top}>
-        <h1>{d.challenges.types[evaluation.type].name}</h1>
-        {!shareBelow && share}
-      </div>
-      <div className={s.top}>
-        <p className={s.sub}>
-          {d.modes.challenge} · {formatDuration(session.durationSeconds)}
-          {up !== null && <span className={s.up}>{fill(copy.pointsUp, { n: up })}</span>}
-        </p>
-        {shareBelow && share}
+      <div ref={headRef} className={s.titles}>
+        <div className={cn(s.top, copied && s.wraps)}>
+          <h1 data-measure="title">{d.challenges.types[evaluation.type].name}</h1>
+          {place !== "time" && share}
+        </div>
+        <div className={cn(s.top, copied && s.wraps)}>
+          <p className={s.sub} data-measure="time">
+            {d.modes.challenge} · {formatDuration(session.durationSeconds)}
+            {up !== null && <span className={s.up}>{fill(copy.pointsUp, { n: up })}</span>}
+          </p>
+          {place === "time" && share}
+        </div>
       </div>
 
       <div className={s.tabs} role="tablist" aria-label={copy.tabs}>

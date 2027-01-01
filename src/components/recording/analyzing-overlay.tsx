@@ -17,6 +17,8 @@ export interface AnalyzingTake {
   /** The fillers as the result will count them, when it doesn't use the
    *  general list; null when it isn't settled yet, and nothing is said. */
   fillers?: string[] | null;
+  /** The good words per minute of the result, when they aren't the usual. */
+  pace?: { from: number; to: number };
 }
 
 /** How long an analysis usually takes (a 1-minute challenge about 4 s, a
@@ -55,6 +57,8 @@ export function AnalyzingOverlay({ take, expectedMs = DEFAULT_EXPECTED_MS }: { t
     }
   }, [take]);
 
+  const pace = take?.pace;
+  const verdict = !stats || !pace ? stats?.paceVerdict : stats.wordsPerMinute < pace.from ? "slow" : stats.wordsPerMinute > pace.to ? "fast" : "ideal";
   const fillerTotal = take?.fillers ? take.fillers.length : (stats?.fillerTotal ?? 0);
   const topFiller = take?.fillers ? mostRepeated(take.fillers) : stats?.fillerTop[0]?.word;
 
@@ -64,7 +68,7 @@ export function AnalyzingOverlay({ take, expectedMs = DEFAULT_EXPECTED_MS }: { t
         {
           value: stats.wordsPerMinute,
           label: p.analyzingStats.perMinute,
-          note: p.analyzingStats[stats.paceVerdict],
+          note: p.analyzingStats[verdict ?? "ideal"],
         },
         ...(take?.fillers === null ? [] : [{
           value: fillerTotal,

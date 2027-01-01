@@ -39,6 +39,7 @@ import { PAUSE_SECONDS } from "@/lib/spoken-pauses";
 import { findFillers, type FoundFiller } from "@/services/analysis/fillers";
 import { checkFreeQuota, QuotaExceededError } from "@/services/sessions.service";
 import { paywallHref } from "@/lib/paywall-entry";
+import { READING_PACE } from "@/lib/challenge-report";
 import { KEEP_VOICE_UP_TO, keepTake } from "@/lib/take-audio";
 import type { PauseEvent } from "@/hooks/use-speech-recorder";
 import type { AudioSegment } from "@/lib/pcm-capture";
@@ -205,6 +206,7 @@ export default function ChallengePlayPage() {
       ...((type === "noFillers" || isTalk(type)) && wantsReport()
         ? { fillers: surelyFillers(findFillers(transcript, language)) }
         : {}),
+      ...(type === "reading" && wantsReport() ? { pace: READING_PACE } : {}),
     });
     setAnalyzing(true);
     tracker.stage("analysis");

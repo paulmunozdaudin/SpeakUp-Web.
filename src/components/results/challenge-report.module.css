@@ -49,8 +49,11 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  flex-wrap: wrap;
   gap: 0 12px;
+}
+/* "Copied! Paste it wherever you like." needs a row of its own. */
+.wraps {
+  flex-wrap: wrap;
 }
 .top h1 {
   font-size: 1.75rem;
@@ -65,6 +68,7 @@
   color: var(--r-gray);
   font-size: 0.9375rem;
   font-weight: 600;
+  flex: none;
   margin-left: auto;
   cursor: pointer;
   position: relative;
@@ -73,6 +77,29 @@
   content: "";
   position: absolute;
   inset: -12px -8px;
+}
+.iconOnly::after {
+  inset: -15px;
+}
+.iconOnly span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* See useSharePlace. */
+.titles[data-measuring] [data-measure] {
+  flex: none;
+  flex-wrap: nowrap;
+  width: max-content;
+  white-space: nowrap;
+}
+.titles[data-measuring] .iconOnly span {
+  position: static;
+  width: auto;
+  height: auto;
 }
 .share svg {
   width: 1em;
