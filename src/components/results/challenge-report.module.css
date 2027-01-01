@@ -550,3 +550,27 @@
   font-weight: 600;
   color: var(--r-gray);
 }
+.swaps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  color: var(--r-gray);
+  margin-top: 10px;
+}
+.swaps > * {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.swaps i {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--r-ink);
+}
+.theory .swaps {
+  margin-top: 0;
+}
+.theory .swaps + p {
+  margin-top: 10px;
+}

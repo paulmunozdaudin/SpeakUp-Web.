@@ -1,4 +1,4 @@
-import type { SpeechLanguage, TranscriptSpan } from "@/types";
+import type { SpeechLanguage, StartKey, TranscriptSpan } from "@/types";
 import { findQuote, placedWords, quotesHold } from "@/lib/said-quotes";
 import type { SpokenPause } from "@/lib/spoken-pauses";
 import { findFillers, type FoundFiller } from "@/services/analysis/fillers";
@@ -16,7 +16,7 @@ export interface JudgedFillers {
   fillers: FoundFiller[];
   /** Ways to open without fillers, with the speaker's own content. Only
    *  the ones that hold up. */
-  starts: { breathe?: string; question?: string; fact?: string };
+  starts: Partial<Record<StartKey, string>>;
   offTopic: boolean;
   /** Only when asked for: a pause well made and a place to try another. */
   pauses?: JudgedPauses;
@@ -47,6 +47,14 @@ function asAnswer(value: unknown): Answer | null {
     nextPause: v.nextPause,
   };
 }
+
+const START: Record<StartKey, string> = {
+  breathe: "the speaker's opening idea said straight away, without fillers, in one short sentence",
+  question: "the same opening as a short question that the speaker answers at once",
+  fact: "the same opening starting with the most concrete thing the speaker said",
+  surprise: "the same opening starting with the most surprising thing the speaker said",
+  image: "the same opening starting with a comparison the speaker made",
+};
 
 /** A silence this long is getting stuck, not a pause to praise. */
 const STUCK_SECONDS = 5;
@@ -102,6 +110,7 @@ export async function judgeFillers(
   topic: string,
   language: SpeechLanguage,
   pauses?: SpokenPause[],
+  ways: readonly StartKey[] = ["breathe", "question", "fact"],
 ): Promise<JudgedFillers> {
   const found = findFillers(transcript, language);
   const doubts = found.filter((hit) => hit.doubt);
@@ -133,9 +142,7 @@ Return this JSON:
 {
   "fillers": [numbers of the marked words used as filler: they add nothing and the sentence says the same without them. Leave out the ones with a meaning ("muy bueno", "pues" meaning "because", "un tipo alto", a real question)],
   "starts": {
-    "breathe": "the speaker's opening idea said straight away, without fillers, in one short sentence",
-    "question": "the same opening as a short question that the speaker answers at once",
-    "fact": "the same opening starting with the most concrete thing the speaker said"
+    ${ways.map((way) => `"${way}": "${START[way]}"`).join(",\n    ")}
   },
   "offTopic": true or false (true only if the talk doesn't address the topic at all)${
     pauses
@@ -158,7 +165,7 @@ Write "starts"${pauses ? ' and every "why"' : ""} in ${LANGUAGE[language]}, "sta
   const starts: JudgedFillers["starts"] = {};
   const said = `${transcript} ${topic}`;
   const used = new Set<string>();
-  for (const key of ["breathe", "question", "fact"] as const) {
+  for (const key of ways) {
     const raw = answer.starts[key];
     if (typeof raw !== "string") continue;
     const text = raw.trim().replace(/^[«"“]\s*|\s*[»"”]$/g, "");

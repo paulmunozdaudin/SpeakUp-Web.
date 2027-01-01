@@ -37,19 +37,33 @@ export function TalkCard({
                 <span className={s.score}>{item.score}</span>
               </p>
               <strong>{item.fix ?? copy.fixes[key as keyof typeof copy.fixes]}</strong>
-              <p className={s.small}>
-                {item.quotes && (
-                  <>
-                    <i>{copy.heard}</i> <Said transcript={transcript} spans={item.quotes} />{" "}
-                  </>
-                )}
-                {item.why}
-              </p>
-              <p className={s.small}>
-                <i>{copy.sayIt}</i> {copy.quote[0]}
-                {item.better}
-                {copy.quote[1]}
-              </p>
+              {item.swaps ? (
+                <>
+                  <Swaps item={item} transcript={transcript} />
+                  {item.why && <p className={s.small}>{item.why}</p>}
+                  <p className={s.small}>
+                    <i>{copy.example}</i> {copy.quote[0]}
+                    {item.better}
+                    {copy.quote[1]}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className={s.small}>
+                    {item.quotes && (
+                      <>
+                        <i>{copy.heard}</i> <Said transcript={transcript} spans={item.quotes} />{" "}
+                      </>
+                    )}
+                    {item.why}
+                  </p>
+                  <p className={s.small}>
+                    <i>{copy.sayIt}</i> {copy.quote[0]}
+                    {item.better}
+                    {copy.quote[1]}
+                  </p>
+                </>
+              )}
             </div>
           );
         }
@@ -91,7 +105,28 @@ export function TalkCard({
 const needsReason = (item: ReportItem) => item.score === 100 && !item.why && item.key !== "pauses";
 
 const hasMore = (item: ReportItem) =>
-  item.key === "pace" || item.key === "fillers" || needsReason(item) || !!(item.quotes || item.why || item.better || item.pauses?.good || item.pauses?.next);
+  item.key === "pace" || item.key === "fillers" || needsReason(item) || !!(item.swaps || item.quotes || item.why || item.better || item.pauses?.good || item.pauses?.next);
+
+/** Hard words, and next to each how to say it. */
+function Swaps({ item, transcript }: { item: ReportItem; transcript: string }) {
+  const copy = useDict().challenges.report;
+  return (
+    <div className={s.swaps}>
+      <i>{copy.heard}</i>
+      <i>{copy.sayIt}</i>
+      {item.swaps?.map(({ said, say }) => (
+        <Fragment key={said.from}>
+          <span>
+            {copy.quote[0]}
+            {transcript.slice(said.from, said.to)}
+            {copy.quote[1]}
+          </span>
+          <span>{say}</span>
+        </Fragment>
+      ))}
+    </div>
+  );
+}
 
 /** What was said, in pieces when something was left out in between. */
 function Said({ transcript, spans }: { transcript: string; spans: TranscriptSpan[] }) {
@@ -161,7 +196,8 @@ function More({
   return (
     <>
       {item.key in copy.leads && <p>{copy.leads[item.key as keyof typeof copy.leads]}</p>}
-      {item.quotes && (
+      {item.swaps && <Swaps item={item} transcript={transcript} />}
+      {item.quotes && !item.swaps && (
         <p className={s.gray}>
           <Said transcript={transcript} spans={item.quotes} />
         </p>
@@ -214,7 +250,7 @@ function Fillers({ item, report, transcript }: { item: ReportItem; report: Chall
           {copy.startQuote} <SpokenQuote transcript={transcript} span={span} marks={fillers.marks} />
         </p>
       ))}
-      {(["breathe", "question", "fact"] as const).map((key) => {
+      {(["breathe", "question", "fact", "surprise", "image"] as const).map((key) => {
         const text = start?.starts?.[key];
         return text && way(copy.starts[key], `${key === "breathe" ? `${copy.pause} ` : ""}${copy.quote[0]}${text}${copy.quote[1]}`);
       })}

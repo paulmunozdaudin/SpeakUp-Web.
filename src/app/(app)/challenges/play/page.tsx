@@ -54,7 +54,7 @@ import { primeAudio } from "@/hooks/use-speech-recorder";
 const MIN_SPEECH_SECONDS = 30;
 
 /** The ones whose result tells how they were told and where they paused. */
-const isTalk = (type: ChallengeType) => type === "improvise" || type === "story";
+const isTalk = (type: ChallengeType) => type === "improvise" || type === "story" || type === "explain";
 
 export default function ChallengePlayPage() {
   const d = useDict();

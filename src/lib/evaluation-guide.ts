@@ -68,13 +68,13 @@ const es: EvaluationGuide = {
   challenges: [
     { type: "improvise", text: "Tres partes que cuentan igual: estructura (arranque, hilo y cierre), claridad (sencillez, ejemplos e ir al grano) y fluidez (muletillas, pausas y ritmo). No hace falta seguir ningún esquema. Si dices muy poco, la nota no pasa de 40, y si te sales del tema, de 30." },
     { type: "reading", text: "Las palabras no son tuyas, así que solo cuenta cómo lees. La nota es la media de tres partes: pausas en los signos, ritmo y leer sin bloqueos (silencios de 5 segundos o más). Si no paras en casi ningún signo, no pasa de 60. Y nunca puede superar en más de 15 puntos tu precisión de lectura." },
-    { type: "explain", text: "Palabras sencillas, una comparación o ejemplo del día a día, que lo que expliques sea correcto y un orden lógico. ¿Lo entendería alguien de 12 años?" },
+    { type: "explain", text: "Dos partes que cuentan igual: explicación (palabras sencillas, ejemplos con cosas conocidas y datos correctos) y fluidez (muletillas, pausas y ritmo). Un dato solo baja la nota si es seguro que está mal. Si dices muy poco, la nota no pasa de 40, y si te sales del tema, de 30." },
     { type: "noFillers", text: "Las muletillas son 80 de cada 100 puntos. Los otros 20, hablar sin bloqueos (silencios de 5 segundos o más). Si dices muy poco, la nota no pasa de 40, y si te sales del tema, de 30." },
     { type: "story", text: "Tres partes que cuentan igual: estructura (introducción, nudo, desenlace e hilo), claridad (sencillez, ejemplos e ir al grano) y fluidez (muletillas, pausas y ritmo). Puedes contarla en el orden que quieras. Si dices muy poco, la nota no pasa de 40, y si te sales del tema, de 30." },
     { type: "eyeContact", text: "La cámara mide en tu móvil qué parte del minuto le miras a los ojos al avatar (el 40% de la nota). También cuentan que convenzas sobre el tema, la fluidez y la seguridad. Con menos de un 30% de contacto visual, la nota no pasa de 45." },
   ],
   lowTitle: "¿Por qué me ha salido una nota baja?",
-  lowIntro: "Hay dos reglas que hacen que la nota sea realista. «Improvisa», «Cuenta una historia», «Lectura sorpresa» y «Cero muletillas» no las usan, tienen las suyas:",
+  lowIntro: "Hay dos reglas que hacen que la nota sea realista. «Improvisa», «Cuenta una historia», «Explícalo fácil», «Lectura sorpresa» y «Cero muletillas» no las usan, tienen las suyas:",
   weakest: {
     name: "Tu punto más flojo pesa más",
     text: "La nota no es una media simple. Si lo haces bien en cuatro cosas y mal en una, esa una baja la nota más de lo que lo haría una media. Por ejemplo: 80, 80, 80 y 30 no da 68, da 56.",
@@ -138,13 +138,13 @@ const en: EvaluationGuide = {
   challenges: [
     { type: "improvise", text: "Three parts that count the same: structure (opening, thread and ending), clarity (simplicity, examples and getting to the point) and fluency (fillers, pauses and pace). You don't have to follow any outline. If you say very little, the score can't go above 40, and if you go off topic, 30." },
     { type: "reading", text: "The words aren't yours, so only your reading counts. The score is the average of three parts: pausing at the punctuation, pace, and reading without blanks (silences of 5 seconds or more). If you hardly stop at any punctuation mark, it can't go above 60. And it can never be more than 15 points above your reading accuracy." },
-    { type: "explain", text: "Plain words, an everyday comparison or example, a correct explanation and a logical order. Would a 12-year-old get it?" },
+    { type: "explain", text: "Two parts that count the same: explanation (plain words, examples with familiar things and correct facts) and fluency (fillers, pauses and pace). A fact only lowers the score if it is certainly wrong. If you say very little, the score can't go above 40, and if you go off topic, 30." },
     { type: "noFillers", text: "Fillers are 80 of every 100 points. The other 20 are for speaking without blanks (silences of 5 seconds or more). If you say very little, the score can't go above 40, and if you go off topic, 30." },
     { type: "story", text: "Three parts that count the same: structure (introduction, turning point, outcome and thread), clarity (simplicity, examples and getting to the point) and fluency (fillers, pauses and pace). Tell it in any order you like. If you say very little, the score can't go above 40, and if you go off topic, 30." },
     { type: "eyeContact", text: "The camera measures, on your phone, how much of the minute you look the avatar in the eyes (40% of the score). Making your case on the topic, fluency and confidence count too. Under 30% eye contact, the score can't go above 45." },
   ],
   lowTitle: "Why did I get a low score?",
-  lowIntro: "Two rules keep the score realistic. “Improvise”, “Tell a story”, “Surprise reading” and “Zero fillers” don't use them, they have their own:",
+  lowIntro: "Two rules keep the score realistic. “Improvise”, “Tell a story”, “Explain it simply”, “Surprise reading” and “Zero fillers” don't use them, they have their own:",
   weakest: {
     name: "Your weakest point weighs more",
     text: "The score isn't a plain average. If you do four things well and one badly, that one pulls the score down more than an average would. For example: 80, 80, 80 and 30 doesn't give 68, it gives 56.",
@@ -208,13 +208,13 @@ const fr: EvaluationGuide = {
   challenges: [
     { type: "improvise", text: "Trois parties qui comptent autant : structure (début, fil et fin), clarté (simplicité, exemples et aller droit au but) et fluidité (tics, pauses et rythme). Pas besoin de suivre un plan. Si tu dis très peu de choses, la note ne dépasse pas 40, et hors sujet, 30." },
     { type: "reading", text: "Les mots ne sont pas les tiens, donc seule ta lecture compte. La note est la moyenne de trois parties : les pauses aux signes, le rythme et lire sans blancs (silences de 5 secondes ou plus). Presque aucune pause aux signes : elle ne dépasse pas 60. Et elle ne peut jamais dépasser ta précision de lecture de plus de 15 points." },
-    { type: "explain", text: "Des mots simples, une comparaison ou un exemple du quotidien, une explication juste et un ordre logique. Un enfant de 12 ans comprendrait ?" },
+    { type: "explain", text: "Deux parties qui comptent autant : explication (des mots simples, des exemples avec des choses connues et des faits corrects) et fluidité (tics, pauses et rythme). Un fait ne fait baisser la note que s'il est faux à coup sûr. Si tu dis très peu de choses, la note ne dépasse pas 40, et hors sujet, 30." },
     { type: "noFillers", text: "Les tics comptent pour 80 points sur 100. Les 20 autres, parler sans blancs (silences de 5 secondes ou plus). Si tu dis très peu de choses, la note ne dépasse pas 40, et hors sujet, 30." },
     { type: "story", text: "Trois parties qui comptent autant : structure (introduction, nœud, dénouement et fil), clarté (simplicité, exemples et aller droit au but) et fluidité (tics, pauses et rythme). Raconte-la dans l'ordre que tu veux. Si tu dis très peu de choses, la note ne dépasse pas 40, et hors sujet, 30." },
     { type: "eyeContact", text: "La caméra mesure, sur ton téléphone, quelle part de la minute tu regardes l'avatar dans les yeux (40 % de la note). Convaincre sur le sujet, la fluidité et l'assurance comptent aussi. Sous 30 % de contact visuel, la note ne dépasse pas 45." },
   ],
   lowTitle: "Pourquoi ma note est basse ?",
-  lowIntro: "Deux règles rendent la note réaliste. « Improvise », « Raconte une histoire », « Lecture surprise » et « Zéro tic de langage » ne les utilisent pas, ils ont les leurs :",
+  lowIntro: "Deux règles rendent la note réaliste. « Improvise », « Raconte une histoire », « Explique simplement », « Lecture surprise » et « Zéro tic de langage » ne les utilisent pas, ils ont les leurs :",
   weakest: {
     name: "Ton point le plus faible pèse plus",
     text: "La note n'est pas une simple moyenne. Si tu réussis quatre choses et en rates une, celle-là fait baisser la note plus qu'une moyenne. Par exemple : 80, 80, 80 et 30 ne donnent pas 68, mais 56.",

@@ -461,7 +461,7 @@ async function evaluateTalk(
   // Two shorter answers at the same time take less than a long one.
   const [talk, fluency] = await Promise.all([
     judgeTalk(type, transcript, prompt, language),
-    judgeFillers(transcript, prompt, language, pauses),
+    judgeFillers(transcript, prompt, language, pauses, type === "explain" ? ["breathe", "surprise", "image"] : undefined),
   ]);
   if (!talk) return null;
   const stuck = input.pauses && stuckSilences(input.pauses, durationSeconds);
@@ -486,7 +486,8 @@ async function evaluateTalk(
       type,
       score,
       dimensions: report.parts.map((part) => ({
-        key: part.key as "structure" | "clarity" | "fluency",
+        // Progress follows clarity; "explanation" is only known here.
+        key: part.key === "explanation" ? "clarity" : (part.key as "structure" | "clarity" | "fluency"),
         score: part.score,
         feedback: part.items.map(text).join(" "),
       })),

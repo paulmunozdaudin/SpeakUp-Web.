@@ -188,7 +188,7 @@ export function fillersReport(input: {
   wordCount: number;
   /** In the order they were said. */
   fillers: { from: number; to: number; word: string }[];
-  starts?: { breathe?: string; question?: string; fact?: string };
+  starts?: ReportItem["starts"];
   offTopic?: boolean;
   stuck?: number[];
 }): { score: number; report: ChallengeReport } {
@@ -275,6 +275,25 @@ export function lineText(copy: ReportCopy, line: ReportLine): string {
       const form = !atOnce ? l.fillersTalking : atOnce === total ? l.fillersOnlyBefore : l.fillersBeforeStarting;
       return put(form, { n: total, time, first: atOnce });
     }
+    case "fillersExplaining": {
+      const [total = 0, seconds = 0, atOnce = 0] = n;
+      if (!atOnce || atOnce === total) return lineText(copy, { code: "fillersTalking", n: [total, seconds, atOnce] });
+      return put(l.beforeExplaining, { n: atOnce, total });
+    }
+    case "hardWords":
+      return capitalized(counted(l.hardWords, n[0] ?? 0)) + ".";
+    case "explanationSummary": {
+      const [words = -1, compare = -1, facts = -1, hard = 0] = n;
+      return capitalized(
+        [
+          hard ? counted(l.hardWords, hard) : words < 0 ? "" : l.wordsSteps[stepOf(words)],
+          compare < 0 ? "" : l.compareSteps[stepOf(compare)],
+          facts < 0 || facts === 100 ? "" : l.wrongFact,
+        ]
+          .filter(Boolean)
+          .join(", "),
+      );
+    }
     case "fillersStory": {
       const [total = 0, seconds = 0, atStart = 0] = n;
       if (!atStart) return lineText(copy, { code: "fillersTalking", n: [total, seconds] });
@@ -295,6 +314,9 @@ export function lineText(copy: ReportCopy, line: ReportLine): string {
     case "storyThread":
     case "scene":
     case "storyPoint":
+    case "words":
+    case "compare":
+    case "facts":
       return l[line.code][stepOf(n[0])];
     case "storySummary":
     case "structureSummary": {

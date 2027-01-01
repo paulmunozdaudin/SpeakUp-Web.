@@ -292,7 +292,7 @@ export interface ChallengeEvaluation {
 }
 
 /** What a challenge's total is made of, in the order of the ring. */
-export type ReportPartKey = "stops" | "pace" | "blanks" | "fillers" | "structure" | "clarity" | "fluency";
+export type ReportPartKey = "stops" | "pace" | "blanks" | "fillers" | "structure" | "clarity" | "explanation" | "fluency";
 
 /** `code`: a fixed sentence, written in the language of the app, with its
  *  numbers (lib/challenge-report). `text`: written by the AI. */
@@ -322,6 +322,7 @@ export type ReportLineCode =
   | "fluencySummary"
   | "storySummary"
   | "storyClarity"
+  | "explanationSummary"
   /* What is judged of a talk; n: its score. */
   | "opening"
   | "thread"
@@ -335,8 +336,13 @@ export type ReportLineCode =
   | "storyThread"
   | "scene"
   | "storyPoint"
+  | "words"
+  | "compare"
+  | "facts"
+  | "hardWords"
   | "fillersTalking"
   | "fillersStory"
+  | "fillersExplaining"
   | "fillersNoneShort"
   | "pausesNone"
   | "pausesGood"
@@ -352,6 +358,9 @@ export interface TranscriptSpan {
   to: number;
 }
 
+/** Ways to open; an explanation has its own two. */
+export type StartKey = "breathe" | "question" | "fact" | "surprise" | "image";
+
 export interface ReportItem {
   key: string;
   score?: number;
@@ -365,7 +374,7 @@ export interface ReportItem {
   /** Hard words and how to say them. */
   swaps?: { said: TranscriptSpan; say: string }[];
   /** Ways to open without fillers, checked against what was said. */
-  starts?: { breathe?: string; question?: string; fact?: string };
+  starts?: Partial<Record<StartKey, string>>;
   /** In "pauses": one well made and where to try another. */
   pauses?: {
     good?: { after: TranscriptSpan; why?: string };

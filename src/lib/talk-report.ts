@@ -41,6 +41,10 @@ const LAYOUTS: Record<TalkType, Layout> = {
     ],
     firstToChange: ["intro", "outcome", "conflict", "storyPoint", "scene", "storyThread", "plain"],
   },
+  explain: {
+    parts: [{ key: "explanation", line: "explanationSummary", criteria: ["words", "compare", "facts"] }],
+    firstToChange: ["facts", "words", "compare"],
+  },
 };
 
 const average = (items: ReportItem[]) => clamp(items.reduce((sum, item) => sum + (item.score ?? 0), 0) / items.length);
@@ -49,19 +53,25 @@ function judgedPart({ key, line, criteria }: Layout["parts"][number], judged: Ju
   const items = criteria.flatMap((criterion): ReportItem[] => {
     const one = judged[criterion];
     if (!one) return [];
-    const { score, line: said, quotes, why, better } = one;
+    const { score, line: said, quotes, why, better, swaps } = one;
     return [
       {
         key: criterion,
         score,
-        line: said ? { text: said } : { code: criterion, n: [score] },
+        line: swaps ? { code: "hardWords", n: [swaps.length] } : said ? { text: said } : { code: criterion, n: [score] },
         ...(quotes ? { quotes } : {}),
         ...(why ? { why } : {}),
         ...(better ? { better } : {}),
+        ...(swaps ? { swaps } : {}),
       },
     ];
   });
-  return { key, score: average(items), line: { code: line, n: items.map((item) => item.score ?? 0) }, items };
+  const n =
+    line === "explanationSummary"
+      ? // −1: that one isn't there.
+        [...criteria.map((criterion) => judged[criterion]?.score ?? -1), judged.words?.swaps?.length ?? 0]
+      : items.map((item) => item.score ?? 0);
+  return { key, score: average(items), line: { code: line, n }, items };
 }
 
 /** Pauses: 70 with a place to try one or when none was made, 100 when they
@@ -115,7 +125,7 @@ export function talkReport(input: {
         ? { code: "fillersNoneShort" }
         : type === "story"
           ? { code: "fillersStory", n: [fillers.length, Math.round(durationSeconds), atStart] }
-          : { code: "fillersTalking", n: [fillers.length, Math.round(durationSeconds), atOnce] },
+          : { code: type === "explain" ? "fillersExplaining" : "fillersTalking", n: [fillers.length, Math.round(durationSeconds), atOnce] },
       ...(details.length ? { items: details } : {}),
     },
     ...(pausesRow ? [pausesRow] : []),
@@ -140,7 +150,7 @@ export function talkReport(input: {
   const scoreOf = (key: Criterion) => talk.criteria[key]?.score ?? 100;
   const change = layout.firstToChange.filter((key) => {
     const one = talk.criteria[key];
-    return one && one.score < 100 && one.better && (one.quotes || one.why);
+    return one && one.score < 100 && one.better && (one.quotes || one.why || one.swaps);
   });
   const lowest = Math.min(...change.map(scoreOf));
   const asLow = change.filter((key) => scoreOf(key) === lowest);

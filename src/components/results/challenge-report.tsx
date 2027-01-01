@@ -27,12 +27,13 @@ const PART_COLOR: Record<ReportPartKey, string> = {
   fillers: "var(--r-fluency)",
   structure: "var(--r-structure)",
   clarity: "var(--r-clarity)",
+  explanation: "var(--r-clarity)",
   fluency: "var(--r-fluency)",
 };
 
 /** The parts with several criteria inside. */
-const isTalk = (key: ReportPartKey): key is "structure" | "clarity" | "fluency" =>
-  key === "structure" || key === "clarity" || key === "fluency";
+const isTalk = (key: ReportPartKey): key is "structure" | "clarity" | "explanation" | "fluency" =>
+  key === "explanation" || key === "structure" || key === "clarity" || key === "fluency";
 
 const SCALE: [ScoreLabelKey, string][] = [
   ["excellent", "90–100"],
