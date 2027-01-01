@@ -303,8 +303,92 @@
   margin-top: 10px;
   text-wrap: pretty;
 }
+.player {
+  margin-top: 14px;
+  padding: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+.play {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #4f46e5;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.play svg {
+  width: 22px;
+  height: 22px;
+}
+.track {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+/* The bar is 6px; the finger has the whole height of the input. */
+.track input {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 32px;
+  margin: -5px 0;
+  background: linear-gradient(var(--r-track), var(--r-track)) center / 100% 6px no-repeat;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.track input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #4f46e5;
+}
+.track p {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--r-gray);
+}
 .said {
-  margin-top: 12px;
+  margin-top: 14px;
+  padding: 18px 16px 20px;
+}
+.saidHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.saidHead h2 {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+.saidHead span {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--r-gray);
+}
+.said > p {
+  margin-top: 14px;
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--r-gray);
+  text-wrap: pretty;
+}
+.said b {
+  font-weight: 800;
+  white-space: nowrap;
 }
 
 .footer {

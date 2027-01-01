@@ -16,6 +16,7 @@ const eslintConfig = defineConfig([
     "video/**",
     // Third-party files, as they come.
     "public/mediapipe/**",
+    "public/lame/**",
   ]),
 ]);
 

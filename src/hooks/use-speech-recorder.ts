@@ -65,6 +65,9 @@ interface UseSpeechRecorderResult {
   /** The same take as recorded by the browser's own recorder, kept as a
    *  backup in case the sample capture came out empty or unusable. */
   getBackupSegment: () => AudioSegment | null;
+  /** The whole take in one file, to listen to it; null when only the
+   *  browser's own recording is left (it can come out cut on iPhones). */
+  getWholeTake: () => Blob | null;
   /** The audio since the last call, while still recording (live use). */
   takeLiveChunk: () => AudioSegment | null;
   start: () => Promise<void>;
@@ -185,6 +188,7 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
   const audioBlobRef = useRef<Blob | null>(null);
   const pcmRef = useRef<PcmCapture | null>(null);
   const segmentsRef = useRef<AudioSegment[]>([]);
+  const wholeTakeRef = useRef<Blob | null>(null);
   const stoppingRef = useRef(false);
   const [level, setLevel] = useState(0);
 
@@ -552,6 +556,7 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
     audioMonitorActiveRef.current = false;
     audioBlobRef.current = null;
     segmentsRef.current = [];
+    wholeTakeRef.current = null;
     stoppingRef.current = false;
     setPauses(null);
     setElapsedSeconds(0);
@@ -733,6 +738,7 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
     // for a recorder to flush its last chunk.
     if (pcmRef.current) {
       segmentsRef.current = pcmRef.current.finish();
+      wholeTakeRef.current = pcmRef.current.whole;
       pcmRef.current = null;
     }
     const recorder = mediaRecorderRef.current;
@@ -774,6 +780,8 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
     return backup ? [backup] : [];
   }, [getBackupSegment]);
 
+  const getWholeTake = useCallback(() => wholeTakeRef.current, []);
+
   const reset = useCallback(() => {
     shouldRunRef.current = false;
     clearRestartTimer();
@@ -785,6 +793,7 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
     discardAudioRecording();
     closeAudio();
     segmentsRef.current = [];
+    wholeTakeRef.current = null;
     void allowScreenOff();
     releaseStream();
     stoppingRef.current = false;
@@ -833,6 +842,7 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
     level,
     getAudioSegments,
     getBackupSegment,
+    getWholeTake,
     takeLiveChunk,
     start,
     pause,

@@ -837,7 +837,10 @@ export const en = {
     },
     report: {
       tabResult: "Result",
-      tabSaid: "What you said",
+      tabAudio: "Your audio",
+      saidTitle: "What you said",
+      listen: "Listen",
+      pauseAudio: "Pause",
       tabs: "Result and what you said",
       continue: "Continue",
       close: "Close",
@@ -1096,7 +1099,7 @@ export const en = {
     points: [
       "Your voice recording and its transcript are sent to OpenAI to be transcribed and analyzed.",
       "In \"Voice + camera\" mode, a few still frames from the camera are sent too.",
-      "We don't keep the audio or the frames, and OpenAI doesn't use them to train its models.",
+      "The audio of some challenges is kept on your device so you can listen to yourself. We don't keep the audio or the frames on our servers, and OpenAI doesn't use them to train its models.",
       "OpenAI may keep the frames and the text for up to 30 days.",
     ],
     microphone: "Eloq needs the microphone to listen to your practice and tell you how to improve.",
@@ -2567,7 +2570,10 @@ export const es: Dictionary = {
     },
     report: {
       tabResult: "Resultado",
-      tabSaid: "Lo que dijiste",
+      tabAudio: "Tu audio",
+      saidTitle: "Lo que dijiste",
+      listen: "Escuchar",
+      pauseAudio: "Pausar",
       tabs: "Resultado y lo que dijiste",
       continue: "Continuar",
       close: "Cerrar",
@@ -2826,7 +2832,7 @@ export const es: Dictionary = {
     points: [
       "Tu grabación de voz y su transcripción se envían a OpenAI para transcribirlas y analizarlas.",
       "En el modo «Voz + cámara», también se envían unos pocos fotogramas de la cámara.",
-      "No guardamos el audio ni los fotogramas, y OpenAI no los usa para entrenar sus modelos.",
+      "El audio de algunos retos se queda en tu dispositivo para que puedas escucharte. No guardamos el audio ni los fotogramas en nuestros servidores, y OpenAI no los usa para entrenar sus modelos.",
       "OpenAI puede conservar los fotogramas y el texto hasta 30 días.",
     ],
     microphone: "Eloq necesita el micrófono para escuchar tu práctica y decirte cómo mejorar.",
@@ -4289,7 +4295,10 @@ export const fr: Dictionary = {
     },
     report: {
       tabResult: "Résultat",
-      tabSaid: "Ce que tu as dit",
+      tabAudio: "Ton audio",
+      saidTitle: "Ce que tu as dit",
+      listen: "Écouter",
+      pauseAudio: "Pause",
       tabs: "Résultat et ce que tu as dit",
       continue: "Continuer",
       close: "Fermer",
@@ -4548,7 +4557,7 @@ export const fr: Dictionary = {
     points: [
       "Ton enregistrement vocal et sa transcription sont envoyés à OpenAI pour être transcrits et analysés.",
       "En mode « Voix + caméra », quelques images fixes de la caméra sont aussi envoyées.",
-      "Nous ne conservons ni l'audio ni les images, et OpenAI ne les utilise pas pour entraîner ses modèles.",
+      "L'audio de certains défis reste sur ton appareil pour que tu puisses t'écouter. Nous ne conservons ni l'audio ni les images sur nos serveurs, et OpenAI ne les utilise pas pour entraîner ses modèles.",
       "OpenAI peut conserver les images et le texte jusqu'à 30 jours.",
     ],
     microphone: "Eloq a besoin du micro pour écouter ton entraînement et te dire comment progresser.",

@@ -8,7 +8,7 @@ import type { LegalContent } from "./types";
 export const privacyContent: LegalContent = {
   es: {
     title: "Política de Privacidad",
-    updated: "Última actualización: 27 de diciembre de 2026",
+    updated: "Última actualización: 1 de enero de 2027",
     intro:
       "Esta política explica qué datos recoge Eloq AI, para qué los usa, con quién los comparte y qué derechos tienes sobre ellos. La hemos escrito intentando reflejar exactamente cómo funciona el producto hoy — sin florituras legales innecesarias.",
     sections: [
@@ -24,7 +24,7 @@ export const privacyContent: LegalContent = {
         paragraphs: [
           "Datos de cuenta (solo si te registras): nombre, email y contraseña. La contraseña nunca la vemos en texto plano — la gestiona Firebase Authentication (Google), nuestro proveedor de cuentas, de forma cifrada.",
           "Respuestas del formulario inicial: tu nombre (si quieres decirlo), dónde nos has conocido, qué te frena al hablar, dónde quieres que se note, cómo hablas hoy (y el resumen que sacamos de ello), qué ritmo quieres llevar y a qué hora prefieres el aviso (en versiones anteriores, también cómo te sientes al hablar). Se guardan en tu dispositivo y, si creas una cuenta, también en tu perfil. Las usamos para llamarte por tu nombre, recomendarte prácticas y programar los avisos. También te preguntamos la edad y cómo te identificas, y puedes no decirlo: esas dos respuestas no se guardan en tu perfil y se borran de tu dispositivo al acabar el formulario. Si lo dejas a medias, todas las respuestas se quedan en tu dispositivo para que sigas donde estabas; pasados 7 días, se borran la próxima vez que abras la app.",
-          "Contenido de tus prácticas: el título y tema que escribes, el modo elegido, la duración, la transcripción de texto de lo que dices, y el informe que genera la IA (puntuaciones, resumen, recomendaciones). No almacenamos el audio de tu voz — se procesa para convertirlo en texto y se descarta.",
+          "Contenido de tus prácticas: el título y tema que escribes, el modo elegido, la duración, la transcripción de texto de lo que dices, y el informe que genera la IA (puntuaciones, resumen, recomendaciones). No almacenamos el audio de tu voz en nuestros servidores: se procesa para convertirlo en texto y se descarta. En las apps de iPhone y Android, el audio de algunos retos se queda además en tu dispositivo para que puedas escucharte: el de los 20 últimos y el primero de cada tipo. La copia de seguridad de tu móvil puede incluirlo. Se borra de ese dispositivo si eliminas la práctica, tu cuenta o la app desde él, y el sistema puede borrarlo si falta espacio.",
           "Cámara (solo si eliges el modo «Voz + cámara»): nunca se activa por defecto y nunca se sube ni se guarda el vídeo. Se extraen unos pocos fotogramas fijos en tu propio navegador y se envían a OpenAI para analizar tu mirada, postura, gestos y presencia. Nosotros no guardamos esos fotogramas ni forman parte de tu historial. OpenAI puede conservarlos hasta 30 días para detectar abusos, o más si la ley le obliga, y no los usa para entrenar sus modelos.",
           "Cámara en el reto «Mírame»: se usa solo dentro de tu dispositivo para saber hacia dónde miras. La imagen se procesa en el propio móvil o navegador y nunca se graba, se sube ni se envía a nadie, tampoco a nosotros; solo se guarda el porcentaje de tiempo que has mirado al personaje, como parte del resultado del reto.",
           "Si practicas sin haber iniciado sesión, tu historial se guarda únicamente en el almacenamiento local de tu propio navegador. No llega a nuestros servidores de forma permanente.",
@@ -42,7 +42,7 @@ export const privacyContent: LegalContent = {
         heading: "3. Cómo se transcribe tu voz",
         paragraphs: [
           "Mientras hablas, el navegador puede mostrarte una transcripción en vivo (la API de reconocimiento de voz de Chrome/Edge). Dependiendo del navegador, esto puede implicar que el audio se envíe al servicio de reconocimiento de voz del fabricante del navegador (por ejemplo, Google en el caso de Chrome) para convertirlo en texto. Ese procesamiento se rige por la política de privacidad de dicho fabricante, no por la nuestra.",
-          "Además, al terminar de grabar, el audio se envía a nuestros servidores y de ahí a OpenAI para transcribirlo con precisión. En las apps de iPhone y Android y en los navegadores sin reconocimiento de voz propio es la única vía. No almacenamos el audio: se descarta en cuanto se obtiene el texto.",
+          "Además, al terminar de grabar, el audio se envía a nuestros servidores y de ahí a OpenAI para transcribirlo con precisión. En las apps de iPhone y Android y en los navegadores sin reconocimiento de voz propio es la única vía. No almacenamos el audio en nuestros servidores: se descarta en cuanto se obtiene el texto.",
         ],
       },
       {
@@ -108,7 +108,7 @@ export const privacyContent: LegalContent = {
   },
   fr: {
     title: "Politique de Confidentialité",
-    updated: "Dernière mise à jour : 27 décembre 2026",
+    updated: "Dernière mise à jour : 1er janvier 2027",
     intro:
       "Cette politique explique quelles données Eloq AI collecte, à quoi elles servent, avec qui elles sont partagées et quels droits tu as sur elles. Nous avons essayé de décrire exactement comment le produit fonctionne aujourd'hui, sans fioritures juridiques inutiles.",
     sections: [
@@ -124,7 +124,7 @@ export const privacyContent: LegalContent = {
         paragraphs: [
           "Données de compte (seulement si tu t'inscris) : nom, email et mot de passe. Nous ne voyons jamais ton mot de passe en clair — il est géré de façon chiffrée par Firebase Authentication (Google), notre fournisseur de comptes.",
           "Réponses au questionnaire de départ : ton prénom (si tu veux le donner), où tu nous as découverts, ce qui te freine quand tu parles, où tu veux que ça se remarque, comment tu parles aujourd'hui (et le résumé que nous en tirons), le rythme que tu veux tenir et l'heure à laquelle tu préfères le rappel (dans les versions précédentes, aussi comment tu te sens quand tu parles). Elles sont conservées sur ton appareil et, si tu crées un compte, aussi dans ton profil. Nous les utilisons pour t'appeler par ton prénom, te recommander des entraînements et programmer les rappels. Nous te demandons aussi ton âge et comment tu t'identifies, et tu peux ne pas le dire : ces deux réponses ne sont pas enregistrées dans ton profil et sont effacées de ton appareil à la fin du questionnaire. Si tu t'arrêtes en route, toutes les réponses restent sur ton appareil pour que tu reprennes où tu en étais ; après 7 jours, elles sont effacées à la prochaine ouverture de l'app.",
-          "Contenu de tes entraînements : le titre et le sujet que tu saisis, le mode choisi, la durée, la transcription textuelle de ce que tu dis, et le rapport généré par l'IA (notes, résumé, recommandations). Nous ne stockons pas l'audio de ta voix — il est converti en texte puis supprimé.",
+          "Contenu de tes entraînements : le titre et le sujet que tu saisis, le mode choisi, la durée, la transcription textuelle de ce que tu dis, et le rapport généré par l'IA (notes, résumé, recommandations). Nous ne stockons pas l'audio de ta voix sur nos serveurs : il est converti en texte puis supprimé. Dans les applications iPhone et Android, l'audio de certains défis reste aussi sur ton appareil pour que tu puisses t'écouter : celui des 20 derniers et le premier de chaque type. La sauvegarde de ton téléphone peut l'inclure. Il est effacé de cet appareil si tu y supprimes l'entraînement, ton compte ou l'application, et le système peut l'effacer s'il manque de place.",
           "Caméra (seulement si tu choisis le mode « Voix + caméra ») : elle n'est jamais activée par défaut et la vidéo n'est jamais envoyée ni conservée. Quelques images fixes sont extraites directement dans ton navigateur et envoyées à OpenAI pour analyser ton regard, ta posture, tes gestes et ta présence. Nous ne conservons pas ces images et elles ne font pas partie de ton historique. OpenAI peut les conserver jusqu'à 30 jours pour détecter les abus, ou plus longtemps si la loi l'y oblige, et ne les utilise pas pour entraîner ses modèles.",
           "Caméra dans le défi « Regarde-moi » : elle sert uniquement, sur ton appareil, à savoir où tu regardes. L'image est traitée sur le téléphone ou dans le navigateur et n'est jamais enregistrée, envoyée ni transmise à qui que ce soit, y compris à nous ; seul le pourcentage de temps passé à regarder le personnage est conservé, dans le résultat du défi.",
           "Si tu t'entraînes sans être connecté, ton historique est stocké uniquement dans le stockage local de ton propre navigateur. Il n'atteint jamais nos serveurs de façon permanente.",
@@ -142,7 +142,7 @@ export const privacyContent: LegalContent = {
         heading: "3. Comment ta voix est transcrite",
         paragraphs: [
           "Pendant que tu parles, ton navigateur peut afficher une transcription en direct (l'API de reconnaissance vocale de Chrome/Edge). Selon le navigateur, cela peut signifier que ton audio est envoyé au service de reconnaissance vocale de l'éditeur du navigateur (par exemple Google pour Chrome) pour le convertir en texte. Ce traitement est régi par la politique de confidentialité de cet éditeur, pas par la nôtre.",
-          "De plus, à la fin de l'enregistrement, l'audio est envoyé à nos serveurs, puis à OpenAI, pour être transcrit avec précision. Dans les applications iPhone et Android et dans les navigateurs sans reconnaissance vocale intégrée, c'est la seule voie. Nous ne conservons pas l'audio : il est supprimé dès que le texte est obtenu.",
+          "De plus, à la fin de l'enregistrement, l'audio est envoyé à nos serveurs, puis à OpenAI, pour être transcrit avec précision. Dans les applications iPhone et Android et dans les navigateurs sans reconnaissance vocale intégrée, c'est la seule voie. Nous ne conservons pas l'audio sur nos serveurs : il est supprimé dès que le texte est obtenu.",
         ],
       },
       {
@@ -208,7 +208,7 @@ export const privacyContent: LegalContent = {
   },
   en: {
     title: "Privacy Policy",
-    updated: "Last updated: December 27, 2026",
+    updated: "Last updated: January 1, 2027",
     intro:
       "This policy explains what data Eloq AI collects, what we use it for, who we share it with, and what rights you have over it. We've tried to describe exactly how the product works today, without unnecessary legal padding.",
     sections: [
@@ -224,7 +224,7 @@ export const privacyContent: LegalContent = {
         paragraphs: [
           "Account data (only if you sign up): name, email and password. We never see your password in plain text — it's handled encrypted by Firebase Authentication (Google), our account provider.",
           "Your answers to the first questions: your name (if you want to say it), where you heard about us, what holds you back when you speak, where you want it to show, how you speak today (and the summary we work out from it), the pace you want to keep and the time you prefer for the reminder (in earlier versions, also how you feel when you speak). They are kept on your device and, if you create an account, also in your profile. We use them to call you by your name, recommend practices to you and schedule the reminders. We also ask your age and how you identify, and you can choose not to say: those two answers are not saved in your profile and are deleted from your device when you finish the questions. If you stop halfway, all your answers stay on your device so you can carry on where you were; after 7 days, they are deleted the next time you open the app.",
-          "Practice content: the title and topic you enter, the mode you choose, duration, the text transcript of what you said, and the AI-generated report (scores, summary, recommendations). We do not store your voice audio — it's processed into text and discarded.",
+          "Practice content: the title and topic you enter, the mode you choose, duration, the text transcript of what you said, and the AI-generated report (scores, summary, recommendations). We do not store your voice audio on our servers: it's processed into text and discarded. In the iPhone and Android apps, the audio of some challenges also stays on your device so you can listen to yourself: the last 20 and the first of each type. Your phone's backup may include it. It is deleted from that device if you delete the practice, your account or the app on it, and the system may clear it when space runs low.",
           "Camera (only if you choose \"Voice + camera\"): it's never turned on by default, and the video itself is never uploaded or kept. A handful of still frames are extracted right in your browser and sent to OpenAI to analyze your eye contact, posture, gestures and presence. We don't keep those frames and they're never part of your history. OpenAI may keep them for up to 30 days to detect abuse, or longer if the law requires it, and doesn't use them to train its models.",
           "Camera in the \"Look at me\" challenge: it is used only on your device, to tell where you are looking. The image is processed on the phone or in the browser and is never recorded, uploaded or sent to anyone, us included; only the share of time you looked at the character is kept, as part of the challenge result.",
           "If you practice without logging in, your history is stored only in your own browser's local storage. It never reaches our servers permanently.",
@@ -242,7 +242,7 @@ export const privacyContent: LegalContent = {
         heading: "3. How your voice gets transcribed",
         paragraphs: [
           "While you speak, your browser may show a live transcript (Chrome/Edge's speech recognition API). Depending on the browser, this may mean your audio is sent to that browser vendor's own speech-recognition service (for example, Google in Chrome's case) to convert it to text. That processing is governed by that vendor's own privacy policy, not ours.",
-          "In addition, when you finish recording, the audio is sent to our servers and from there to OpenAI to be transcribed accurately. In the iPhone and Android apps and in browsers without their own speech recognition, this is the only path. We don't store the audio: it is discarded as soon as the text is obtained.",
+          "In addition, when you finish recording, the audio is sent to our servers and from there to OpenAI to be transcribed accurately. In the iPhone and Android apps and in browsers without their own speech recognition, this is the only path. We don't store the audio on our servers: it is discarded as soon as the text is obtained.",
         ],
       },
       {

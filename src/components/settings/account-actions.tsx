@@ -9,6 +9,7 @@ import { useDict } from "@/lib/i18n";
 import { isNativeApp } from "@/lib/native";
 import { appleCodeForAccountDeletion } from "@/lib/social-auth";
 import { signOut } from "@/services/auth.service";
+import { deleteTakesOf } from "@/lib/take-audio";
 import { cn } from "@/utils/cn";
 
 /** Deleting the account and, in Settings, signing out. In the apps it is
@@ -43,6 +44,7 @@ export function AccountActions({ withSignOut = false }: { withSignOut?: boolean 
       setBusy(false);
       return;
     }
+    if (user) void deleteTakesOf(user.id);
     await signOut().catch(() => {});
     router.push(isNativeApp() ? "/home" : "/");
   }

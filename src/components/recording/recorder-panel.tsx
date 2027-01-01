@@ -38,6 +38,8 @@ interface RecorderPanelProps {
     pauses?: PauseEvent[],
     /** See measureStops; undefined when the stops couldn't be measured. */
     stopPieces?: StopPiece[],
+    /** The whole take (WAV), to listen to it. */
+    voice?: Blob,
   ) => void;
   /** Surprise reading: also find where the reader stopped. */
   measureStops?: boolean;
@@ -88,6 +90,7 @@ interface FailedTake {
   frames?: CapturedFrame[];
   measureStops?: boolean;
   measurePauses?: number;
+  voice?: Blob;
 }
 
 /** Turns a take's audio into text: the sample capture first, then the
@@ -368,6 +371,7 @@ export function RecorderPanel({
         frames: framesRef.current,
         measureStops,
         measurePauses,
+        voice: recorder.getWholeTake() ?? undefined,
       };
       if (take.segments.length || take.backup) setTranscribing(true);
       const result = await transcribeTake(take, language);
@@ -393,7 +397,7 @@ export function RecorderPanel({
       // Stops only count against the text that came from this same audio,
       // never against the browser's live one.
       const stopPieces = transcript === result.text ? result.stopPieces : undefined;
-      onFinish(transcript, elapsed, take.frames, take.pauses, stopPieces);
+      onFinish(transcript, elapsed, take.frames, take.pauses, stopPieces, take.voice);
     }, STOP_GRACE_MS);
     return () => {
       cancelled = true;
@@ -427,7 +431,7 @@ export function RecorderPanel({
     setEmptyTake(false);
     setFailure(null);
     const stopPieces = transcript === result.text ? result.stopPieces : undefined;
-    onFinish(transcript, take.elapsed, take.frames, take.pauses, stopPieces);
+    onFinish(transcript, take.elapsed, take.frames, take.pauses, stopPieces, take.voice);
   }
 
   const retryButton = emptyTake && !recorder.error && canRetry && (

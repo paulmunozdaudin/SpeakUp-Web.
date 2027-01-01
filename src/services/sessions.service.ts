@@ -45,6 +45,7 @@ import { FREE_PRACTICES } from "@/lib/plans";
 import { isNativeApp } from "@/lib/native";
 import { getDevicePremium } from "@/lib/purchases";
 import { sessionsCache } from "@/lib/sessions-cache";
+import { deleteTake, moveTakes } from "@/lib/take-audio";
 
 const LOCAL_KEY = "eloq-sessions";
 const GUEST_USER_ID = "guest";
@@ -289,6 +290,7 @@ export async function moveGuestSessionsToAccount(): Promise<number> {
     await batch.commit();
     localStorage.setItem(DEVICE_COUNT_KEY, String(Math.max(devicePracticeCount(), local.length)));
     writeLocal([]);
+    void moveTakes(local.map((session) => session.id), account.userId);
     await listSessions();
     window.dispatchEvent(new Event(SESSIONS_CHANGED_EVENT));
     return local.length;
@@ -306,10 +308,12 @@ export async function deleteSession(id: string): Promise<void> {
   const account = await getAccount();
   if (!account) {
     writeLocal(readLocal().filter((s) => s.id !== id));
+    void deleteTake(id);
     return;
   }
 
   await deleteDoc(doc(practices(account.db, account.userId), id));
+  void deleteTake(id);
 }
 
 /* ── Derived data ────────────────────────────────────────────────────── */

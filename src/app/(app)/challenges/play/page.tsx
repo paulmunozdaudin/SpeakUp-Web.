@@ -39,6 +39,7 @@ import { PAUSE_SECONDS } from "@/lib/spoken-pauses";
 import { findFillers } from "@/services/analysis/fillers";
 import { checkFreeQuota, QuotaExceededError } from "@/services/sessions.service";
 import { paywallHref } from "@/lib/paywall-entry";
+import { keepTake } from "@/lib/take-audio";
 import type { PauseEvent } from "@/hooks/use-speech-recorder";
 import type { AudioSegment } from "@/lib/pcm-capture";
 import type { StopPiece } from "@/lib/reading-stops";
@@ -182,6 +183,7 @@ export default function ChallengePlayPage() {
     _frames?: unknown,
     pauses?: PauseEvent[],
     stopPieces?: StopPiece[],
+    voice?: Blob,
   ) {
     if (!pick) return;
     if (durationSeconds < MIN_SPEECH_SECONDS) {
@@ -238,6 +240,8 @@ export default function ChallengePlayPage() {
         },
       });
       tracker.complete(session);
+      // Not waited for: the result opens just as fast.
+      if (voice && session.analysis.challengeEval?.report) keepTake(session, type, voice);
       router.push(`/results/${session.id}`);
     } catch (e) {
       tracker.stage("error");

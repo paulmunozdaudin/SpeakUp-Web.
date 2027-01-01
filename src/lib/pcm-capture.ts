@@ -83,6 +83,15 @@ class Resampler {
   }
 }
 
+function toPcm(samples: Float32Array): Int16Array {
+  const pcm = new Int16Array(samples.length);
+  for (let i = 0; i < pcm.length; i++) {
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    pcm[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+  }
+  return pcm;
+}
+
 export function encodeWav(samples: Int16Array): Blob {
   const header = new ArrayBuffer(44);
   const view = new DataView(header);
@@ -120,6 +129,9 @@ export class PcmCapture {
   /** Where the recording was paused and resumed (in 16 kHz samples). */
   private breaks: number[] = [];
   private recording = false;
+  /** The whole take in one WAV, silences included, once finished. Null when
+   *  there is no sound in it. */
+  whole: Blob | null = null;
   /** Level of the latest block (0–1), for the on-screen meter. */
   level = 0;
 
@@ -237,7 +249,9 @@ export class PcmCapture {
       offset += block.length;
     }
     this.blocks = [];
-    return splitIntoSegments(all, this.breaks);
+    const segments = splitIntoSegments(all, this.breaks);
+    this.whole = segments.length ? encodeWav(toPcm(all)) : null;
+    return segments;
   }
 
   dispose() {
@@ -312,13 +326,8 @@ function splitIntoSegments(samples: Float32Array, breaks: number[] = []): AudioS
     for (let f = cuts[c]; f < cuts[c + 1]; f++) if (rms[f] >= voice) speechFrames++;
     const speechSeconds = Math.round(speechFrames * 0.03 * 10) / 10;
     if (speechSeconds < 0.6 && !keepAll) continue;
-    const pcm = new Int16Array(to - from);
-    for (let i = 0; i < pcm.length; i++) {
-      const s = Math.max(-1, Math.min(1, samples[from + i]));
-      pcm[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
-    }
     segments.push({
-      blob: encodeWav(pcm),
+      blob: encodeWav(toPcm(samples.subarray(from, to))),
       seconds: Math.round(((to - from) / PCM_RATE) * 10) / 10,
       speechSeconds,
       breaks: breaks.filter((at) => at >= from && at < to).map((at) => (at - from) / PCM_RATE),

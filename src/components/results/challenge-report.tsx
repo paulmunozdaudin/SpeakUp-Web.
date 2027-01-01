@@ -17,6 +17,7 @@ import { scoreLabelKey, type ScoreLabelKey } from "@/utils/score";
 import { FillersCard } from "./fillers-card";
 import { TalkCard } from "./talk-card";
 import { ScorePartsRing } from "./score-parts-ring";
+import { useTake, YourAudio } from "./your-audio";
 import s from "./challenge-report.module.css";
 
 /** Purple, green and coral, each with its meaning (never for anything else). */
@@ -45,8 +46,8 @@ const SCALE: [ScoreLabelKey, string][] = [
 
 /**
  * The result of a challenge with the new report: the score and its parts
- * in one block, everything else in a row under it, and what was said in a
- * second tab.
+ * in one block, everything else in a row under it, and the audio with what
+ * was said in a second tab.
  */
 export function ChallengeReportView({
   session,
@@ -59,7 +60,7 @@ export function ChallengeReportView({
 }) {
   const d = useDict();
   const copy = d.challenges.report;
-  const [tab, setTab] = useState<"result" | "said">("result");
+  const [tab, setTab] = useState<"result" | "audio">("result");
   const [copied, setCopied] = useState(false);
   const [explaining, setExplaining] = useState(false);
   const close = useCallback(() => setExplaining(false), []);
@@ -67,6 +68,7 @@ export function ChallengeReportView({
   const up = pointsUp(session, sessions);
   const { score } = evaluation;
   const shares = partShares(report.parts);
+  const take = useTake(session);
 
   return (
     <div className={s.page}>
@@ -100,9 +102,9 @@ export function ChallengeReportView({
       </p>
 
       <div className={s.tabs} role="tablist" aria-label={copy.tabs}>
-        {(["result", "said"] as const).map((key) => (
+        {(["result", "audio"] as const).map((key) => (
           <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>
-            {key === "result" ? copy.tabResult : copy.tabSaid}
+            {key === "result" ? copy.tabResult : copy.tabAudio}
           </button>
         ))}
       </div>
@@ -154,9 +156,9 @@ export function ChallengeReportView({
         ))}
       </div>
 
-      {tab === "said" && (
-        <div role="tabpanel" className={cn(s.card, s.said)}>
-          <p className={cn(s.text, "selectable whitespace-pre-wrap")}>{session.analysis.transcript}</p>
+      {tab === "audio" && (
+        <div role="tabpanel">
+          <YourAudio take={take} transcript={session.analysis.transcript} fillers={report.fillers} />
         </div>
       )}
 

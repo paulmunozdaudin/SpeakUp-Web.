@@ -45,7 +45,7 @@ export const parentsContent: LegalContent = {
       {
         heading: "Privacidad y seguridad",
         paragraphs: [
-          "Eloq no muestra anuncios. Las grabaciones se usan para analizar cómo habla y darle su nota y sus consejos.",
+          "Eloq no muestra anuncios. Las grabaciones se usan para analizar cómo habla y darle su nota y sus consejos. El audio de algunos retos se queda en su dispositivo para que pueda escucharse.",
           "La cuenta y todos sus datos se pueden borrar en cualquier momento desde Ajustes. Más detalles en nuestra Política de privacidad: eloq-oral.com/privacy.",
         ],
       },
@@ -94,7 +94,7 @@ export const parentsContent: LegalContent = {
       {
         heading: "Privacy and safety",
         paragraphs: [
-          "Eloq shows no ads. Recordings are used to analyse how they speak and give them their score and tips.",
+          "Eloq shows no ads. Recordings are used to analyse how they speak and give them their score and tips. The audio of some challenges stays on their device so they can listen to themselves.",
           "The account and all its data can be deleted at any time from Settings. More in our Privacy Policy: eloq-oral.com/privacy.",
         ],
       },
@@ -143,7 +143,7 @@ export const parentsContent: LegalContent = {
       {
         heading: "Confidentialité et sécurité",
         paragraphs: [
-          "Eloq n'affiche aucune publicité. Les enregistrements servent à analyser sa façon de parler et à lui donner sa note et ses conseils.",
+          "Eloq n'affiche aucune publicité. Les enregistrements servent à analyser sa façon de parler et à lui donner sa note et ses conseils. L'audio de certains défis reste sur son appareil pour pouvoir le réécouter.",
           "Le compte et toutes ses données peuvent être supprimés à tout moment depuis les Réglages. Plus de détails dans notre Politique de confidentialité : eloq-oral.com/privacy.",
         ],
       },
