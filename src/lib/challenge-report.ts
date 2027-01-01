@@ -20,6 +20,12 @@ export const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
 
 /* ── Measures ────────────────────────────────────────────────────────── */
 
+/** The score of a pace so many words per minute out of its range. */
+export const paceScore = (off: number) => clamp(100 - off * POINTS_PER_PACE_WORD);
+/** From here up it is only a bit fast or a bit slow: "too slow" doesn't go
+ *  with a 99. */
+const BIT_OFF_SCORE = 75;
+
 /** Words per minute that are easy to follow when reading aloud. */
 export const READING_PACE = { from: 130, to: 170 };
 /** Points lost for each mark read straight through. */
@@ -135,8 +141,8 @@ export function readingReport(input: {
   const off = Math.max(READING_PACE.from - wordsPerMinute, wordsPerMinute - READING_PACE.to, 0);
   parts.push({
     key: "pace",
-    score: clamp(100 - off * POINTS_PER_PACE_WORD),
-    line: { code: !off ? "paceGood" : wordsPerMinute > READING_PACE.to ? "paceFast" : "paceSlow" },
+    score: paceScore(off),
+    line: { code: !off ? "paceGood" : wordsPerMinute > READING_PACE.to ? "paceFast" : "paceSlow", ...(off ? { n: [paceScore(off)] } : {}) },
     items: [{ key: "pace", line: { code: "wordsPerMinute", n: [wordsPerMinute] } }],
   });
 
@@ -240,6 +246,11 @@ export function joinList(items: (string | number)[], and: string): string {
 
 /** 100, 70, 40, 0 → 0, 1, 2, 3. */
 const stepOf = (score = 0) => (score >= 100 ? 0 : score >= 70 ? 1 : score >= 40 ? 2 : 3);
+/** Whether it fits in one line beside the dot of a part on a 360 screen: the
+ *  width of its letters, in ems. */
+const ONE_LINE = 15.9;
+const fitsOneLine = (text: string) =>
+  [...text].reduce((sum, letter) => sum + (/[ijlI.,;:'’]/.test(letter) ? 0.25 : /[ \u00a0]/.test(letter) ? 0.25 : /[fr]/.test(letter) ? 0.36 : letter === "t" ? 0.42 : /[mwMW]/.test(letter) ? 0.86 : 0.57), 0) <= ONE_LINE;
 const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export function lineText(copy: ReportCopy, line: ReportLine): string {
@@ -271,6 +282,7 @@ export function lineText(copy: ReportCopy, line: ReportLine): string {
       return n[0] ? put(l.fillersInSeconds, { n: n[0], seconds: n[1] }) : l.fillersNoneShort;
     case "fillersTalking": {
       const [total = 0, seconds = 0, atOnce = 0] = n;
+      if (!total) return `${l.fillersNoneShort}.`;
       const time = seconds === 60 ? l.inAMinute : put(l.inSeconds, { n: seconds });
       const form = !atOnce ? l.fillersTalking : atOnce === total ? l.fillersOnlyBefore : l.fillersBeforeStarting;
       return put(form, { n: total, time, first: atOnce });
@@ -300,8 +312,13 @@ export function lineText(copy: ReportCopy, line: ReportLine): string {
       return put(total === 1 ? l.storyOnly : atStart === total ? l.storyAll : atStart === 1 ? l.storyOne : l.storySome, { n: atStart, total });
     }
     case "talkingFast":
-    case "talkingSlow":
-      return put(l[line.code], { n: n[0] });
+    case "talkingSlow": {
+      const bit = line.code === "talkingFast" ? l.talkingBitFast : l.talkingBitSlow;
+      return put(n[1] >= BIT_OFF_SCORE ? bit : l[line.code], { n: n[0] });
+    }
+    case "paceFast":
+    case "paceSlow":
+      return n[0] >= BIT_OFF_SCORE ? (line.code === "paceFast" ? l.paceBitFast : l.paceBitSlow) : l[line.code];
     case "opening":
     case "thread":
     case "ending":
@@ -329,21 +346,35 @@ export function lineText(copy: ReportCopy, line: ReportLine): string {
         const at = names.filter((_, i) => stepOf(n[i]) === step);
         return at.length && (step || at.length === names.length) ? [put(steps[step], { list: joinList(at, copy.and) })] : [];
       });
-      return capitalized(groups.join("; "));
+      return capitalized(groups.join(copy.semicolon));
     }
     case "storyClarity":
     case "claritySummary": {
-      const said = [l.plainSteps, line.code === "storyClarity" ? l.sceneSteps : l.examplesSteps, l.toPointSteps].map((steps, i) => ({ text: steps[stepOf(n[i])], good: n[i] === 100 }));
-      const good = said.filter((one) => one.good).map((one) => one.text);
-      const bad = said.filter((one) => !one.good).map((one) => one.text);
-      return capitalized([good.length ? joinList(good, copy.and) : "", joinList(bad, copy.and)].filter(Boolean).join("; "));
+      const said = [l.plainSteps, line.code === "storyClarity" ? l.sceneSteps : l.examplesSteps, l.toPointSteps].map((steps, i) => ({ text: steps[stepOf(n[i])], step: stepOf(n[i]) }));
+      const good = said.filter((one) => !one.step);
+      const bad = said.filter((one) => one.step);
+      // It has one line, and each thing has its own row below: as many as fit,
+      // the lowest first.
+      const upToFit = (texts: typeof said) =>
+        joinList(
+          [...texts]
+            .sort((a, b) => b.step - a.step)
+            .reduce<typeof said>((fit, one) => {
+              const next = texts.filter((other) => other === one || fit.includes(other));
+              return !fit.length || fitsOneLine(joinList(next.map((other) => other.text), copy.and)) ? next : fit;
+            }, [])
+            .map((one) => one.text),
+          copy.and,
+        );
+      const all = [good, bad].filter((some) => some.length).map((some) => joinList(some.map((one) => one.text), copy.and)).join(copy.semicolon);
+      return capitalized(fitsOneLine(all) ? all : upToFit(bad.length ? bad : good));
     }
     case "fluencySummary": {
-      const [total = 0, pace = 0, stuck = 0] = n;
+      const [total = 0, pace = 0, stuck = 0, score = 0] = n;
       return [
         total ? counted(l.fillersCount, total) : l.fillersNoneShort,
         stuck ? counted(l.stuckTimes, stuck).toLowerCase() : "",
-        [l.paceGood, l.paceFast, l.paceSlow][pace].toLowerCase(),
+        lineText(copy, { code: (["paceGood", "paceFast", "paceSlow"] as const)[pace], n: [score] }).toLowerCase(),
       ]
         .filter(Boolean)
         .join(", ");

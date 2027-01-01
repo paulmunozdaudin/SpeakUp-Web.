@@ -7,6 +7,7 @@ import { useDict } from "@/lib/i18n";
 import { fill } from "@/lib/challenges";
 import { analyzeTranscript } from "@/services/analysis/engine";
 import type { SpeechLanguage } from "@/types";
+import { cn } from "@/utils/cn";
 
 /** What was just recorded: lets the wait show real facts about the take. */
 export interface AnalyzingTake {
@@ -14,8 +15,8 @@ export interface AnalyzingTake {
   durationSeconds: number;
   language: SpeechLanguage;
   /** The fillers as the result will count them, when it doesn't use the
-   *  general list. */
-  fillers?: string[];
+   *  general list; null when it isn't settled yet, and nothing is said. */
+  fillers?: string[] | null;
 }
 
 /** How long an analysis usually takes (a 1-minute challenge about 4 s, a
@@ -65,7 +66,7 @@ export function AnalyzingOverlay({ take, expectedMs = DEFAULT_EXPECTED_MS }: { t
           label: p.analyzingStats.perMinute,
           note: p.analyzingStats[stats.paceVerdict],
         },
-        {
+        ...(take?.fillers === null ? [] : [{
           value: fillerTotal,
           label: p.analyzingStats.fillers,
           note:
@@ -74,7 +75,7 @@ export function AnalyzingOverlay({ take, expectedMs = DEFAULT_EXPECTED_MS }: { t
               : topFiller
                 ? fill(p.analyzingStats.topFiller, { word: topFiller })
                 : null,
-        },
+        }]),
       ]
     : [];
 
@@ -127,7 +128,7 @@ export function AnalyzingOverlay({ take, expectedMs = DEFAULT_EXPECTED_MS }: { t
           <p className="text-center text-[12px] font-semibold uppercase tracking-[0.12em] text-muted">
             {p.analyzingWhatYouSaid}
           </p>
-          <div className="mt-3 grid grid-cols-3 gap-2.5">
+          <div className={cn("mt-3 grid gap-2.5", tiles.length === 2 ? "grid-cols-2" : "grid-cols-3")}>
             {tiles.map((tile, i) => (
               <motion.div
                 key={tile.label}

@@ -36,7 +36,7 @@ import {
 import { AnalyzingOverlay, type AnalyzingTake } from "@/components/recording/analyzing-overlay";
 import { analyzeAndSave, wantsReport } from "@/services/analysis.service";
 import { PAUSE_SECONDS } from "@/lib/spoken-pauses";
-import { findFillers } from "@/services/analysis/fillers";
+import { findFillers, type FoundFiller } from "@/services/analysis/fillers";
 import { checkFreeQuota, QuotaExceededError } from "@/services/sessions.service";
 import { paywallHref } from "@/lib/paywall-entry";
 import { keepTake } from "@/lib/take-audio";
@@ -50,6 +50,10 @@ import { useScreen } from "@/hooks/use-screen";
 import { practiceKind } from "@/lib/practice-tracking";
 import { useImmersive } from "@/hooks/use-immersive";
 import { primeAudio } from "@/hooks/use-speech-recorder";
+
+/** For the wait; null while a word is in doubt: the result will settle it, and
+ *  the number could change. */
+const surelyFillers = (found: FoundFiller[]) => (found.some((hit) => hit.doubt) ? null : found.map((hit) => hit.word));
 
 /** Same floor as /practice and /api/analyze. */
 const MIN_SPEECH_SECONDS = 30;
@@ -197,7 +201,7 @@ export default function ChallengePlayPage() {
       durationSeconds,
       language: language,
       ...((type === "noFillers" || isTalk(type)) && wantsReport()
-        ? { fillers: findFillers(transcript, language).filter((hit) => hit.filler).map((hit) => hit.word) }
+        ? { fillers: surelyFillers(findFillers(transcript, language)) }
         : {}),
     });
     setAnalyzing(true);

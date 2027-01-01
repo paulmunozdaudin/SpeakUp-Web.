@@ -8,7 +8,7 @@
 import type { SpeechLanguage } from "@/types";
 import { findFillers } from "@/services/analysis/fillers";
 import { plainWords } from "@/lib/reading-stops";
-import { isNumberWord, isOrdinary, sameRoot } from "./ordinary-words";
+import { isNumberWord, isOrdinary, opensComment, sameRoot } from "./ordinary-words";
 
 const MAX_WORDS = 30;
 
@@ -57,33 +57,67 @@ export function onlyWhatWasSaid(sentence: string, said: string, language: Speech
 /** "Two reasons" or "both of the two" count what the speaker says: they
  *  aren't figures. */
 const FEW = /^(dos|tres|two|three|deux|trois)$/;
-const COUNTED = /^(razon|idea|motivo|cosa|frase|palabra|parte|reason|thing|sentence|word|part|raison|chose|phrase|mot)/;
+const COUNTED = /^(razon|idea|motivo|cosa|frase|palabra|parte|reason|thing|sentence|word|part|raison|chose|phrase|mot|escena|ejemplo|imagen|historia|momento|detalle|punto|paso|motif|scene|example|image|story|moment|detail|point|step|exemple|histoire|etape)/;
 
 const POINTED = /^(las|los|tus|estas|estos|the|your|these|les|tes|ces)$/;
 const UNITS = /^(ano|mese?|dia|semana|hora|minuto|vece|euro|kilometro|year|month|day|week|hour|minute|time|mile|an|mois|jour|semaine|heure|fois)s?$/;
 
-/** Any figure, name or place that wasn't said. */
-function bringsData(text: string, said: string, language: SpeechLanguage, example: boolean): boolean {
+/** An example in the speaker's voice, a comment about the talk, a piece of
+ *  advice ("Adelanta al empezar…"), what is right when a fact was wrong (its
+ *  figures can't have been said) or just some words. */
+type Kind = "example" | "comment" | "advice" | "correction" | "words";
+
+/** "Apruebas", "Arrancaste": said to the speaker. Names with that ending
+ *  aren't. */
+const TO_YOU = /^\p{L}{2,}(?:[ae]s|[ai]ste)$/u;
+const NAMES = new Set(
+  list(
+    `lucas matias tomas nicolas elias jonas isaias zacarias andreas judas barrabas honduras caracas asturias canarias bahamas maldivas
+    filipinas malvinas antillas texas vegas dallas atenas londres andres mercedes reyes flandes andes dolores angeles lourdes ulises
+    hercules moises aristoteles socrates buenos gales alpes cervantes caceres james charles torres flores cortes paredes rosales`,
+  ),
+);
+
+/** Any figure, name or place that wasn't said. A comment about the talk
+ *  can only open with a word of the kind comments use: with a capital letter,
+ *  any other could be a name. */
+function bringsData(text: string, said: string, language: SpeechLanguage, kind: Kind): boolean {
   const words = plainWords(text);
   const known = new Set(plainWords(said));
   const isFigure = (word: string, i: number) => {
     const next = words[i + 1] ?? "";
     if (/^(medi[oa]|demi|half)$/.test(word) && UNITS.test(next)) return !known.has(word);
     if (known.has(word) || !isNumberWord(word, language)) return false;
-    if (FEW.test(word) && COUNTED.test(next)) return false;
-    return example || /\d/.test(word) || !POINTED.test(words[i - 1] ?? "") || UNITS.test(next);
+    // "En mitad de la acción", "a mitad del camino".
+    if (word === "mitad" && /^(en|a)$/.test(words[i - 1] ?? "")) return false;
+    if (!FEW.test(word)) return true;
+    // "las dos se entienden", "las dos entran" count what was just said; "tus
+    // dos hijos" doesn't.
+    const alone = !next || SMALL_WORDS[language].has(next) || (language === "es" && /[aeo]n$/.test(next));
+    const counts = COUNTED.test(next) || (kind !== "example" && alone && POINTED.test(words[i - 1] ?? ""));
+    return !counts;
   };
-  if (words.some(isFigure)) return true;
+  if (kind !== "correction" && words.some(isFigure)) return true;
   for (const match of text.matchAll(/\p{Lu}[\p{L}\p{M}'’]*/gu)) {
     if (plainWords(match[0]).every((word) => known.has(word) || SMALL_WORDS[language].has(word))) continue;
     const opens = /(?:^|[.?!…:]\s+)[¿¡«"“]*$/.test(text.slice(0, match.index));
     if (!opens) return true;
+    if (kind === "example" || kind === "words") continue;
+    const [next = ""] = plainWords(text.slice(match.index + match[0].length));
+    const fits = (word: string) =>
+      known.has(word) ||
+      opensComment(bare(word, language), language) ||
+      (kind === "advice" && SMALL_WORDS[language].has(next)) ||
+      (language === "es" && TO_YOU.test(word) && !NAMES.has(word));
+    if (!plainWords(match[0]).every(fits)) return true;
   }
   return false;
 }
 
-/** For the model's comments, which need words of their own. */
-export const addsNoData = (text: string, said: string, language: SpeechLanguage) => !bringsData(text, said, language, false);
+/** For the model's comments, which need words of their own; "words" when it
+ *  isn't a sentence. */
+export const addsNoData = (text: string, said: string, language: SpeechLanguage, kind: Exclude<Kind, "example"> = "comment") =>
+  !bringsData(text, said, language, kind);
 
 /** "l'école" is "école": what goes before doesn't matter. */
 const bare = (word: string, language: SpeechLanguage) => (language === "fr" ? word.replace(/^(?:[ldjmtsnc]|qu|jusqu|lorsqu|puisqu)'(?=.)/, "") : word);
@@ -113,7 +147,7 @@ const MAX_GAPS = 4;
  * object or event can be made up. Where something is missing, "___".
  */
 export function inventsNothing(text: string, said: string, language: SpeechLanguage): boolean {
-  if (bringsData(text, said, language, true)) return false;
+  if (bringsData(text, said, language, "example")) return false;
   if ((text.match(/_{2,}/g) ?? []).length > MAX_GAPS) return false;
   // "a las ___ semanas": what is counted goes with the gap.
   const words = plainWords(text.replace(/_{2,}\s+\p{L}+/gu, (gap) => (UNITS.test(plainWords(gap)[0] ?? "") ? " " : gap)).replace(/_+/g, " ")).map(

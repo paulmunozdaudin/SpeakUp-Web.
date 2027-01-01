@@ -5,13 +5,12 @@
  */
 
 import type { ChallengeReport, ReportItem, ReportLineCode, ReportPart, ReportPartKey } from "@/types";
-import { clamp, fillersSummary, reportScore, STUCK_SCORES, talkCaps } from "@/lib/challenge-report";
+import { clamp, fillersSummary, paceScore, reportScore, STUCK_SCORES, talkCaps } from "@/lib/challenge-report";
 import type { JudgedFillers } from "@/services/ai/fillers-judge";
 import type { Criterion, JudgedTalk, TalkType } from "@/services/ai/talk-judge";
 
 /** Words per minute that are easy to follow when talking. */
 export const TALKING_PACE = { from: 110, to: 165 };
-const POINTS_PER_PACE_WORD = 1.25;
 /** Fillers per minute: fewer than 2 is normal talking. */
 const FILLER_STEPS: [max: number, score: number][] = [
   [2, 100],
@@ -48,6 +47,11 @@ const LAYOUTS: Record<TalkType, Layout> = {
 };
 
 const average = (items: ReportItem[]) => clamp(items.reduce((sum, item) => sum + (item.score ?? 0), 0) / items.length);
+
+/** With fewer criteria than this left (the others couldn't be proved), one
+ *  alone would be the whole part: it isn't shown, and the rest of the ring
+ *  shares out what it weighed. */
+const MIN_CRITERIA = 2;
 
 function judgedPart({ key, line, criteria }: Layout["parts"][number], judged: JudgedTalk["criteria"]): ReportPart {
   const items = criteria.flatMap((criterion): ReportItem[] => {
@@ -123,7 +127,7 @@ export function talkReport(input: {
       key: "fillers",
       score: FILLER_STEPS.find(([max], i) => (i ? perMinute <= max : perMinute < max))?.[1] ?? 0,
       line: !fillers.length
-        ? { code: "fillersNoneShort" }
+        ? { code: "fillersTalking", n: [0] }
         : type === "story"
           ? { code: "fillersStory", n: [fillers.length, Math.round(durationSeconds), atStart] }
           : { code: type === "explain" ? "fillersExplaining" : "fillersTalking", n: [fillers.length, Math.round(durationSeconds), atOnce] },
@@ -132,16 +136,17 @@ export function talkReport(input: {
     ...(pausesRow ? [pausesRow] : []),
     {
       key: "pace",
-      score: clamp(100 - off * POINTS_PER_PACE_WORD),
-      line: { code: (["wordsPerMinute", "talkingFast", "talkingSlow"] as const)[pace], n: [wordsPerMinute] },
+      score: paceScore(off),
+      line: { code: (["wordsPerMinute", "talkingFast", "talkingSlow"] as const)[pace], n: pace ? [wordsPerMinute, paceScore(off)] : [wordsPerMinute] },
     },
   ];
+  const judged = layout.parts.map((part) => judgedPart(part, talk.criteria)).filter((part) => part.items.length >= MIN_CRITERIA);
   const parts: ReportPart[] = [
-    ...layout.parts.map((part) => judgedPart(part, talk.criteria)),
+    ...judged,
     {
       key: "fluency",
       score: average(fluencyItems),
-      line: { code: "fluencySummary", n: [fillers.length, pace, stuck?.length ?? 0] },
+      line: { code: "fluencySummary", n: [fillers.length, pace, stuck?.length ?? 0, paceScore(off)] },
       items: fluencyItems,
     },
   ];
@@ -149,8 +154,9 @@ export function talkReport(input: {
   /* Open from the start: the lowest one, as long as there is something to
      show. The model only chooses between those that are just as low. */
   const scoreOf = (key: Criterion) => talk.criteria[key]?.score ?? 100;
+  const shown = new Set(judged.flatMap((part) => part.items.map((item) => item.key)));
   const change = layout.firstToChange.filter((key) => {
-    const one = talk.criteria[key];
+    const one = shown.has(key) ? talk.criteria[key] : undefined;
     return one && one.score < 100 && one.better && (one.quotes || one.why || one.swaps);
   });
   const lowest = Math.min(...change.map(scoreOf));

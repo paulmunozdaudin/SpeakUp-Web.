@@ -119,17 +119,37 @@ function asText(value: unknown, max: number): string | undefined {
 
 const unquoted = (text: string | undefined) => text?.replace(/^[«"“]\s*|\s*[»"”]$/g, "").trim() || undefined;
 
-function check(raw: Record<string, unknown>, transcript: string, topic: string, language: SpeechLanguage, always: boolean, extra = ""): JudgedCriterion {
+interface CheckOptions {
+  /** An example is wanted with a 100 too. */
+  always?: boolean;
+  /** What its example can use besides what was said. */
+  extra?: string;
+  /** A wrong fact: its reason says what is right, and a second question will
+   *  settle whether it was wrong (see isSurelyWrong). */
+  correction?: boolean;
+}
+
+function check(
+  raw: Record<string, unknown>,
+  transcript: string,
+  topic: string,
+  language: SpeechLanguage,
+  { always, extra = "", correction }: CheckOptions,
+): JudgedCriterion {
   const step = raw.step as Step;
   const score = STEPS[step];
   const said = `${transcript} ${topic}`;
-  const holds = (text: string | undefined) => (text && quotesHold(text, transcript) && addsNoData(text, said, language) ? text : undefined);
+  const holds = (text: string | undefined, kind?: "advice" | "correction") =>
+    text && quotesHold(text, transcript) && addsNoData(text, said, language, kind) ? text : undefined;
 
   const judged: JudgedCriterion = { score };
   const line = holds(asText(raw.line, MAX_LINE));
-  const why = holds(asText(raw.why, 260));
+  const why = holds(asText(raw.why, 260), correction ? "correction" : undefined);
+  // What the model says each sentence tells; without it, it isn't shown.
+  const tells = score === 100 ? "strength" : "problem";
+  const whyFits = !!why && (correction || (raw.whyTells === tells && reasonFits(why, score)));
   // A reason to lower a 100 takes its quote with it.
-  if (why && !reasonFits(why, score) && score === 100) return judged;
+  if (why && !whyFits && score === 100) return judged;
 
   const quote = asText(raw.quote, 600);
   const quotes = quote ? findQuote(quote, transcript) : null;
@@ -137,14 +157,14 @@ function check(raw: Record<string, unknown>, transcript: string, topic: string, 
   // Everything said about a sentence that wasn't said goes with it. What isn't
   // there at all has nothing to quote.
   else if (quote || step !== "none") return judged;
-  if (line && lineFits(line, score)) judged.line = line;
-  if (why && reasonFits(why, score)) judged.why = why;
+  if (line && raw.lineTells === tells && lineFits(line, score)) judged.line = line;
+  if (whyFits) judged.why = why;
   if (score < 100 || always) {
     const better = unquoted(asText(raw.better, MAX_BETTER));
     if (better && inventsNothing(better, `${said} ${extra}`, language)) judged.better = better;
   }
   if (score < 100) {
-    const fix = holds(asText(raw.fix, 90));
+    const fix = holds(asText(raw.fix, 90), "advice");
     if (fix) judged.fix = fix;
   }
   return judged;
@@ -162,7 +182,7 @@ function checkSwaps(raw: unknown, transcript: string, topic: string, language: S
     const spans = said && say ? findQuote(said, transcript, 1) : null;
     if (!spans || spans.length !== 1 || !say || findQuote(said!, say, 1)) continue;
     if (swaps.some((other) => other.said.from < spans[0].to && spans[0].from < other.said.to)) continue;
-    if (!addsNoData(say, `${transcript} ${topic}`, language)) continue;
+    if (!addsNoData(say, `${transcript} ${topic}`, language, "words")) continue;
     const to = spans[0].from + transcript.slice(spans[0].from, spans[0].to).replace(/[.!?…]+$/, "").length;
     swaps.push({ said: { from: spans[0].from, to }, say: say.replace(/[.…]+$/, "") });
     if (swaps.length === MAX_SWAPS) break;
@@ -225,7 +245,7 @@ Filler words, pauses and pace are judged apart: don't mention them.
 Return this JSON:
 {
   "criteria": {
-    ${keys.map((key) => `"${key}": { "step": "good|half|poor|none", "line": "", "quote": "", "why": "", "better": "", "fix": "" }`).join(",\n    ")}
+    ${keys.map((key) => `"${key}": { "step": "good|half|poor|none", "line": "", "lineTells": "strength|problem", "quote": "", "why": "", "whyTells": "strength|problem", "better": "", "fix": "" }`).join(",\n    ")}
   },
   "focus": "the key of the one change that would help this talk most, among those that aren't good",
   "offTopic": true or false (true only if the talk doesn't address the topic at all)
@@ -233,7 +253,8 @@ Return this JSON:
 - "line": what happened, 8 words at most, a full sentence. Say what the speaker did, not what is being judged. If the step isn't "good", it has to say what went wrong, with no praise. If it is "good", why it works, with no "but".
 - "quote": the exact words of the transcript it is about, copied literally, fillers included, 30 words at most; "[…]" where you leave something out. With "none" and nothing to quote, "".
 - "why": one sentence, how those words reach the listener. Also when it is "good".
-- "better": only if it isn't "good"${always.length ? ` (but always in ${always.map((key) => `"${key}"`).join(", ")}: with "good", how to go one step further)` : ""}: how the speaker could have said it, in their own voice and with their own content. Start it with a word they used. Use only the people, places, objects and facts they mentioned: any other noun, figure or name throws the whole example out. Where something they didn't say is needed, write ___ for them to fill in. Without quotation marks.
+- "lineTells" and "whyTells": read each of those two sentences on its own, forgetting the step, as the speaker would hear it: "strength" if it tells something they did well, "problem" if it tells something that could be better.
+- "better": only if it isn't "good"${always.length ? ` (but always in ${always.map((key) => `"${key}"`).join(", ")}: with "good", how to go one step further)` : ""}: how the speaker could have said it, in their own voice and with their own content. Start it with a word they used. Use only the people, places, objects and facts they mentioned: any other noun, figure or name throws the whole example out. Never change what happened: don't add an event, a feeling or a result, and don't deny or turn around anything they said; change only the order, the sentences and the emphasis. Where something they didn't say is needed, write ___ for them to fill in. Without quotation marks.
 ${
   keys.includes("words")
     ? `- "swaps": only in "words" and if it isn't "good": [{ "said": "a hard word or expression left unexplained, exactly as in the transcript", "say": "how to say it in plain words, 8 at most" }], ${MAX_SWAPS} at most. There, "better" is one of their sentences said again with those plain words.
@@ -254,7 +275,12 @@ Anything you put between quotation marks has to be in the transcript word for wo
   const swaps = keys.includes("words") ? checkSwaps(criteria.words.swaps, transcript, topic, language) : undefined;
   const plain = swaps?.map(({ say }) => say).join(" ");
   const judged: JudgedTalk["criteria"] = Object.fromEntries(
-    keys.map((key) => [key, check(criteria[key], transcript, topic, language, always.includes(key), key === "words" ? plain : undefined)]),
+    keys.map((key) => {
+      const raw = criteria[key];
+      const correction = key === "facts" && raw.step !== "good" && raw.step !== "unsure";
+      const extra = key === "words" ? plain : correction ? asText(raw.why, 260) : undefined;
+      return [key, check(raw, transcript, topic, language, { always: always.includes(key), extra, correction })];
+    }),
   );
   if (judged.words && judged.words.score < 100) {
     if (swaps?.length) judged.words.swaps = swaps;

@@ -69,37 +69,45 @@ export function ChallengeReportView({
   const { score } = evaluation;
   const shares = partShares(report.parts);
   const take = useTake(session);
+  // Next to the longest title it doesn't fit: there it goes one row below.
+  const shareBelow = evaluation.type === "story";
+  const share = (
+    <button
+      type="button"
+      className={s.share}
+      onClick={async () => {
+        const result = await shareText(
+          d.results.shareText.replace("{score}", String(score)),
+          "https://eloq-oral.com",
+        );
+        if (result === "shared") logEvent("share", { method: "system", content_type: "result" });
+        setCopied(result === "copied");
+      }}
+    >
+      {copied ? d.results.shareCopied : d.results.share}
+      <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="18" cy="5" r="3" />
+        <circle cx="6" cy="12" r="3" />
+        <circle cx="18" cy="19" r="3" />
+        <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" />
+      </svg>
+    </button>
+  );
 
   return (
     <div className={s.page}>
       <div aria-hidden className={s.ground} />
       <div className={s.top}>
         <h1>{d.challenges.types[evaluation.type].name}</h1>
-        <button
-          type="button"
-          className={s.share}
-          onClick={async () => {
-            const result = await shareText(
-              d.results.shareText.replace("{score}", String(score)),
-              "https://eloq-oral.com",
-            );
-            if (result === "shared") logEvent("share", { method: "system", content_type: "result" });
-            setCopied(result === "copied");
-          }}
-        >
-          {copied ? d.results.shareCopied : d.results.share}
-          <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="18" cy="5" r="3" />
-            <circle cx="6" cy="12" r="3" />
-            <circle cx="18" cy="19" r="3" />
-            <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" />
-          </svg>
-        </button>
+        {!shareBelow && share}
       </div>
-      <p className={s.sub}>
-        {d.modes.challenge} · {formatDuration(session.durationSeconds)}
-        {up !== null && <span className={s.up}>{fill(copy.pointsUp, { n: up })}</span>}
-      </p>
+      <div className={s.top}>
+        <p className={s.sub}>
+          {d.modes.challenge} · {formatDuration(session.durationSeconds)}
+          {up !== null && <span className={s.up}>{fill(copy.pointsUp, { n: up })}</span>}
+        </p>
+        {shareBelow && share}
+      </div>
 
       <div className={s.tabs} role="tablist" aria-label={copy.tabs}>
         {(["result", "audio"] as const).map((key) => (

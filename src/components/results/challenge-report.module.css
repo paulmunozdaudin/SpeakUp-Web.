@@ -636,7 +636,8 @@
 }
 .swaps {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* A word and its quotes stay together, even if its column grows. */
+  grid-template-columns: minmax(min-content, 1fr) minmax(0, 1fr);
   gap: 6px 10px;
   font-size: 0.9375rem;
   line-height: 1.4;

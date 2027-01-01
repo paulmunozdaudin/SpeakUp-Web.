@@ -63,15 +63,20 @@ const SPANISH: { words: string[]; label: string; judge: (around: Around) => Verd
     // "Entonces nada funcionó": "nothing", not a filler.
     words: ["entonces", "nada"],
     label: "entonces nada",
-    judge: (a) => (a.after ? "likely" : "unlikely"),
+    judge: (a) => (a.after ? "likely" : a.next === "más" ? "no" : "unlikely"),
   },
   { words: ["o", "sea"], label: "o sea", judge: () => "sure" },
-  { words: ["en", "plan"], label: "en plan", judge: () => "sure" },
   {
-    // "Lo importante es decir la verdad".
+    // "Hablan en plan de igualdad", "en plan B".
+    words: ["en", "plan"],
+    label: "en plan",
+    judge: (a) => (!a.after && (a.next === "de" || a.next.length === 1) ? "unlikely" : "likely"),
+  },
+  {
+    // "Lo importante es decir la verdad", "Es decir que no lo que me cuesta".
     words: ["es", "decir"],
     label: "es decir",
-    judge: (a) => (a.before || a.linked || a.after ? "likely" : "unlikely"),
+    judge: (a) => (a.after || ((a.before || a.linked) && a.next !== "que") ? "likely" : "unlikely"),
   },
   {
     words: ["como", "que"],
@@ -90,7 +95,12 @@ const SPANISH: { words: string[]; label: string; judge: (around: Around) => Verd
       (a.before || a.linked) && a.after ? "likely" : !a.after && AFTER_DONT_KNOW.has(a.next) ? "no" : "unlikely",
   },
   { words: ["básicamente"], label: "básicamente", judge: () => "sure" },
-  { words: ["digamos"], label: "digamos", judge: () => "sure" },
+  {
+    // "Digamos la verdad".
+    words: ["digamos"],
+    label: "digamos",
+    judge: (a) => (!a.after && /^(?:la|lo|las|los|que)$/.test(a.next) ? "unlikely" : "likely"),
+  },
   {
     words: ["bueno"],
     label: "bueno",
