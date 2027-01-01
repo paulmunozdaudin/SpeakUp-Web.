@@ -10,7 +10,7 @@ import type { LegalContent } from "./types";
 export const termsContent: LegalContent = {
   es: {
     title: "Términos de Uso",
-    updated: "Última actualización: 23 de diciembre de 2026",
+    updated: "Última actualización: 1 de enero de 2027",
     intro:
       "Al usar Eloq AI aceptas estos términos. Léelos con calma — hemos intentado que sean claros y reflejen lo que el producto realmente hace hoy.",
     sections: [
@@ -72,7 +72,7 @@ export const termsContent: LegalContent = {
       {
         heading: "8. Propiedad intelectual",
         paragraphs: [
-          "El diseño, la marca, el código y los contenidos propios de Eloq AI son propiedad de Paul Daudin Muñoz. Las bibliotecas de código abierto utilizadas mantienen sus propias licencias.",
+          "El diseño, la marca, el código y los contenidos propios de Eloq AI son propiedad de Paul Daudin Muñoz. Las bibliotecas de código abierto utilizadas mantienen sus propias licencias. Para guardar tu voz en el dispositivo usamos LAME (lame.sourceforge.net), con licencia LGPL.",
         ],
       },
       {
@@ -109,7 +109,7 @@ export const termsContent: LegalContent = {
   },
   fr: {
     title: "Conditions d'Utilisation",
-    updated: "Dernière mise à jour : 23 décembre 2026",
+    updated: "Dernière mise à jour : 1er janvier 2027",
     intro:
       "En utilisant Eloq AI, tu acceptes ces conditions. Prends un moment pour les lire — nous avons essayé de les garder claires et fidèles à ce que le produit fait réellement aujourd'hui.",
     sections: [
@@ -171,7 +171,7 @@ export const termsContent: LegalContent = {
       {
         heading: "8. Propriété intellectuelle",
         paragraphs: [
-          "Le design, la marque, le code et les contenus propres à Eloq AI appartiennent à Paul Daudin Muñoz. Les bibliothèques open source utilisées conservent leurs propres licences.",
+          "Le design, la marque, le code et les contenus propres à Eloq AI appartiennent à Paul Daudin Muñoz. Les bibliothèques open source utilisées conservent leurs propres licences. Pour garder ta voix sur ton appareil, nous utilisons LAME (lame.sourceforge.net), sous licence LGPL.",
         ],
       },
       {
@@ -208,7 +208,7 @@ export const termsContent: LegalContent = {
   },
   en: {
     title: "Terms of Use",
-    updated: "Last updated: December 23, 2026",
+    updated: "Last updated: January 1, 2027",
     intro:
       "By using Eloq AI you agree to these terms. Take a moment to read them — we've tried to keep them clear and accurate to what the product actually does today.",
     sections: [
@@ -270,7 +270,7 @@ export const termsContent: LegalContent = {
       {
         heading: "8. Intellectual property",
         paragraphs: [
-          "The design, branding, code and original content of Eloq AI belong to Paul Daudin Muñoz. Open-source libraries used retain their own licenses.",
+          "The design, branding, code and original content of Eloq AI belong to Paul Daudin Muñoz. Open-source libraries used retain their own licenses. To keep your voice on your device we use LAME (lame.sourceforge.net), under the LGPL license.",
         ],
       },
       {

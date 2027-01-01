@@ -19,6 +19,8 @@ const STORE = "takes";
  *  without reading the audio itself. */
 const BY_OWNER = "byOwner";
 const KEEP_LAST = 20;
+/** Longer ones aren't kept: Android copies up to 25 MB per app. */
+export const KEEP_VOICE_UP_TO = 10 * 60;
 const WAV_HEADER = 44;
 /** Long past what any phone needs for a take: it is not coming. */
 const GIVE_UP_MS = 120_000;

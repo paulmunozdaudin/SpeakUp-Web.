@@ -129,8 +129,8 @@ export class PcmCapture {
   /** Where the recording was paused and resumed (in 16 kHz samples). */
   private breaks: number[] = [];
   private recording = false;
-  /** The whole take in one WAV, silences included, once finished. Null when
-   *  there is no sound in it. */
+  /** The whole take in one WAV, silences included, once finished and if it
+   *  was asked for (see finish). Null when there is no sound in it. */
   whole: Blob | null = null;
   /** Level of the latest block (0–1), for the on-screen meter. */
   level = 0;
@@ -238,8 +238,9 @@ export class PcmCapture {
     return segment && segment.speechSeconds >= 0.6 ? segment : null;
   }
 
-  /** Stops capturing and returns the take as WAV segments. */
-  finish(): AudioSegment[] {
+  /** Stops capturing and returns the take as WAV segments. Only takes up to
+   *  `wholeUpTo` seconds also leave it in one piece, in `whole`. */
+  finish(wholeUpTo = 0): AudioSegment[] {
     this.recording = false;
     this.dispose();
     const all = new Float32Array(this.total);
@@ -250,7 +251,13 @@ export class PcmCapture {
     }
     this.blocks = [];
     const segments = splitIntoSegments(all, this.breaks);
-    this.whole = segments.length ? encodeWav(toPcm(all)) : null;
+    if (segments.length && this.seconds <= wholeUpTo) {
+      try {
+        this.whole = encodeWav(toPcm(all));
+      } catch {
+        // Not enough memory: nothing to listen to, but the text goes on.
+      }
+    }
     return segments;
   }
 

@@ -448,7 +448,7 @@ async function evaluateFillers(
   };
 }
 
-/** The new result of a talk. Null when the model couldn't judge
+/** The new result of a talk. Null when the model couldn't judge (or prove)
  *  what was said: the take gets the result of always. */
 async function evaluateTalk(
   type: TalkType,
@@ -465,7 +465,7 @@ async function evaluateTalk(
   ]);
   if (!talk) return null;
   const stuck = input.pauses && stuckSilences(input.pauses, durationSeconds);
-  const { score, report } = talkReport({
+  const result = talkReport({
     type,
     transcript,
     durationSeconds,
@@ -476,6 +476,8 @@ async function evaluateTalk(
     pauses: pauses?.length || !stoppedAtAll(input.stopPieces ?? [], input.pauses) ? pauses?.length : undefined,
     stuck,
   });
+  if (!result) return null;
+  const { score, report } = result;
   const text = (item: ReportItem) => lineText(copy.report, item.line);
   const items = report.parts.flatMap((part) => part.items);
   const focus = items.find((item) => item.key === report.focus);

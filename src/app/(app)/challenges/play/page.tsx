@@ -39,7 +39,7 @@ import { PAUSE_SECONDS } from "@/lib/spoken-pauses";
 import { findFillers, type FoundFiller } from "@/services/analysis/fillers";
 import { checkFreeQuota, QuotaExceededError } from "@/services/sessions.service";
 import { paywallHref } from "@/lib/paywall-entry";
-import { keepTake } from "@/lib/take-audio";
+import { KEEP_VOICE_UP_TO, keepTake } from "@/lib/take-audio";
 import type { PauseEvent } from "@/hooks/use-speech-recorder";
 import type { AudioSegment } from "@/lib/pcm-capture";
 import type { StopPiece } from "@/lib/reading-stops";
@@ -59,6 +59,8 @@ const surelyFillers = (found: FoundFiller[]) => (found.some((hit) => hit.doubt) 
 const MIN_SPEECH_SECONDS = 30;
 
 /** The ones whose result tells how they were told and where they paused. */
+/** The ones with the new result, where the voice can be heard. */
+const keepsVoice = (type: ChallengeType) => type === "reading" || type === "noFillers" || isTalk(type);
 const isTalk = (type: ChallengeType) => type === "improvise" || type === "story" || type === "explain";
 
 export default function ChallengePlayPage() {
@@ -470,6 +472,7 @@ export default function ChallengePlayPage() {
               onFinish={handleFinish}
               measureStops={type === "reading"}
               measurePauses={isTalk(type) && native ? PAUSE_SECONDS : undefined}
+              keepVoiceUpTo={keepsVoice(type) && native ? KEEP_VOICE_UP_TO : undefined}
               disabled={analyzing}
               stages={stages}
               stageHints={d.appUi.stageHints[type]}
@@ -544,6 +547,7 @@ export default function ChallengePlayPage() {
               onFinish={handleFinish}
               measureStops={type === "reading"}
               measurePauses={isTalk(type) && native ? PAUSE_SECONDS : undefined}
+              keepVoiceUpTo={keepsVoice(type) && native ? KEEP_VOICE_UP_TO : undefined}
               disabled={analyzing}
               onRecordingChange={handleRecording}
               levelRef={micLevelRef}

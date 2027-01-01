@@ -38,9 +38,11 @@ interface RecorderPanelProps {
     pauses?: PauseEvent[],
     /** See measureStops; undefined when the stops couldn't be measured. */
     stopPieces?: StopPiece[],
-    /** The whole take (WAV), to listen to it. */
+    /** The whole take (WAV), to listen to it: see keepVoiceUpTo. */
     voice?: Blob,
   ) => void;
+  /** Also hand over the voice itself, if it lasts up to these seconds. */
+  keepVoiceUpTo?: number;
   /** Surprise reading: also find where the reader stopped. */
   measureStops?: boolean;
   /** Talks: also find the pauses at least this long (seconds). */
@@ -185,10 +187,11 @@ export function RecorderPanel({
   autoStart = false,
   measureStops = false,
   measurePauses,
+  keepVoiceUpTo,
 }: RecorderPanelProps) {
   const d = useDict();
   const native = useNativeApp();
-  const recorder = useSpeechRecorder(language);
+  const recorder = useSpeechRecorder(language, keepVoiceUpTo);
   const videoRecorder = useVideoRecorder();
   useEffect(() => {
     onRecordingChange?.(recorder.status === "recording");

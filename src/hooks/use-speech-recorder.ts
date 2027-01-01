@@ -65,7 +65,8 @@ interface UseSpeechRecorderResult {
   /** The same take as recorded by the browser's own recorder, kept as a
    *  backup in case the sample capture came out empty or unusable. */
   getBackupSegment: () => AudioSegment | null;
-  /** The whole take in one file, to listen to it; null when only the
+  /** The whole take in one file, to listen to it. Null if it wasn't asked
+   *  for, if it lasts more than `keepVoiceUpTo` seconds, or when only the
    *  browser's own recording is left (it can come out cut on iPhones). */
   getWholeTake: () => Blob | null;
   /** The audio since the last call, while still recording (live use). */
@@ -160,7 +161,8 @@ function takePrimedAudio(): AudioContext | null {
   return primed.ctx;
 }
 
-export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderResult {
+/** `keepVoiceUpTo`: see getWholeTake. */
+export function useSpeechRecorder(language: SpeechLanguage, keepVoiceUpTo?: number): UseSpeechRecorderResult {
   const [status, setStatus] = useState<RecorderStatus>("idle");
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [transcript, setTranscript] = useState("");
@@ -737,7 +739,7 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
     // The samples are complete the moment we stop listening: no waiting
     // for a recorder to flush its last chunk.
     if (pcmRef.current) {
-      segmentsRef.current = pcmRef.current.finish();
+      segmentsRef.current = pcmRef.current.finish(keepVoiceUpTo);
       wholeTakeRef.current = pcmRef.current.whole;
       pcmRef.current = null;
     }
@@ -765,7 +767,7 @@ export function useSpeechRecorder(language: SpeechLanguage): UseSpeechRecorderRe
     } catch {
       finish();
     }
-  }, [clearTimer, clearRestartTimer, clearSilenceTimer, stopAudioMonitor, releaseStream, closeAudio]);
+  }, [clearTimer, clearRestartTimer, clearSilenceTimer, stopAudioMonitor, releaseStream, closeAudio, keepVoiceUpTo]);
 
   const getBackupSegment = useCallback((): AudioSegment | null => {
     const blob = audioBlobRef.current;

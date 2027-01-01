@@ -50,7 +50,8 @@ const average = (items: ReportItem[]) => clamp(items.reduce((sum, item) => sum +
 
 /** With fewer criteria than this left (the others couldn't be proved), one
  *  alone would be the whole part: it isn't shown, and the rest of the ring
- *  shares out what it weighed. */
+ *  shares out what it weighed. With no part left to judge what was said,
+ *  there is no new result: fluency alone would be all the score. */
 const MIN_CRITERIA = 2;
 
 function judgedPart({ key, line, criteria }: Layout["parts"][number], judged: JudgedTalk["criteria"]): ReportPart {
@@ -112,7 +113,7 @@ export function talkReport(input: {
   pauses?: number;
   /** See stuckSilences. */
   stuck?: number[];
-}): { score: number; report: ChallengeReport } {
+}): { score: number; report: ChallengeReport } | null {
   const { type, transcript, durationSeconds, wordCount, wordsPerMinute, talk, fluency, stuck } = input;
   const { fillers } = fluency;
   const layout = LAYOUTS[type];
@@ -141,6 +142,7 @@ export function talkReport(input: {
     },
   ];
   const judged = layout.parts.map((part) => judgedPart(part, talk.criteria)).filter((part) => part.items.length >= MIN_CRITERIA);
+  if (!judged.length) return null;
   const parts: ReportPart[] = [
     ...judged,
     {
