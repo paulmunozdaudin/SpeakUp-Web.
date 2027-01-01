@@ -197,6 +197,9 @@ function check(
   return { judged, proved: true };
 }
 
+const COPY_IT =
+  'copied word for word from the transcript, from 2 to 30 words, exactly as they are there: with their mistakes, fillers, repeated words and numbers as written ("dos" stays "dos", not "2"). Don\'t correct, tidy up, reorder, add or skip a single word, however small; "[…]" where you leave something out. Check it against the transcript before answering.';
+
 /** What shows a "good" that isn't in one place. */
 const WHAT_TO_QUOTE =
   'For a "good" about the whole talk: in simplicity, one of their clearest sentences; in to the point, the sentence that best backs what they say; in thread, the words that link one idea to the next; in correct facts, the sentence with the key idea. For a "none" in simplicity or to the point, one of the tangled stretches or detours.';
@@ -260,7 +263,7 @@ You judged this talk, but these steps came without the speaker's own words that 
 ${missing.map(({ key, step }) => `- "${key}" (${step}): ${CRITERIA[key]}`).join("\n")}
 
 Return this JSON: { "quotes": { ${missing.map(({ key }) => `"${key}": ""`).join(", ")} } }
-For each one, the words of the transcript that show that step, copied literally, fillers included, from 2 to 30 words; "[…]" where you leave something out. ${WHAT_TO_QUOTE} If nothing in the transcript shows it, leave "".`,
+For each one, the words of the transcript that show that step, ${COPY_IT} ${WHAT_TO_QUOTE} If nothing in the transcript shows it, leave "".`,
     PROOF_TIMEOUT_MS,
   )) as { quotes?: unknown } | null;
   return answer?.quotes && typeof answer.quotes === "object" ? (answer.quotes as Record<string, unknown>) : {};
@@ -312,7 +315,7 @@ Return this JSON:
   "offTopic": true or false (true only if the talk doesn't address the topic at all)
 }
 - "line": what happened, 8 words at most, a full sentence. Say what the speaker did, not what is being judged. If the step isn't "good", it has to say what went wrong, with no praise. If it is "good", why it works, with no "but".
-- "quote": the exact words of the transcript that show it, copied literally, fillers included, from 2 to 30 words; "[…]" where you leave something out. Every step needs one, "good" too: without it, it doesn't count. ${WHAT_TO_QUOTE} Only when something is missing ("none") and there is nothing to quote, "".
+- "quote": the exact words of the transcript that show it, ${COPY_IT} Every step needs one, "good" too: without it, it doesn't count. ${WHAT_TO_QUOTE} Only when something is missing ("none") and there is nothing to quote, "".
 - "why": one sentence, how those words reach the listener. Also when it is "good".
 - "lineTells" and "whyTells": read each of those two sentences on its own, forgetting the step, as the speaker would hear it: "strength" if it tells something they did well, "problem" if it tells something that could be better.
 - "better": only if it isn't "good"${always.length ? ` (but always in ${always.map((key) => `"${key}"`).join(", ")}: with "good", how to go one step further)` : ""}: how the speaker could have said it, in their own voice and with their own content. Start it with a word they used. Use only the people, places, objects and facts they mentioned: any other noun, figure or name throws the whole example out. Never change what happened: don't add an event, a feeling or a result, and don't deny or turn around anything they said; change only the order, the sentences and the emphasis. Where something they didn't say is needed, write ___ for them to fill in. Without quotation marks.

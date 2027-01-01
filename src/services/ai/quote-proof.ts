@@ -5,12 +5,14 @@
  * without "[…]" don't make it false. A word that wasn't said does, and so does
  * a negation added or left out. Word for word and in one go, it only fails when
  * the negation is right before it: without marks, the "no" of the sentence
- * before would throw good quotes out.
+ * before would throw good quotes out. "2" is "dos", and a long quote can miss
+ * one small word.
  */
 
 import type { SpeechLanguage, TranscriptSpan } from "@/types";
 import { plainWords } from "@/lib/reading-stops";
 import { GAP, placedWords, type PlacedWord } from "@/lib/said-quotes";
+import { withNumbers } from "@/lib/spoken-numbers";
 import { findFillers, type FoundFiller } from "@/services/analysis/fillers";
 
 interface Negations {
@@ -65,6 +67,22 @@ const NEGATIONS: Record<SpeechLanguage, Negations> = {
   },
 };
 
+/** What a model drops without noticing. Nothing that changes the meaning, like
+ *  "si", "sin" or "pero". */
+const SMALL: Record<SpeechLanguage, RegExp> = {
+  es: /^(?:a|al|de|del|en|con|por|para|el|l[ao]s?|lo|me|te|se|nos|les?|y|e|que|yo|tu|mi|ya|muy|pues|ahi|eso)$/,
+  en: /^(?:an?|the|of|to|in|on|at|for|with|and|that|i|you|it|my|so|just|very|there|then)$/,
+  fr: /^(?:a|au|aux|de|du|des?|en|dans|pour|avec|les?|la|me|te|se|y|et|que|je|tu|on|ca|mon|ma|tres|la|alors)$/,
+};
+/** In quotes of this many words or more. */
+const LONG_QUOTE = 6;
+/** They say nothing either, though nobody counts them as fillers. */
+const OPENERS: Record<SpeechLanguage, RegExp> = {
+  es: /(?<!\p{L})(?:a ver|la verdad|en fin|vamos|claro|total)(?!\p{L})/giu,
+  en: /\b(?:so|yeah|okay|ok|anyway|i guess|i mean)\b/giu,
+  fr: /(?<!\p{L})(?:alors|bref|enfin|ben|oui|ouais)(?!\p{L})/giu,
+};
+
 /** How far back a negation is looked for, in words. */
 const REACH = 6;
 /** "No", on its own, is an answer: "No, es bueno" isn't "No es bueno". */
@@ -101,7 +119,18 @@ function emptyFillers(text: string, language: SpeechLanguage, added: boolean): F
   });
 }
 
+/** Only fillers, small words or the same one again: it shows nothing. */
+function saysNothing(quote: string, language: SpeechLanguage): boolean {
+  let left = quote;
+  for (const { from, to } of findFillers(quote, language)) left = left.slice(0, from) + " ".repeat(to - from) + left.slice(to);
+  const words = new Set(placedWords(left.replace(OPENERS[language], " ")).map(({ word }) => word));
+  return words.size < 2 || [...words].every((word) => SMALL[language].test(word) || SOUND.test(word));
+}
+
 interface Token extends PlacedWord {
+  /** What it is worth, if it is a number, and whether it is in figures. */
+  value?: number;
+  digits?: boolean;
   /** Says nothing where it is. */
   filler: boolean;
   /** Where the "no sé" or "¿no?" it is part of starts: said whole or not at all. */
@@ -110,7 +139,7 @@ interface Token extends PlacedWord {
 
 function tokens(text: string, language: SpeechLanguage, added: boolean): Token[] {
   const fillers = emptyFillers(text, language, added);
-  return placedWords(text).map((one) => {
+  return withNumbers(placedWords(text), text, language).map((one) => {
     const hit = fillers.find(({ from, to }) => from <= one.from && one.to <= to);
     const denied = hit && plainWords(text.slice(hit.from, hit.to)).some((word) => denies(word, NEGATIONS[language]));
     return { ...one, filler: !!hit, ...(denied ? { whole: hit.from } : {}) };
@@ -119,6 +148,7 @@ function tokens(text: string, language: SpeechLanguage, added: boolean): Token[]
 
 export function findProof(quote: string, transcript: string, language: SpeechLanguage): TranscriptSpan[] | null {
   const negations = NEGATIONS[language];
+  if (saysNothing(quote, language)) return null;
   const words = tokens(transcript, language, false);
   const quoted = tokens(quote, language, true);
 
@@ -131,6 +161,11 @@ export function findProof(quote: string, transcript: string, language: SpeechLan
       const again = core.slice(i, i + size);
       if (again.every((at, k) => words[at].word === words[core[i + k - size]].word)) again.forEach((at) => (extra[at] = true));
     }
+
+  const same = (one: Token, other: Token) =>
+    one.word === other.word || (one.value !== undefined && one.value === other.value && !!(one.digits || other.digits));
+  /** Small words it can miss. */
+  let spare = quoted.length >= LONG_QUOTE ? 1 : 0;
 
   const marked = (i: number) => MARK.test(transcript.slice(words[i].to, words[i + 1]?.from));
   const opensClause = (i: number) => negations.links.test(words[i].word) || negations.far.test(words[i].word);
@@ -186,16 +221,20 @@ export function findProof(quote: string, transcript: string, language: SpeechLan
   /** `piece`: positions in the quote. */
   const said = (piece: number[], start: number, cut: boolean, literal = false): { first: number; last: number } | null => {
     for (let first = start; first < words.length; first++) {
-      if (words[first].word !== quoted[piece[0]].word) continue;
+      if (!same(words[first], quoted[piece[0]])) continue;
       const pairs: [number, number][] = [];
       let at = first;
       let k = 0;
+      let missed = 0;
       while (k < piece.length) {
-        if (at < words.length && words[at].word === quoted[piece[k]].word) pairs.push([at++, piece[k++]]);
+        if (at < words.length && same(words[at], quoted[piece[k]])) pairs.push([at++, piece[k++]]);
         else if (literal) break;
         else if (at < words.length && extra[at]) at++;
         else if (quoted[piece[k]].filler) k++;
-        else break;
+        else if (at < words.length && missed < spare && SMALL[language].test(words[at].word) && !marked(at - 1) && !marked(at)) {
+          missed++;
+          at++;
+        } else break;
       }
       if (k < piece.length) continue;
       const last = pairs[pairs.length - 1][0];
@@ -203,7 +242,10 @@ export function findProof(quote: string, transcript: string, language: SpeechLan
       // Nor is "no" an end: it goes with what comes next.
       const hangs = (cut ? denies(words[last].word, negations) : ANSWER.test(words[last].word)) && last + 1 < words.length && !marked(last) && (!literal || (last > first && /[.?!]/.test(transcript.slice(words[last - 1].to, words[last].from))));
       const halved = words.some(({ whole }, i) => whole !== undefined && pairs.some(([w]) => words[w].whole === whole) && !pairs.some(([w]) => w === i));
-      if (!hangs && !halved && !(literal ? deniedRightBefore : deniedBefore)(first) && !deniedAfter(last) && sameAnswer(pairs)) return { first, last };
+      if (!hangs && !halved && !(literal ? deniedRightBefore : deniedBefore)(first) && !deniedAfter(last) && sameAnswer(pairs)) {
+        spare -= missed;
+        return { first, last };
+      }
     }
     return null;
   };
@@ -216,7 +258,9 @@ export function findProof(quote: string, transcript: string, language: SpeechLan
   const literal = quoted.length > 1 && quote.split(GAP).some((piece) => placedWords(piece).length > 1) && said([...quoted.keys()], 0, false, true);
   if (literal) return [spanOf(literal)];
 
+  const allowed = spare;
   for (const split of [GAP, SENTENCE]) {
+    spare = allowed;
     const pieces = quoted
       .reduce<number[][]>((all, token, i) => {
         if (!i || split.test(quote.slice(quoted[i - 1].to, token.from))) all.push([]);
