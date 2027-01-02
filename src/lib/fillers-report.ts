@@ -68,7 +68,8 @@ export function fillerItems(
   const before = marks.length ? words.filter((word) => word.to <= marks[0].from).length : Infinity;
   const run: typeof marks = [];
   let atStart = 0;
-  if (before <= OPENING_WORDS) {
+  // After a short first sentence without any, they don't open the talk.
+  if (before <= OPENING_WORDS && marks[0].from < ends[0]) {
     for (const mark of marks) {
       const previous = run[run.length - 1];
       if (previous && words.some((word) => word.from >= previous.to && word.to <= mark.from)) break;

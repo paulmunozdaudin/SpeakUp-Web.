@@ -211,12 +211,13 @@ function findSpanish(text: string): FoundFiller[] {
 
 export function findFillers(text: string, language: SpeechLanguage): FoundFiller[] {
   if (language === "es") return findSpanish(text);
-  const lower = text.toLowerCase();
   const found: FoundFiller[] = [];
   for (const word of [...FILLERS[language]].sort((a, b) => b.length - a.length)) {
-    for (const match of lower.matchAll(new RegExp(fillerPattern(word, language), "gu"))) {
+    // On the text as it is: in lower case some letters ("İ") take more room,
+    // and every position after them would be off.
+    for (const match of text.matchAll(new RegExp(fillerPattern(word, language), "giu"))) {
       const from = match.index;
-      const to = from + word.length;
+      const to = from + match[0].length;
       if (!found.some((other) => from < other.to && other.from < to)) found.push({ from, to, word, filler: true, doubt: false });
     }
   }
