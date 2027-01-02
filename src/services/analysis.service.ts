@@ -58,6 +58,21 @@ export function wantsReport(): boolean {
   return isNativeApp();
 }
 
+/** Its message is for the screen; its reason, the server's own, for the log. */
+class AnalysisError extends Error {
+  readonly reason: string;
+  constructor(message: string, reason: string) {
+    super(message);
+    this.reason = reason;
+  }
+}
+
+/** What to log of a failed analysis. */
+export function analysisFailure(e: unknown): string {
+  if (e instanceof AnalysisError) return e.reason;
+  return e instanceof Error ? e.message : String(e);
+}
+
 export async function analyzeAndSave(
   input: AnalyzeInput,
 ): Promise<PracticeSession> {
@@ -74,9 +89,12 @@ export async function analyzeAndSave(
   });
 
   if (!response.ok) {
-    // What the server says is in English: 422 is a take that was too short.
+    // What the server says is in English: it goes to the log, not to the
+    // screen. 422 is a take that was too short.
+    const body = await response.json().catch(() => null);
+    const reason = typeof body?.error === "string" ? body.error : "Analysis failed. Please try again.";
     const d = DICTIONARIES[getLocale()];
-    throw new Error(response.status === 422 ? d.practice.tooShort : d.auth.genericError);
+    throw new AnalysisError(response.status === 422 ? d.practice.tooShort : d.auth.genericError, `${response.status} ${reason}`);
   }
 
   const analysis = (await response.json()) as AnalysisResult;
