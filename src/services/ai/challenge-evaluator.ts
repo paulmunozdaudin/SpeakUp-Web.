@@ -21,7 +21,9 @@ import { fillersReport, lineText, readingReport, stuckSilences } from "@/lib/cha
 import { pausesInText, stoppedAtAll } from "@/lib/spoken-pauses";
 import { talkReport } from "@/lib/talk-report";
 import { judgeFillers } from "./fillers-judge";
+import { HeuristicAnalysisProvider } from "./heuristic-provider";
 import { askJudge } from "./judge";
+import { isInLanguage } from "./own-language";
 import { judgeTalk, TALK_PLANS, type TalkType } from "./talk-judge";
 import { en, es, fr } from "@/lib/i18n/translations";
 
@@ -328,6 +330,7 @@ Score each dimension on its own evidence, and quote or paraphrase what the speak
       ? " In EVERY text field (feedback, summary, strengths, improvements, nextTip) never mention a camera: the speaker talks to a character on screen, so advise looking the character in the eyes."
       : ""
   } Respond ONLY with valid JSON.`;
+  const inLanguage = `in ${LANGUAGE_NAME[input.language]}`;
   const user = `CHALLENGE TOPIC / TEXT TITLE: ${input.prompt}
 ${input.sourceText ? `TEXT TO READ ALOUD:\n"""\n${input.sourceText}\n"""\n` : ""}DURATION: ${Math.round(input.durationSeconds)} s
 MEASURED FACTS (ground truth, do not contradict):
@@ -340,11 +343,11 @@ ${input.transcript}
 
 Return this JSON:
 {
-  "dimensions": { ${keys.map((k) => `"${k}": { "score": 0-100, "feedback": "1-2 sentences, specific" }`).join(", ")} },
-  "summary": "2 sentences: the overall verdict for THIS challenge",
-  "strengths": ["2 specific strengths"],
-  "improvements": ["2 specific things to improve"],
-  "nextTip": "one concrete thing to try in the next challenge",
+  "dimensions": { ${keys.map((k) => `"${k}": { "score": 0-100, "feedback": "1-2 sentences, specific, ${inLanguage}" }`).join(", ")} },
+  "summary": "2 sentences, ${inLanguage}: the overall verdict for THIS challenge",
+  "strengths": ["2 specific strengths, ${inLanguage}"],
+  "improvements": ["2 specific things to improve, ${inLanguage}"],
+  "nextTip": "one concrete thing to try in the next challenge, ${inLanguage}",
   "offTopic": true or false — true only if the take doesn't address the topic (or doesn't read the text) at all
 }`;
 
@@ -609,7 +612,32 @@ export async function evaluateChallenge(
   const left = MAX_WAIT_MS - (Date.now() - started);
   const llm = left > MIN_JUDGE_MS ? await judgeWithOpenAI(input, facts, Math.min(40_000, left)) : null;
 
-  const generic = llm ? null : await input.generic;
+  // What the model writes in another language is never shown (see
+  // own-language). "Look at me" still goes as it comes.
+  const shown = (text: unknown): text is string =>
+    typeof text === "string" && (type === "eyeContact" || isInLanguage(text, `${input.transcript} ${input.prompt} ${input.sourceText ?? ""}`, language));
+  // Already on its way: with a text missing, it is the one of that place.
+  const generic = llm && keys.every((key) => measured[key] || shown(llm.dimensions[key].feedback)) ? null : await input.generic;
+  // Without a model, its texts are fixed ones: those are shown as they are,
+  // and are also what is left when the model's is in another language.
+  const fixedTexts =
+    generic && generic.provider !== "heuristic"
+      ? await new HeuristicAnalysisProvider().analyze({
+          transcript: input.transcript,
+          title: input.prompt,
+          topic: input.prompt,
+          mode: "challenge",
+          language,
+          durationSeconds: input.durationSeconds,
+          targetDurationMinutes: 1,
+          analysisMode: "voice",
+        })
+      : generic;
+  const genericFeedback = (key: ChallengeDimension) => {
+    const metric = FALLBACK_METRIC[key];
+    const { feedback } = generic!.metrics[metric];
+    return fixedTexts === generic || shown(feedback) ? feedback : fixedTexts!.metrics[metric].feedback;
+  };
   const fixed = MEASURED[type] ?? [];
   const dimensions = keys.map((key) => {
     const measuredDim = measured[key];
@@ -619,15 +647,15 @@ export async function evaluateChallenge(
       return {
         key,
         score: measuredDim.score,
-        feedback: llm?.dimensions[key]?.feedback ?? measuredDim.feedback,
+        feedback: shown(llm?.dimensions[key]?.feedback) ? llm!.dimensions[key].feedback : measuredDim.feedback,
       };
     }
     if (llm) {
       const dim = llm.dimensions[key];
-      return { key, score: clamp(dim.score), feedback: dim.feedback };
+      return { key, score: clamp(dim.score), feedback: shown(dim.feedback) ? dim.feedback : genericFeedback(key) };
     }
     const metric = generic!.metrics[FALLBACK_METRIC[key]];
-    return { key, score: clamp(metric.score), feedback: metric.feedback };
+    return { key, score: clamp(metric.score), feedback: genericFeedback(key) };
   });
 
   // The weakest dimension pulls the score down, and objective problems
@@ -658,9 +686,9 @@ export async function evaluateChallenge(
     type,
     score,
     dimensions,
-    strengths: llm?.strengths.slice(0, 3) ?? [],
-    improvements: llm?.improvements.slice(0, 3) ?? [],
-    nextTip: llm?.nextTip ?? FALLBACK_TIP[language][type],
+    strengths: llm?.strengths.filter(shown).slice(0, 3) ?? [],
+    improvements: llm?.improvements.filter(shown).slice(0, 3) ?? [],
+    nextTip: shown(llm?.nextTip) ? llm!.nextTip : FALLBACK_TIP[language][type],
     stats: {
       wordsPerMinute: stats.wordsPerMinute,
       fillerTotal,
@@ -679,5 +707,5 @@ export async function evaluateChallenge(
   const worst =
     worstDim.score < top.score ? dict.challenges.dimensions[worstDim.key] : null;
   const fallbackSummary = SUMMARY[language](score, dict.challenges.types[type].name, best, worst);
-  return { evaluation, summary: llm?.summary ?? fallbackSummary };
+  return { evaluation, summary: shown(llm?.summary) ? llm!.summary : fallbackSummary };
 }

@@ -14,6 +14,7 @@ import type {
   PracticeSession,
   SpeechLanguage,
 } from "@/types";
+import { DICTIONARIES, getLocale } from "@/lib/i18n";
 import { isNativeApp } from "@/lib/native";
 import type { CapturedFrame } from "@/utils/video-frames";
 import type { PauseEvent } from "@/hooks/use-speech-recorder";
@@ -73,8 +74,9 @@ export async function analyzeAndSave(
   });
 
   if (!response.ok) {
-    const body = await response.json().catch(() => null);
-    throw new Error(body?.error ?? "Analysis failed. Please try again.");
+    // What the server says is in English: 422 is a take that was too short.
+    const d = DICTIONARIES[getLocale()];
+    throw new Error(response.status === 422 ? d.practice.tooShort : d.auth.genericError);
   }
 
   const analysis = (await response.json()) as AnalysisResult;
