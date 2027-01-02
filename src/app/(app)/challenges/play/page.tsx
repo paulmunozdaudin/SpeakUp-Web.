@@ -473,8 +473,8 @@ export default function ChallengePlayPage() {
               analysisMode="voice"
               onFinish={handleFinish}
               measureStops={type === "reading"}
-              measurePauses={isTalk(type) && native ? PAUSE_SECONDS : undefined}
-              keepVoiceUpTo={keepsVoice(type) && native ? KEEP_VOICE_UP_TO : undefined}
+              measurePauses={isTalk(type) && wantsReport() ? PAUSE_SECONDS : undefined}
+              keepVoiceUpTo={keepsVoice(type) && wantsReport() ? KEEP_VOICE_UP_TO : undefined}
               disabled={analyzing}
               stages={stages}
               stageHints={d.appUi.stageHints[type]}
@@ -548,8 +548,8 @@ export default function ChallengePlayPage() {
               analysisMode="voice"
               onFinish={handleFinish}
               measureStops={type === "reading"}
-              measurePauses={isTalk(type) && native ? PAUSE_SECONDS : undefined}
-              keepVoiceUpTo={keepsVoice(type) && native ? KEEP_VOICE_UP_TO : undefined}
+              measurePauses={isTalk(type) && wantsReport() ? PAUSE_SECONDS : undefined}
+              keepVoiceUpTo={keepsVoice(type) && wantsReport() ? KEEP_VOICE_UP_TO : undefined}
               disabled={analyzing}
               onRecordingChange={handleRecording}
               levelRef={micLevelRef}

@@ -54,7 +54,9 @@ export interface AnalyzeInput {
 /** Who gets the new result of the challenges: practices made in the apps.
  *  The one place to change it (`return true` for the website too). */
 export function wantsReport(): boolean {
-  return isNativeApp();
+  // SOLO RAMA DE PRUEBA: también en las webs de prueba de Vercel, para verlo
+  // en Safari. No fusionar con main.
+  return isNativeApp() || (typeof window !== "undefined" && window.location.hostname.endsWith(".vercel.app"));
 }
 
 export async function analyzeAndSave(
