@@ -14,6 +14,7 @@ import type {
   PracticeSession,
   SpeechLanguage,
 } from "@/types";
+import { DICTIONARIES, getLocale } from "@/lib/i18n";
 import { isNativeApp } from "@/lib/native";
 import type { CapturedFrame } from "@/utils/video-frames";
 import type { PauseEvent } from "@/hooks/use-speech-recorder";
@@ -59,6 +60,21 @@ export function wantsReport(): boolean {
   return isNativeApp() || (typeof window !== "undefined" && window.location.hostname.endsWith(".vercel.app"));
 }
 
+/** Its message is for the screen; its reason, the server's own, for the log. */
+class AnalysisError extends Error {
+  readonly reason: string;
+  constructor(message: string, reason: string) {
+    super(message);
+    this.reason = reason;
+  }
+}
+
+/** What to log of a failed analysis. */
+export function analysisFailure(e: unknown): string {
+  if (e instanceof AnalysisError) return e.reason;
+  return e instanceof Error ? e.message : String(e);
+}
+
 export async function analyzeAndSave(
   input: AnalyzeInput,
 ): Promise<PracticeSession> {
@@ -75,8 +91,12 @@ export async function analyzeAndSave(
   });
 
   if (!response.ok) {
+    // What the server says is in English: it goes to the log, not to the
+    // screen. 422 is a take that was too short.
     const body = await response.json().catch(() => null);
-    throw new Error(body?.error ?? "Analysis failed. Please try again.");
+    const reason = typeof body?.error === "string" ? body.error : "Analysis failed. Please try again.";
+    const d = DICTIONARIES[getLocale()];
+    throw new AnalysisError(response.status === 422 ? d.practice.tooShort : d.auth.genericError, `${response.status} ${reason}`);
   }
 
   const analysis = (await response.json()) as AnalysisResult;

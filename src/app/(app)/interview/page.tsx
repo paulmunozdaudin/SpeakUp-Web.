@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { LanguageSelector } from "@/components/recording/language-selector";
 import { RecorderPanel } from "@/components/recording/recorder-panel";
 import { AnalyzingOverlay } from "@/components/recording/analyzing-overlay";
-import { analyzeAndSave } from "@/services/analysis.service";
+import { analysisFailure, analyzeAndSave } from "@/services/analysis.service";
 import { checkFreeQuota, QuotaExceededError } from "@/services/sessions.service";
 import { paywallHref } from "@/lib/paywall-entry";
 import { AUDIENCE_QUESTIONS } from "@/services/ai/question-bank";
@@ -155,7 +155,7 @@ export default function InterviewModePage() {
     } catch (e) {
       tracker.stage("error");
       setAnalyzing(false);
-      reportClientError("analysis", e instanceof Error ? e.message : String(e));
+      reportClientError("analysis", analysisFailure(e));
       setError(e instanceof Error ? e.message : d.auth.genericError);
     }
   }

@@ -55,7 +55,8 @@ export function fillerItems(
   starts: ReportItem["starts"],
 ): {
   items: ReportItem[];
-  /** In the first sentence. */
+  /** In the first sentence or, after a greeting or in a long one, in the
+   *  first FIRST_WORDS words. */
   atStart: number;
   /** One after another before the first word with a meaning. */
   atOnce: number;
@@ -74,12 +75,15 @@ export function fillerItems(
       if (previous && words.some((word) => word.from >= previous.to && word.to <= mark.from)) break;
       run.push(mark);
     }
-    const sentence = words.filter((word) => word.from < ends[0]);
-    const long = sentence.length > FIRST_WORDS;
-    const limit = long ? sentence[FIRST_WORDS - 1].to : ends[0];
+    // "Buenos días. Bueno, …": the first one isn't in the first sentence, and
+    // the quote goes on to the end of the one it is in.
+    const opens = ends.find((end) => end > marks[0].from) ?? text.length;
+    const sentence = words.filter((word) => word.from < opens);
+    const long = opens !== ends[0] || sentence.length > FIRST_WORDS;
+    const limit = long ? (words[FIRST_WORDS - 1]?.to ?? text.length) : opens;
     const inside = marks.filter((mark) => mark.from < limit);
     atStart = inside.length;
-    const lastFiller = words.findLastIndex((word) => word.from < inside[inside.length - 1].to);
+    const lastFiller = words.findLastIndex((word) => word.from < inside.findLast((mark) => mark.from < opens)!.to);
     let last = Math.min(Math.max(lastFiller + 3, 7), QUOTE_WORDS - 1);
     // Two or three words more finish the sentence: no need to cut it.
     if (sentence.length - 1 - last <= 2) last = sentence.length - 1;
@@ -90,7 +94,7 @@ export function fillerItems(
         .slice(0, 3)
         .map((mark) => mark.word)
         .join(", "),
-      quotes: [{ from: 0, to: endAt(words, last, ends[0]) }],
+      quotes: [{ from: 0, to: endAt(words, last, opens) }],
       ...(starts && Object.keys(starts).length ? { starts } : {}),
     });
   }

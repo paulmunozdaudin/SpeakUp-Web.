@@ -34,7 +34,7 @@ import {
   type EyeContactStats,
 } from "@/components/challenges/hologram-stage";
 import { AnalyzingOverlay, type AnalyzingTake } from "@/components/recording/analyzing-overlay";
-import { analyzeAndSave, wantsReport } from "@/services/analysis.service";
+import { analysisFailure, analyzeAndSave, wantsReport } from "@/services/analysis.service";
 import { PAUSE_SECONDS } from "@/lib/spoken-pauses";
 import { findFillers, type FoundFiller } from "@/services/analysis/fillers";
 import { checkFreeQuota, QuotaExceededError } from "@/services/sessions.service";
@@ -258,7 +258,7 @@ export default function ChallengePlayPage() {
         router.push(paywallHref("challenge", type));
         return;
       }
-      reportClientError("analysis", e instanceof Error ? e.message : String(e));
+      reportClientError("analysis", analysisFailure(e));
       setError(e instanceof Error ? e.message : d.auth.genericError);
       setRecorderKey((k) => k + 1);
     }
